@@ -762,7 +762,7 @@ public class ViewImage extends Activity implements View.OnClickListener
                                         if (Config.LOGV)
                                             Log.v(TAG, "starting THUMBNAIL load at offset " + offset);
                                         Bitmap b = image.thumbBitmap();
-                                        mHandler.postGetterCallback(callback(lastPosition, offset, true, b));
+                                        mHandler.post(callback(lastPosition, offset, true, b));
                                     }
                                 }
                             }
