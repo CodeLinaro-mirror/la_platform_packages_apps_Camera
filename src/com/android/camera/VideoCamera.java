@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -43,6 +44,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.StatFs;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Video;
@@ -94,7 +96,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
     SharedPreferences mPreferences;
 
-    private static final float VIDEO_ASPECT_RATIO = 176.0f / 144.0f;
+    private static final float VIDEO_ASPECT_RATIO = 320.0f / 240.0f;
     VideoPreview mVideoPreview;
     SurfaceHolder mSurfaceHolder = null;
     ImageView mVideoFrame;
@@ -714,7 +716,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         if (DEBUG_SUPPRESS_AUDIO_RECORDING) {
             Log.v(TAG, "DEBUG_SUPPRESS_AUDIO_RECORDING is true.");
         } else {
-            mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+           mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         }
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
@@ -733,25 +735,41 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             }
         }
 
-        boolean videoQualityHigh = getBooleanPreference(CameraSettings.KEY_VIDEO_QUALITY,
+        String videoQualityHigh = mPreferences.getString(CameraSettings.KEY_VIDEO_QUALITY,
                 CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
-
+        boolean videoFormat = mPreferences.getBoolean(CameraSettings.KEY_RECORD_FORMAT,
+                CameraSettings.DEFAULT_VIDEO_RECORD_FORMAT);
         if (intent.hasExtra(MediaStore.EXTRA_VIDEO_QUALITY)) {
             int extraVideoQuality = intent.getIntExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0);
-            videoQualityHigh = (extraVideoQuality > 0);
         }
 
         // Use the same frame rate for both, since internally
         // if the frame rate is too large, it can cause camera to become
         // unstable. We need to fix the MediaRecorder to disable the support
         // of setting frame rate for now.
-        mMediaRecorder.setVideoFrameRate(20);
-        if (videoQualityHigh) {
-            mMediaRecorder.setVideoSize(352,288);
+        mMediaRecorder.setVideoFrameRate(SystemProperties.getInt("camera.settings.fps",
+                                             CameraSettings.DEFAULT_VIDEO_FRAME_RATE));
+        if (videoQualityHigh.equals("VGA")) {
+            mMediaRecorder.setVideoSize(640,480);
+            Log.v(TAG, "Resolution - 640x480");
+        } else if (videoQualityHigh.equals("HVGA")) {
+            mMediaRecorder.setVideoSize(480,320);
+            Log.v(TAG, "Resolution - 480x320");
+        } else if (videoQualityHigh.equals("QVGA")) {
+            mMediaRecorder.setVideoSize(320,240);
+            Log.v(TAG, "Resolution - 320x240");
         } else {
-            mMediaRecorder.setVideoSize(176,144);
+            mMediaRecorder.setVideoSize(176,144); /* QCIF resolution */
+            Log.v(TAG, "Resolution - 176x144");
         }
-        mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
+        if (videoFormat) {
+            Log.v(TAG, "Recording in MPEG4 Format");
+            mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.MPEG_4_SP); 
+        }
+        else {
+            Log.v(TAG, "Recording in H263 Format");
+            mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
+        }
         if (!DEBUG_SUPPRESS_AUDIO_RECORDING) {
             mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
         }

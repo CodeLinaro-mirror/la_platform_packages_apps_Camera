@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copyright (C) 2007 The Android Open Source Project
+     Copyright (c) 2009, Code Aurora Forum. All rights reserved.
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -293,6 +294,61 @@
     <!-- Settings screen, setting summary text -->
     <string name="pref_camera_recordlocation_summary">Record location in picture data</string>
 
+    <!-- Settings screen, setting title text -->
+    <!-- <string name="pref_camera_autodetection_title">Auto Detection</string> -->
+
+    <!-- Settings screen, White Balance/Lighting title -->
+    <string name="pref_camera_whitebalance_title">White Balance/Lighting</string>
+
+    <!-- Default White Balance/Lighting setting. -->
+    <string name="pref_camera_whitebalance_default">Auto</string>
+
+    <!-- Settings screen, White Balance/Lighting dialog radio button choices -->
+    <string name="pref_camera_whitebalance_entry_0">Auto</string>
+    <string name="pref_camera_whitebalance_entry_1">Incandescent</string>
+    <string name="pref_camera_whitebalance_entry_2">Florescent</string>
+    <string name="pref_camera_whitebalance_entry_3">Daylight</string>
+    <string name="pref_camera_whitebalance_entry_4">Cloudy</string>
+        <!-- Settings screen, Color Effects title -->
+    <string name="pref_camera_coloreffects_title">Color Effects</string>
+
+    <!-- Default Color Effects setting. -->
+    <string name="pref_camera_coloreffects_default">None</string>
+
+    <!-- Settings screen, Color Effects dialog radio button choices -->
+    <string name="pref_camera_coloreffects_entry_0">None</string>
+    <string name="pref_camera_coloreffects_entry_1">Sepia</string>
+    <string name="pref_camera_coloreffects_entry_2">Negative</string>
+    <string name="pref_camera_coloreffects_entry_3">B/W</string>
+    <string name="pref_camera_coloreffects_entry_4">Solarize</string>
+        <!-- Settings screen, Shutter Sound title  -->
+    <!-- <string name="pref_camera_shuttersound_title">Enable Shutter Sound</string> -->
+
+    <!-- Settings screen, Anti Banding title -->
+    <string name="pref_camera_antibanding_title">Anti Banding</string>
+
+    <!-- Default Anti Banding setting. -->
+    <string name="pref_camera_antibanding_default">Off</string>
+
+    <!-- Settings screen, Anti Banding entries -->
+    <string name="pref_camera_antibanding_entry_0">Off</string>
+    <string name="pref_camera_antibanding_entry_1">50 Hz</string>
+    <string name="pref_camera_antibanding_entry_2">60 Hz</string>
+    <!-- Keeping the "auto" entry commented -->
+    <!-- <string name="pref_camera_antibanding_entry_3">Auto</string> -->
+        <!-- Settings screen, Picture size title -->
+    <string name="pref_camera_picturesize_title">Picture Size</string>
+
+         <!-- Settings screen, Picture size entries -->
+    <string name="pref_camera_picturesize_entry_0">XGA</string>
+    <string name="pref_camera_picturesize_entry_1">SVGA</string>
+    <string name="pref_camera_picturesize_entry_2">VGA</string>
+    <string name="pref_camera_picturesize_entry_3">QVGA</string>
+    <string name="pref_camera_picturesize_entry_4">QCIF</string>
+
+    <!-- Default picture size setting. -->
+    <string name="pref_camera_picturesize_default">VGA</string>
+
     <!-- Do not translate -->
     <string name="pref_camera_upload_albumname_title">Picasa album name</string>
 
@@ -303,20 +359,57 @@
     <string name="pref_camera_upload_albumname_dialogtitle">Picasa album name</string>
 
     <!-- Settings screen, Video quality category title -->
-    <string name="pref_camera_videoquality_category">Video quality</string>
+    <string name="pref_camera_videoquality_category">Video Resolution</string>
     
     <!-- Default video quality setting. A numerical value. Do not translate. -->
-    <string name="pref_camera_videoquality_default">1</string>
+    <string name="pref_camera_videoquality_default">QVGA(320*240)</string>
     
     <!-- Settings screen, Select Video quality title -->
-    <string name="pref_camera_videoquality_title">Select video quality</string>
+    <string name="pref_camera_videoquality_title">Select video resolution</string>
     
     <!-- Settings screen, Video quality dialog radio button choices -->
-    <string name="pref_camera_videoquality_entry_0">Low (for MMS messages)</string>
-    <string name="pref_camera_videoquality_entry_1">High (for SD card)</string>
+    <string name="pref_camera_videoquality_entry_0">QVGA(320*240)</string>
+    <string name="pref_camera_videoquality_entry_1">QCIF(176*144)</string>
     
+    <!-- Settings screen, Video Settings category title -->
+    <string name="pref_camera_videosettings_category">Video Settings</string>
+
+    <!-- Settings screen, Switch Video Record Format title -->
+    <string name="pref_camera_videoformat_title">Video Recording in MPEG4 Format</string>    
+
     <!-- Settings screen, Video codec dialog title -->
     <string name="pref_camera_videoquality_dialogtitle">Video quality</string>
+    
+    <!-- Settings screen, Auto focus dialog title -->
+    <!-- <string name="pref_camera_autofocus_title">Auto Focus</string> -->
+
+    <!-- Settings screen, Auto focus summary text -->
+    <!-- <string name="pref_camera_focus_choice">Focus ON/OFF</string> -->
+ 
+    <!-- Settings screen, Auto  Flash support title -->
+    <!-- <string name="pref_camera_autoflash_dialog_title">Auto Flash support</string> -->
+
+    <!-- Settings screen, Auto flash support dialog title -->
+    <!-- <string name="pref_camera_autoflash_entry_on">Flash On</string> -->
+    <!-- <string name="pref_camera_autoflash_entry_off">Flash Off</string> -->
+    <!-- <string name="pref_camera_autoflash_entry_auto">Flash Auto</string> -->
+
+    <!-- Default Auto flash setting. A numerical value. Do not translate. -->
+    <!-- <string name="pref_camera_autoflash_default">Auto</string> -->
+
+    <!-- Settings screen, Jpeg quality support title -->
+    <string name="pref_camera_jpeg_quality_dialog_title">Jpeg Quality</string>
+
+    <!-- Settings screen, Jpeg quality support entries -->
+    <string name="pref_camera_jpeg_quality_entry_0">Jpeg 55%</string>
+    <string name="pref_camera_jpeg_quality_entry_1">Jpeg 65%</string>
+    <string name="pref_camera_jpeg_quality_entry_2">Jpeg 75%</string>
+    <string name="pref_camera_jpeg_quality_entry_3">Jpeg 85%</string>
+    <string name="pref_camera_jpeg_quality_entry_4">Jpeg 95%</string>
+    <string name="pref_camera_jpeg_quality_entry_5">Jpeg 100%</string>
+
+    <!-- Default Jpeg quality setting. A numerical value. Do not translate. -->
+    <string name="pref_camera_jpeg_quality_default">85</string>
     
     <!-- Menu item to go to the settings screen -->
     <string name="camerasettings">Settings</string>

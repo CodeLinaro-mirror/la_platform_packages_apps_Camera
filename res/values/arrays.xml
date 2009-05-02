@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 
  * Copyright (C) 2008 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,8 +25,112 @@
 
 	<!-- Do not localize entryvalues -->
     <string-array name="pref_camera_videoquality_entryvalues">
-        <item>0</item>
-        <item>1</item>
+        <item>QVGA</item>
+        <item>QCIF</item>
+    </string-array>
+
+    <!-- Camera Preferences Auto flash dialog box entries -->
+    <!-- Uncomment to enable Auto Flash UI setting
+    <string-array name="pref_camera_flash_entries">
+        <item>@string/pref_camera_autoflash_entry_auto</item>
+        <item>@string/pref_camera_autoflash_entry_on</item>
+        <item>@string/pref_camera_autoflash_entry_off</item>
+    </string-array>
+    -->
+
+	<!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_flash_entryvalues">
+        <item>Auto</item>
+        <item>On</item>
+        <item>Off</item>
+    </string-array>
+
+    <!-- Camera Preferences Jpeg quality dialog box entries -->
+    <string-array name="pref_camera_jpeg_quality_entries">
+        <item>@string/pref_camera_jpeg_quality_entry_0</item>
+        <item>@string/pref_camera_jpeg_quality_entry_1</item>
+        <item>@string/pref_camera_jpeg_quality_entry_2</item>
+        <item>@string/pref_camera_jpeg_quality_entry_3</item>
+        <item>@string/pref_camera_jpeg_quality_entry_4</item>
+        <item>@string/pref_camera_jpeg_quality_entry_5</item>
+    </string-array>
+
+	<!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_jpeg_quality_entryvalues">
+        <item>55</item>
+        <item>65</item>
+        <item>75</item>
+        <item>85</item>
+        <item>95</item>
+        <item>100</item>
+    </string-array>
+
+    <!-- Camera Preferences White Balance/Lighting dialog box entries -->
+    <string-array name="pref_camera_whitebalance_entries">
+        <item>@string/pref_camera_whitebalance_entry_0</item>
+        <item>@string/pref_camera_whitebalance_entry_1</item>
+        <item>@string/pref_camera_whitebalance_entry_2</item>
+        <item>@string/pref_camera_whitebalance_entry_3</item>
+        <item>@string/pref_camera_whitebalance_entry_4</item>
+        </string-array>
+
+    <string-array name="pref_camera_whitebalance_entryvalues">
+        <item>Auto</item>
+        <item>Incandescent</item>
+        <item>Florescent</item>
+        <item>Daylight</item>
+        <item>Cloudy</item>
+        </string-array>
+
+    <!-- Camera Preferences Color Effects dialog box entries -->
+    <string-array name="pref_camera_coloreffects_entries">
+        <item>@string/pref_camera_coloreffects_entry_0</item>
+        <item>@string/pref_camera_coloreffects_entry_1</item>
+        <item>@string/pref_camera_coloreffects_entry_2</item>
+        <item>@string/pref_camera_coloreffects_entry_3</item>
+        <item>@string/pref_camera_coloreffects_entry_4</item>
+        </string-array>
+
+    <string-array name="pref_camera_coloreffects_entryvalues">
+        <item>None</item>
+        <item>Sepia</item>
+        <item>Negative</item>
+        <item>B/W</item>
+        <item>Solarize</item>
+        </string-array>
+
+    <!-- Camera Preferences Anti Banding dialog box entries -->
+    <string-array name="pref_camera_antibanding_entries">
+        <item>@string/pref_camera_antibanding_entry_0</item>
+        <item>@string/pref_camera_antibanding_entry_1</item>
+        <item>@string/pref_camera_antibanding_entry_2</item>
+        <!-- Keeping the "auto" entry commented -->
+        <!-- <item>@string/pref_camera_antibanding_entry_3</item> -->
+        </string-array>
+
+    <string-array name="pref_camera_antibanding_entryvalues">
+        <item>off</item>
+        <item>50hz</item>
+        <item>60hz</item>
+        <!-- Keeping the "auto" entry commented -->
+        <!-- <item>auto</item> -->
+        </string-array>
+
+    <!-- Camera Preferences Picture Size dialog box entries -->
+    <string-array name="pref_camera_picturesize_entries">
+        <item>@string/pref_camera_picturesize_entry_0</item>
+        <item>@string/pref_camera_picturesize_entry_1</item>
+        <item>@string/pref_camera_picturesize_entry_2</item>
+        <item>@string/pref_camera_picturesize_entry_3</item>
+        <item>@string/pref_camera_picturesize_entry_4</item>
+    </string-array>
+
+    <string-array name="pref_camera_picturesize_entryvalues">
+        <item>XGA</item>
+        <item>SVGA</item>
+        <item>VGA</item>
+        <item>QVGA</item>
+        <item>QCIF</item>
     </string-array>
 
 </resources>
