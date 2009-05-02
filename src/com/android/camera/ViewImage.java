@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1088,10 +1089,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
         init(mSavedUri);
 
         // normally this will never be zero but if one "backs" into this
-        // activity after removing the sdcard it could be zero.  in that
-        // case just "finish" since there's nothing useful that can happen.
+        // activity after removing the sdcard it could be zero.
+        // Also if the current position is greater than the total number of images.
+        // This can happen in while running monkey. in these cases
+        // just "finish" since there's nothing useful that can happen.
         int count = mAllImages.getCount();
-        if (count == 0) {
+        if (mAllImages.getCount() == 0 || mCurrentPosition >= mAllImages.getCount()) {
             finish();
         } else if (count <= mCurrentPosition) {
             mCurrentPosition = count - 1;

@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,11 +69,26 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.MenuItem.OnMenuItemClickListener;
+import android.view.ViewGroup.LayoutParams;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.ImageView;
 import android.widget.Toast;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
+import android.widget.SeekBar.OnSeekBarChangeListener;
+import android.widget.ZoomControls;
+import android.view.View.OnClickListener;
+import android.view.Gravity;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.view.LayoutInflater;
+import android.view.ViewConfiguration;
+import android.view.MotionEvent;
+import android.content.res.AssetFileDescriptor;
+import android.media.MediaPlayer;
 
 public class Camera extends Activity implements View.OnClickListener,
     ShutterButton.OnShutterButtonListener, SurfaceHolder.Callback {
@@ -137,8 +153,26 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
     private int mViewFinderWidth, mViewFinderHeight;
     private boolean mPreviewing = false;
+    private static final float CAMERA_ASPECT_RATIO = 320.0f/240.0f;
+
+    private MediaPlayer mClickSound;
 
     private Capturer mCaptureObject;
+    private static final int MINIMUM_BRIGHTNESS = 0;
+    private static final int MAXIMUM_BRIGHTNESS = 6;
+    private int mbrightness = 3;
+    private int mbrightness_step = 1;
+    private ProgressBar brightnessProgressBar;
+
+    private View mView;
+    ZoomControls mZoomControls;
+    private LayoutInflater mInflater;
+    private static final long ZOOM_CONTROLS_TIMEOUT =
+            ViewConfiguration.getZoomControlsTimeout();
+    Runnable mZoomControlRunnable;
+
+    private double mZoom = 1;
+    private int mCameraEnabled = 1;
     private ImageCapture mImageCapture = null;
 
     private boolean mPausing = false;
@@ -326,6 +360,12 @@ public class Camera extends Activity implements View.OnClickListener,
                 Log.v(TAG, (mRawPictureCallbackTime - mShutterCallbackTime) + "ms elapsed between" +
                         " ShutterCallback and RawPictureCallback.");
             }
+
+            mStatus = SNAPSHOT_COMPLETED;
+
+            if (mKeepAndRestartPreview) {
+                mHandler.sendEmptyMessage(RESTART_PREVIEW);
+            }
         }
     };
 
@@ -353,12 +393,17 @@ public class Camera extends Activity implements View.OnClickListener,
                 mImageCapture.storeImage(jpegData, camera, mLocation);
             }
 
-            mStatus = SNAPSHOT_COMPLETED;
+        }
+    };
 
-            if (mKeepAndRestartPreview) {
-                long delay = 1500 - (System.currentTimeMillis() - mRawPictureCallbackTime);
-                mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, Math.max(delay, 0));
-            }
+
+     private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
+        public void onStartTrackingTouch(SeekBar bar) {
+		// no support
+        }
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
+        }
+        public void onStopTrackingTouch(SeekBar bar) {
         }
     };
 
@@ -546,16 +591,63 @@ public class Camera extends Activity implements View.OnClickListener,
 
             final int latchedOrientation = ImageManager.roundOrientation(mLastOrientation + 90);
 
-            Location loc = mRecordLocation ? getCurrentLocation() : null;
+            Boolean recordLocation = mPreferences.getBoolean("pref_camera_recordlocation_key", false);
+            Location loc = recordLocation ? getCurrentLocation() : null;
+            android.hardware.Camera.Parameters parameters = mCameraDevice.getParameters();
             // Quality 75 has visible artifacts, and quality 90 looks great but the files begin to
             // get large. 85 is a good compromise between the two.
             mParameters.set(PARM_JPEG_QUALITY, 85);
             mParameters.set(PARM_ROTATION, latchedOrientation);
 
+	    String jpegQuality = mPreferences.getString(CameraSettings.KEY_JPEG_QUALITY, CameraSettings.DEFAULT_JPEG_QUALITY_VALUE);
+
+	    parameters.set("jpeg-quality",  Integer.parseInt(jpegQuality));
+
+            parameters.set("rotation", latchedOrientation);
+
             mParameters.remove(PARM_GPS_LATITUDE);
             mParameters.remove(PARM_GPS_LONGITUDE);
             mParameters.remove(PARM_GPS_ALTITUDE);
             mParameters.remove(PARM_GPS_TIMESTAMP);
+
+            /* Uncomment to enable Picture Size UI setting
+            if (picture_size.equals("XGA"))
+                parameters.setPictureSize(1024, 768);
+            else if (picture_size.equals("SVGA"))
+                parameters.setPictureSize(800, 600);
+            else if (picture_size.equals("VGA"))
+                parameters.setPictureSize(640, 480);
+            else if (picture_size.equals("QVGA"))
+                parameters.setPictureSize(320, 240);
+            else if (picture_size.equals("QCIF"))
+                parameters.setPictureSize(176, 144);
+            */
+
+            mParameters.set("jpeg-quality",  Integer.parseInt(jpegQuality));
+            String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE, CameraSettings.DEFAULT_PICTURE_SIZE_VALUE);
+
+	    mParameters.set("rotation", latchedOrientation);
+
+            parameters.remove("gps-latitude");
+            parameters.remove("gps-longitude");
+            parameters.remove("gps-altitude");
+            parameters.remove("gps-timestamp");
+
+            if (picture_size.equals("XGA"))
+                mParameters.setPictureSize(1024, 768);
+            else if (picture_size.equals("SVGA"))
+                mParameters.setPictureSize(800, 600);
+            else if (picture_size.equals("VGA"))
+                mParameters.setPictureSize(640, 480);
+            else if (picture_size.equals("QVGA"))
+                mParameters.setPictureSize(320, 240);
+            else if (picture_size.equals("QCIF"))
+                mParameters.setPictureSize(176, 144);
+
+            mParameters.remove("gps-latitude");
+            mParameters.remove("gps-longitude");
+            mParameters.remove("gps-altitude");
+            mParameters.remove("gps-timestamp");
 
             if (loc != null) {
                 double lat = loc.getLatitude();
@@ -588,9 +680,44 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
             }
 
-            mCameraDevice.setParameters(mParameters);
 
+            Size pictureSize = mParameters.getPictureSize();
+
+            // resize the SurfaceView to the aspect-ratio of the still image
+            // and so that we can see the full image that was taken
+            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
+
+            mCameraDevice.setParameters(mParameters);
+            mCameraDevice.setParameters(parameters);
+
+            //Size pictureSize = parameters.getPictureSize();
+
+            // resize the SurfaceView to the aspect-ratio of the still image
+            // and so that we can see the full image that was taken
+            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
+
+            /* Uncomment to enable Shutter Sound UI setting
+            if (shutterSound)
+            */
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback, new JpegPictureCallback(loc));
+
+            /* Uncomment to enable Shutter Sound UI setting
+            else 
+                mCameraDevice.takePicture(null, mRawPictureCallback, new JpegPictureCallback(loc));
+            */
+            
+            /*
+            mBlackout.setVisibility(View.VISIBLE);
+            // Comment this out for now until we can decode the preview frame. This currently
+            // just animates black-on-black because the surface flinger blacks out the surface
+            // when the camera driver detaches the buffers.
+            if (false) {
+                Animation a = new android.view.animation.TranslateAnimation(mBlackout.getWidth(), 0 , 0, 0);
+                a.setDuration(450);
+                a.startNow();
+                mBlackout.setAnimation(a);
+            }
+            */
         }
 
         public void onSnap() {
@@ -707,6 +834,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         mSurfaceView = (VideoPreview) findViewById(R.id.camera_preview);
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
+        mSurfaceView.setAspectRatio(CAMERA_ASPECT_RATIO);
 
         // don't set mSurfaceHolder here. We have it set ONLY within
         // surfaceCreated / surfaceDestroyed, other parts of the code
@@ -725,10 +853,47 @@ public class Camera extends Activity implements View.OnClickListener,
                     frame, mContentResolver);
             mThumbController.loadData(ImageManager.getLastImageThumbPath());
         }
+        mLastPictureButton = (ImageView) findViewById(R.id.last_picture_button);
+        mLastPictureButton.setOnClickListener(this);
+        mLastPictureButton.setVisibility(View.INVISIBLE);
 
         mShutterButton = (ShutterButton) findViewById(R.id.shutter_button);
         mShutterButton.setOnShutterButtonListener(this);
 
+	brightnessProgressBar = (ProgressBar) findViewById(R.id.progress);
+	if (brightnessProgressBar instanceof SeekBar) {
+            SeekBar seeker = (SeekBar) brightnessProgressBar;
+            seeker.setOnSeekBarChangeListener(mSeekListener);
+        }
+	brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
+	brightnessProgressBar.setProgress(mbrightness);
+	View zoomControls = createZoomControls();
+	RelativeLayout root = (RelativeLayout) findViewById(R.id.camera);
+	RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+			LayoutParams.WRAP_CONTENT,
+			LayoutParams.WRAP_CONTENT);
+	params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+	params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        root.addView(zoomControls, params);
+
+        /*
+        try {
+            mClickSound = new MediaPlayer();
+            AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.camera_click);
+
+            mClickSound.setDataSource(afd.getFileDescriptor(),
+                             afd.getStartOffset(),
+                             afd.getLength());
+
+            if (mClickSound != null) {
+                mClickSound.setAudioStreamType(AudioManager.STREAM_SYSTEM);
+                mClickSound.prepare();
+            }
+        } catch (Exception ex) {
+            Log.w(TAG, "Couldn't create click sound", ex);
+        }
+
+        */
         mFocusIndicator = findViewById(R.id.focus_indicator);
         mFocusBlinkAnimation = AnimationUtils.loadAnimation(this, R.anim.auto_focus_blink);
         mFocusBlinkAnimation.setRepeatCount(Animation.INFINITE);
@@ -748,7 +913,7 @@ public class Camera extends Activity implements View.OnClickListener,
             loadServiceThread.join();
         } catch (InterruptedException ex) {
         }
-
+        
         ImageManager.ensureOSXCompatibleFolder();
     }
 
@@ -1121,6 +1286,39 @@ public class Camera extends Activity implements View.OnClickListener,
                     doSnap();
                 }
                 return true;
+		    case KeyEvent.KEYCODE_DPAD_LEFT:
+			if (mPreviewing) {
+		                if (mbrightness > MINIMUM_BRIGHTNESS) {
+	                      	   mbrightness-=mbrightness_step;
+
+	                           /* Set the "luma-adaptation" parameter */
+                                   mParameters = mCameraDevice.getParameters();
+                                   mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                                   mCameraDevice.setParameters(mParameters);
+	                        }
+
+				brightnessProgressBar.setProgress(mbrightness);
+				brightnessProgressBar.setVisibility(View.VISIBLE);
+
+			}
+	                break;
+	            case KeyEvent.KEYCODE_DPAD_RIGHT:
+			if (mPreviewing) {
+		                if (mbrightness < MAXIMUM_BRIGHTNESS) {
+	        	           mbrightness+=mbrightness_step;
+
+	                           /* Set the "luma-adaptation" parameter */
+                                   mParameters = mCameraDevice.getParameters();
+                                   mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                                   mCameraDevice.setParameters(mParameters);
+	                        }
+
+				brightnessProgressBar.setProgress(mbrightness);
+				brightnessProgressBar.setVisibility(View.VISIBLE);
+
+			}
+	                break;
+
             case KeyEvent.KEYCODE_DPAD_CENTER:
                 // If we get a dpad center event without any focused view, move the
                 // focus to the shutter button and press it.
@@ -1193,8 +1391,10 @@ public class Camera extends Activity implements View.OnClickListener,
         mSurfaceView.setVisibility(View.VISIBLE);
         // if we're creating the surface, start the preview as well.
         boolean preview = holder.isCreating();
-        setViewFinder(w, h, preview);
-        mCaptureObject = mImageCapture;
+	    // Currently hardcoded to 320x240.
+        // This has to be changed to pass w x h once HVGA support is added 
+        setViewFinder(320,240, preview);
+        mCaptureObject = mImageCapture;        
     }
 
     public void surfaceCreated(SurfaceHolder holder) {
@@ -1221,6 +1421,21 @@ public class Camera extends Activity implements View.OnClickListener,
         return mCameraDevice != null;
     }
 
+    /*
+    private boolean isLastPictureValid() {
+        boolean isValid = true;
+        if (mLastPictureUri == null)  return false;
+        try {
+            mContentResolver.openFileDescriptor(mLastPictureUri, "r").close();
+        }
+        catch (Exception ex) {
+            isValid = false;
+            Log.e(TAG, ex.toString());
+        }
+        return isValid;
+    }
+    */
+
     private void updateLastImage() {
         IImageList list = ImageManager.instance().allImages(
             this,
@@ -1244,7 +1459,8 @@ public class Camera extends Activity implements View.OnClickListener,
         VideoPreview surfaceView = mSurfaceView;
 
         // make sure the surfaceview fills the whole screen when previewing
-        surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
+        surfaceView.setAspectRatio(CAMERA_ASPECT_RATIO);
+        mZoom = 1;
         setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
         mStatus = IDLE;
 
@@ -1333,6 +1549,38 @@ public class Camera extends Activity implements View.OnClickListener,
                 getString(R.string.pref_camera_effect_default));
         mParameters.set(PARM_EFFECT, effect);
 
+        android.hardware.Camera.Parameters p = mCameraDevice.getParameters();
+        p.setPreviewSize(w, h);
+
+        String white_balance_value = mPreferences.getString(CameraSettings.KEY_WHITE_BALANCE, CameraSettings.DEFAULT_WHITE_BALANCE_VALUE).toLowerCase();
+
+        String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
+
+        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase();
+
+        /* Uncomment to enable Auto Detection UI setting
+        Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
+        */
+		mCameraEnabled = 1;
+
+        /* Uncomment to enable Auto Flash UI setting
+	String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
+        */
+
+        p.set("zoom", String.valueOf(mZoom));
+        p.set("whitebalance", white_balance_value);
+        p.set("effect", color_effects_value);
+        p.set("antibanding", anti_banding_value);
+        /* Uncomment to enable Auto Detection UI setting
+        p.set("autodetection", String.valueOf(auto_detection_value));
+        */
+        /* Uncomment to enable Auto Flash UI setting
+        p.set("flash", autoFlash);
+        */
+	p.set("luma-adaptation",  String.valueOf(mbrightness));
+
+	 	p.set("camera_enabled",String.valueOf(mCameraEnabled));
+
         try {
             mCameraDevice.setParameters(mParameters);
         } catch (IllegalArgumentException e) {
@@ -1388,6 +1636,7 @@ public class Camera extends Activity implements View.OnClickListener,
             // properly declares that it throws IOException.
         }
         mPreviewing = true;
+        mZoom = 1;
 
         synchronized (watchDogSync) {
             watchDogSync.notify();
@@ -1421,7 +1670,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 appendQueryParameter("bucketId", ImageManager.CAMERA_IMAGE_BUCKET_ID).build();
             Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
             intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
-                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
             intent.putExtra(MediaStore.EXTRA_FULL_SCREEN, true);
             intent.putExtra(MediaStore.EXTRA_SHOW_ACTION_ICONS, true);
             intent.putExtra("com.android.camera.ReviewMode", true);
@@ -1574,11 +1823,84 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
+    private void zoomIn()
+    {
+        /* Zoom in upto 4x in steps of 0.5 */
+        if (mZoom < 4) {
+            mZoom += 0.5;
+
+            /* Set the "zoom" parameter */
+            mParameters = mCameraDevice.getParameters();
+            mParameters.set("zoom", String.valueOf(mZoom));
+            mCameraDevice.setParameters(mParameters);
+        }
+    }
+
     private void hidePostCaptureAlert() {
         if (mIsImageCaptureIntent) {
             mPostCaptureAlert.setVisibility(View.INVISIBLE);
         }
     }
+
+    private void zoomOut()
+    {
+        /* Zoom out upto 1x in steps of 0.5 */
+        if (mZoom > 1) {
+            mZoom -= 0.5;
+
+            /* Set the "zoom" parameter */
+            mParameters = mCameraDevice.getParameters();
+            mParameters.set("zoom", String.valueOf(mZoom));
+            mCameraDevice.setParameters(mParameters);
+        }
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent ev) {
+        int action = ev.getAction();
+        float x = ev.getX();
+        float y = ev.getY();
+        long eventTime = ev.getEventTime();
+
+        switch (ev.getAction()) {
+        case MotionEvent.ACTION_DOWN:
+            if (mZoomControls.getVisibility() == View.GONE) {
+                mZoomControls.show();
+            }
+            break;
+        }
+        return true;
+    }
+
+    private ZoomControls createZoomControls() {
+        if (mZoomControls == null) {
+            mZoomControls = new ZoomControls (this);
+            mZoomControlRunnable = new Runnable() {
+                    public void run() {
+                        mZoomControls.hide();
+                        
+                    }
+            };
+            mZoomControls.setOnZoomInClickListener(new OnClickListener() {
+                    public void onClick(View v) {
+                        // mHandler.removeCallbacks(mZoomControlRunnable);
+                        // mHandler.postDelayed(mZoomControlRunnable,
+                        // ZOOM_CONTROLS_TIMEOUT);
+                        zoomIn();
+                    }
+                });
+            mZoomControls.setOnZoomOutClickListener(new OnClickListener() {
+                    public void onClick(View v) {
+                        //          mHandler.removeCallbacks(mZoomControlRunnable);
+                        //         mHandler.postDelayed(mZoomControlRunnable,
+                        //              ZOOM_CONTROLS_TIMEOUT);
+                        zoomOut();
+                    }
+                });
+        }
+        return mZoomControls;
+    }
+    
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
