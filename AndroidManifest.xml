@@ -20,6 +20,7 @@
         <activity android:name="Camera"
                 android:configChanges="orientation|keyboardHidden"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+                android:screenOrientation="landscape"
                 android:clearTaskOnLaunch="true"
                 android:taskAffinity="android.task.camera">
             <intent-filter>
@@ -41,6 +42,7 @@
                 android:configChanges="orientation|keyboardHidden"
                 android:icon="@drawable/ic_launcher_video_camera"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
+                android:screenOrientation="landscape"
                 android:clearTaskOnLaunch="true"
                 android:taskAffinity="android.task.videocamera">
             <intent-filter>
@@ -135,6 +137,7 @@
         <activity android:name="MovieView"
                 android:label="@string/movieviewlabel"
                 android:configChanges="orientation|keyboardHidden"
+                android:screenOrientation="landscape"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
              <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
