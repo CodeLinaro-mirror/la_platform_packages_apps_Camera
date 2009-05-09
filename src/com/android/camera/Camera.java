@@ -136,7 +136,6 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
     private int mViewFinderWidth, mViewFinderHeight;
     private boolean mPreviewing = false;
-    private static final float CAMERA_ASPECT_RATIO = 320.0f/240.0f;
     private MediaPlayer mClickSound;
 
     private Capturer mCaptureObject;
@@ -344,7 +343,7 @@ public class Camera extends Activity implements View.OnClickListener,
             }
 
             mStatus = SNAPSHOT_COMPLETED;
-
+            mSurfaceView.setVisibility(View.VISIBLE);
             if (mKeepAndRestartPreview) {
                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
             }
@@ -752,7 +751,6 @@ public class Camera extends Activity implements View.OnClickListener,
         setContentView(R.layout.camera);
 
         mSurfaceView = (VideoPreview) findViewById(R.id.camera_preview);
-        mSurfaceView.setAspectRatio(CAMERA_ASPECT_RATIO);
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
 
         // don't set mSurfaceHolder here. We have it set ONLY within
@@ -1289,9 +1287,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mSurfaceView.setVisibility(View.VISIBLE);
         // if we're creating the surface, start the preview as well.
         boolean preview = holder.isCreating();
-        // Currently hardcoded to 320x240.
-        // This has to be changed to pass w x h once HVGA support is added 
-        setViewFinder(320,240, preview);
+        setViewFinder(w,h, preview);
         mCaptureObject = mImageCapture;        
     }
 
@@ -1342,7 +1338,7 @@ public class Camera extends Activity implements View.OnClickListener,
         VideoPreview surfaceView = mSurfaceView;
 
         // make sure the surfaceview fills the whole screen when previewing
-        surfaceView.setAspectRatio(CAMERA_ASPECT_RATIO);
+        surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
         mZoom = 1;
         setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
         mStatus = IDLE;
@@ -1537,7 +1533,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 appendQueryParameter("bucketId", ImageManager.CAMERA_IMAGE_BUCKET_ID).build();
             Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
             intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
             intent.putExtra(MediaStore.EXTRA_FULL_SCREEN, true);
             intent.putExtra(MediaStore.EXTRA_SHOW_ACTION_ICONS, true);
             intent.putExtra("com.android.camera.ReviewMode", true);
