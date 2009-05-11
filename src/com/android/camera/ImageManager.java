@@ -892,7 +892,7 @@ public class ImageManager {
             }
             catch (Exception ex) {
                 if (VERBOSE) Log.d(TAG, "unable to store thumbnail: " + ex);
-                return thumb;
+                return null;
             }
         }
 
@@ -1041,11 +1041,19 @@ public class ImageManager {
 
         // The fallback case is to decode the original photo to thumbnail size, then encode it as a
         // JPEG. We return the thumbnail Bitmap in order to create the minithumb from it.
-        private Bitmap createThumbnailFromUri(Cursor c, long id) {
+        private Bitmap createThumbnailFromUri(Cursor c, long id, boolean noInternalStore) {
             Uri uri = ContentUris.withAppendedId(mBaseUri, id);
             Bitmap bitmap = makeBitmap(THUMBNAIL_TARGET_SIZE, uri, null, null);
             if (bitmap != null) {
-                storeThumbnail(bitmap, id);
+                /*
+                 * When there is no memory allocated to store mini thumbnail and
+                 * storeThumbnail returns null, bail out from the creation of
+                 * mini thumbnail by returning null here.
+                 */
+                if (noInternalStore &&
+                        null == storeThumbnail(bitmap, id)) {
+                    return null;
+                }
             } else {
                 uri = ContentUris.withAppendedId(mBaseUri, id);
                 bitmap = makeBitmap(MINI_THUMB_TARGET_SIZE, uri, null, null);
@@ -1139,7 +1147,13 @@ public class ImageManager {
                     } else {
                         bitmap = createThumbnailFromEXIF(filePath, id);
                         if (bitmap == null) {
-                            bitmap = createThumbnailFromUri(c, id);
+                            bitmap = createThumbnailFromUri(c,
+                                                            id,
+                                                            createdThumbnailData == null ?
+                                                            true:false);
+                            if (bitmap == null) {
+                                return 0;
+                            }
                         }
                     }
                     synchronized (c) {
@@ -1167,6 +1181,20 @@ public class ImageManager {
                     saveMiniThumbToFile(data, id, magic);
                 }
 
+                if (existingImage != null) {
+                    existingImage.mMiniThumbMagic = magic;
+                } else {
+                    /*
+                     * There might be another thread calling checkThumbnail
+                     * with an image object. Make sure the miniThumbMagic is
+                     * updated in that image object.
+                     */
+                    existingImage = (BaseImage)mCache.get(id);
+                    if (existingImage != null) {
+                        existingImage.mMiniThumbMagic = magic;
+                    }
+                }
+
                 synchronized (c) {
                     c.moveToPosition(i);
                     c.updateLong(indexMiniThumbId(), magic);
@@ -1174,9 +1202,6 @@ public class ImageManager {
                     c.requery();
                     c.moveToPosition(i);
 
-                    if (existingImage != null) {
-                        existingImage.mMiniThumbMagic = magic;
-                    }
                     return magic;
                 }
             } finally {
@@ -1222,7 +1247,15 @@ public class ImageManager {
                 int current = 0;
                 for (int i = 0; i < c.getCount(); i++) {
                     try {
-                        checkThumbnail(null, c, i);
+                        /*
+                         * checkThumbnail returns magic number 0 when it fails
+                         * to store the thumbnail on sdcard. In such cases, bail
+                         * out from further creation of thumbnails.
+                         */
+                        if (0 == checkThumbnail(null, c, i)) {
+                            Log.w(TAG, "Failed to store thumbnails on sdcard");
+                            break;
+                        }
                     } catch (Exception ex) {
                         Log.e(TAG, "!!!!! failed to check thumbnail... was the sd card removed?");
                         break;
