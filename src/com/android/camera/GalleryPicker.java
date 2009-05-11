@@ -535,10 +535,8 @@ public class GalleryPicker extends Activity {
         mPausing = true;
         unregisterReceiver(mReceiver);
 
-        // free up some ram
         mAdapter = null;
         mGridView.setAdapter(null);
-        System.gc();
     }
 
     @Override
