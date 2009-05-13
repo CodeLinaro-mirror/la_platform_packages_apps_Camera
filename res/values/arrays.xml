@@ -88,7 +88,11 @@
         <item>@string/pref_camera_coloreffects_entry_1</item>
         <item>@string/pref_camera_coloreffects_entry_2</item>
         <item>@string/pref_camera_coloreffects_entry_3</item>
+        <!--  Uncomment to enable Solarize, Whiteboard, Blackboard
         <item>@string/pref_camera_coloreffects_entry_4</item>
+        <item>@string/pref_camera_coloreffects_entry_5</item>
+        <item>@string/pref_camera_coloreffects_entry_6</item>
+        -->
         </string-array>
 
     <string-array name="pref_camera_coloreffects_entryvalues">
@@ -96,7 +100,11 @@
         <item>Sepia</item>
         <item>Negative</item>
         <item>B/W</item>
+        <!--  Uncomment to enable Solarize, Whiteboard, Blackboard
         <item>Solarize</item>
+        <item>Whiteboard</item>
+        <item>Blackboard</item>
+        -->
         </string-array>
 
     <!-- Camera Preferences Anti Banding dialog box entries -->
