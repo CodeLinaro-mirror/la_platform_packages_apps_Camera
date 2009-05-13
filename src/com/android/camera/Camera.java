@@ -1351,7 +1351,6 @@ public class Camera extends Activity implements View.OnClickListener,
 
         // make sure the surfaceview fills the whole screen when previewing
         surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
-        mZoom = 1;
         setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
         mStatus = IDLE;
 
@@ -1525,7 +1524,6 @@ public class Camera extends Activity implements View.OnClickListener,
             // properly declares that it throws IOException.
         }
         mPreviewing = true;
-        mZoom = 1;
 
         synchronized (watchDogSync) {
             watchDogSync.notify();
