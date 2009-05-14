@@ -16,6 +16,9 @@
 
 package com.android.camera.gallery;
 
+import com.android.camera.BitmapManager;
+import com.android.camera.Util;
+
 import android.content.ContentResolver;
 import android.database.Cursor;
 import android.graphics.Bitmap;
@@ -24,7 +27,6 @@ import android.net.Uri;
 import android.os.ParcelFileDescriptor;
 import android.provider.MediaStore.Images;
 import android.util.Log;
-
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -38,12 +40,11 @@ import java.util.HashMap;
  * the path to the actual image data.
  */
 public abstract class BaseImage implements IImage {
-
-    private static final boolean VERBOSE = false;
     private static final String TAG = "BaseImage";
+    private static final int UNKNOWN_LENGTH = -1;
 
-    static final int BYTES_PER_MINTHUMB = 10000;
-    private static final byte [] sMiniThumbData = new byte[BYTES_PER_MINTHUMB];
+    private static final byte [] sMiniThumbData =
+            new byte[MiniThumbFile.BYTES_PER_MINTHUMB];
 
     protected ContentResolver mContentResolver;
     protected long mId, mMiniThumbMagic;
@@ -51,34 +52,26 @@ public abstract class BaseImage implements IImage {
     protected HashMap<String, String> mExifData;
     protected int mCursorRow;
 
-    protected BaseImage(long id, long miniThumbId, ContentResolver cr,
+    private int mWidth = UNKNOWN_LENGTH;
+    private int mHeight = UNKNOWN_LENGTH;
+
+    protected BaseImage(long id, long miniThumbMagic, ContentResolver cr,
             BaseImageList container, int cursorRow) {
         mContentResolver = cr;
         mId              = id;
-        mMiniThumbMagic  = miniThumbId;
+        mMiniThumbMagic  = miniThumbMagic;
         mContainer       = container;
         mCursorRow       = cursorRow;
     }
 
     protected abstract Bitmap.CompressFormat compressionType();
 
-    public void commitChanges() {
-        Cursor c = getCursor();
-        synchronized (c) {
-            if (c.moveToPosition(getRow())) {
-                c.commitUpdates();
-                c.requery();
-            }
-        }
-    }
-
-    private class CompressImageToFile extends BaseCancelable
-            implements IGetBooleanCancelable {
+    private class CompressImageToFile extends BaseCancelable<Boolean> {
         private ThreadSafeOutputStream mOutputStream = null;
 
-        private Bitmap mBitmap;
-        private Uri mUri;
-        private byte[] mJpegData;
+        private final Bitmap mBitmap;
+        private final Uri mUri;
+        private final byte[] mJpegData;
 
         public CompressImageToFile(Bitmap bitmap, byte[] jpegData, Uri uri) {
             mBitmap = bitmap;
@@ -87,50 +80,35 @@ public abstract class BaseImage implements IImage {
         }
 
         @Override
-        public boolean doCancelWork() {
-            if (mOutputStream != null) {
-                mOutputStream.close();
+        public boolean requestCancel() {
+            if (super.requestCancel()) {
+                if (mOutputStream != null) {
+                    mOutputStream.close();
+                }
                 return true;
             }
             return false;
         }
 
-        public boolean get() {
+        @Override
+        public Boolean execute() {
             try {
-                long t1 = System.currentTimeMillis();
                 OutputStream delegate = mContentResolver.openOutputStream(mUri);
                 synchronized (this) {
-                    checkCanceled();
                     mOutputStream = new ThreadSafeOutputStream(delegate);
                 }
-                long t2 = System.currentTimeMillis();
                 if (mBitmap != null) {
                     mBitmap.compress(compressionType(), 75, mOutputStream);
                 } else {
-                    long x1 = System.currentTimeMillis();
                     mOutputStream.write(mJpegData);
-                    long x2 = System.currentTimeMillis();
-                    if (VERBOSE) {
-                        Log.v(TAG, "done writing... " + mJpegData.length
-                                + " bytes took " + (x2 - x1));
-                    }
-                }
-                long t3 = System.currentTimeMillis();
-                if (VERBOSE) {
-                    Log.v(TAG, String.format(
-                            "CompressImageToFile.get took %d (%d, %d)",
-                            (t3 - t1), (t2 - t1), (t3 - t2)));
                 }
                 return true;
             } catch (FileNotFoundException ex) {
-                return false;
-            } catch (CanceledException ex) {
                 return false;
             } catch (IOException ex) {
                 return false;
             } finally {
                 Util.closeSiliently(mOutputStream);
-                acknowledgeCancel();
             }
         }
     }
@@ -143,7 +121,7 @@ public abstract class BaseImage implements IImage {
      * @param uri       where to store the bitmap
      * @return          true if we succeeded
      */
-    protected IGetBooleanCancelable compressImageToFile(
+    protected Cancelable<Boolean> compressImageToFile(
             Bitmap bitmap, byte [] jpegData, Uri uri) {
         return new CompressImageToFile(bitmap, jpegData, uri);
     }
@@ -166,22 +144,20 @@ public abstract class BaseImage implements IImage {
     protected Bitmap fullSizeBitmap(
             int targetWidthHeight, boolean rotateAsNeeded) {
         Uri url = mContainer.contentUri(mId);
-        if (VERBOSE) Log.v(TAG, "getCreateBitmap for " + url);
         if (url == null) return null;
 
-        Bitmap b = makeBitmap(targetWidthHeight, url);
+        Bitmap b = Util.makeBitmap(targetWidthHeight, url, mContentResolver);
         if (b != null && rotateAsNeeded) {
             b = Util.rotate(b, getDegreesRotated());
         }
         return b;
     }
 
-    private class LoadBitmapCancelable extends BaseCancelable
-            implements IGetBitmapCancelable {
-        private ParcelFileDescriptor mPFD;
-        private BitmapFactory.Options mOptions = new BitmapFactory.Options();
-        private long mCancelInitiationTime;
-        private int mTargetWidthHeight;
+    private class LoadBitmapCancelable extends BaseCancelable<Bitmap> {
+        private final ParcelFileDescriptor mPFD;
+        private final BitmapFactory.Options mOptions =
+                new BitmapFactory.Options();
+        private final int mTargetWidthHeight;
 
         public LoadBitmapCancelable(
                 ParcelFileDescriptor pfdInput, int targetWidthHeight) {
@@ -190,23 +166,20 @@ public abstract class BaseImage implements IImage {
         }
 
         @Override
-        public boolean doCancelWork() {
-            if (VERBOSE) Log.v(TAG, "requesting bitmap load cancel");
-            mCancelInitiationTime = System.currentTimeMillis();
-            mOptions.requestCancelDecode();
-            return true;
+        public boolean requestCancel() {
+            if (super.requestCancel()) {
+                mOptions.requestCancelDecode();
+                return true;
+            }
+            return false;
         }
 
-        public Bitmap get() {
+        @Override
+        protected Bitmap execute() {
             try {
-                Bitmap b = makeBitmap(
-                        mTargetWidthHeight, fullSizeImageUri(), mPFD, mOptions);
-                if (mCancelInitiationTime != 0 && VERBOSE) {
-                    Log.v(TAG, "cancelation of bitmap load success=="
-                            + (b == null ? "TRUE" : "FALSE") + " -- took "
-                            + (System.currentTimeMillis()
-                            - mCancelInitiationTime));
-                }
+                Bitmap b = Util.makeBitmap(
+                        mTargetWidthHeight, fullSizeImageUri(),
+                        mContentResolver, mPFD, mOptions);
                 if (b != null) {
                     b = Util.rotate(b, getDegreesRotated());
                 }
@@ -215,14 +188,12 @@ public abstract class BaseImage implements IImage {
                 return null;
             } catch (Error e) {
                 return null;
-            } finally {
-                acknowledgeCancel();
             }
         }
     }
 
 
-    public IGetBitmapCancelable fullSizeBitmapCancelable(
+    public Cancelable<Bitmap> fullSizeBitmapCancelable(
             int targetWidthHeight) {
         try {
             ParcelFileDescriptor pfdInput = mContentResolver
@@ -296,58 +267,6 @@ public abstract class BaseImage implements IImage {
         }
     }
 
-    public String getDescription() {
-        if (mContainer.indexDescription() < 0) {
-            Cursor c = mContentResolver.query(fullSizeImageUri(),
-                    new String[] { "_id", Images.Media.DESCRIPTION },
-                    null, null, null);
-            try {
-                return c.moveToFirst() ? c.getString(1) : "";
-            } finally {
-                c.close();
-            }
-        } else {
-            String description = null;
-            Cursor c = getCursor();
-            synchronized (c) {
-                if (c.moveToPosition(getRow())) {
-                    description = c.getString(mContainer.indexDescription());
-                }
-            }
-            return description;
-        }
-    }
-
-    public boolean getIsPrivate() {
-        if (mContainer.indexPrivate() < 0) return false;
-        boolean isPrivate = false;
-        Cursor c = getCursor();
-        synchronized (c) {
-            if (c.moveToPosition(getRow())) {
-                isPrivate = c.getInt(mContainer.indexPrivate()) != 0;
-            }
-        }
-        return isPrivate;
-    }
-
-    public double getLatitude() {
-        if (mContainer.indexLatitude() < 0) return 0D;
-        Cursor c = getCursor();
-        synchronized (c) {
-            c.moveToPosition(getRow());
-            return c.getDouble(mContainer.indexLatitude());
-        }
-    }
-
-    public double getLongitude() {
-        if (mContainer.indexLongitude() < 0) return 0D;
-        Cursor c = getCursor();
-        synchronized (c) {
-            c.moveToPosition(getRow());
-            return c.getDouble(mContainer.indexLongitude());
-        }
-    }
-
     public String getTitle() {
         String name = null;
         Cursor c = getCursor();
@@ -386,84 +305,37 @@ public abstract class BaseImage implements IImage {
         return String.valueOf(mId);
     }
 
-    public String getPicasaId() {
-        return null;
-    }
-
     public int getRow() {
         return mCursorRow;
     }
 
-    public int getWidth() {
+    private void setupDimension() {
         ParcelFileDescriptor input = null;
         try {
-            Uri uri = fullSizeImageUri();
-            input = mContentResolver.openFileDescriptor(uri, "r");
+            input = mContentResolver
+                    .openFileDescriptor(fullSizeImageUri(), "r");
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inJustDecodeBounds = true;
-            BitmapFactory.decodeFileDescriptor(
-                    input.getFileDescriptor(), null, options);
-            return options.outWidth;
-        } catch (IOException ex) {
-            return 0;
+            BitmapManager.instance().decodeFileDescriptor(
+                    input.getFileDescriptor(), options);
+            mWidth = options.outWidth;
+            mHeight = options.outHeight;
+        } catch (FileNotFoundException ex) {
+            mWidth = 0;
+            mHeight = 0;
         } finally {
             Util.closeSiliently(input);
         }
+    }
+
+    public int getWidth() {
+        if (mWidth == UNKNOWN_LENGTH) setupDimension();
+        return mWidth;
     }
 
     public int getHeight() {
-        ParcelFileDescriptor input = null;
-        try {
-            Uri uri = fullSizeImageUri();
-            input = mContentResolver.openFileDescriptor(uri, "r");
-            BitmapFactory.Options options = new BitmapFactory.Options();
-            options.inJustDecodeBounds = true;
-            BitmapFactory.decodeFileDescriptor(
-                    input.getFileDescriptor(), null, options);
-            return options.outHeight;
-        } catch (IOException ex) {
-            return 0;
-        } finally {
-            Util.closeSiliently(input);
-        }
-    }
-
-    public boolean hasLatLong() {
-        if (mContainer.indexLatitude() < 0 || mContainer.indexLongitude() < 0) {
-            return false;
-        }
-        Cursor c = getCursor();
-        synchronized (c) {
-            c.moveToPosition(getRow());
-            return !c.isNull(mContainer.indexLatitude())
-                    && !c.isNull(mContainer.indexLongitude());
-        }
-    }
-
-    public long imageId() {
-        return mId;
-    }
-
-    /**
-     * Make a bitmap from a given Uri.
-     *
-     * @param uri
-     */
-    private Bitmap makeBitmap(int targetWidthOrHeight, Uri uri) {
-        ParcelFileDescriptor input = null;
-        try {
-            input = mContentResolver.openFileDescriptor(uri, "r");
-            return makeBitmap(targetWidthOrHeight, uri, input, null);
-        } catch (IOException ex) {
-            return null;
-        } finally {
-            Util.closeSiliently(input);
-        }
-    }
-
-    protected Bitmap makeBitmap(int targetWidthHeight, Uri uri,
-            ParcelFileDescriptor pfdInput, BitmapFactory.Options options) {
-        return mContainer.makeBitmap(targetWidthHeight, uri, pfdInput, options);
+        if (mHeight == UNKNOWN_LENGTH) setupDimension();
+        return mHeight;
     }
 
     public Bitmap miniThumbBitmap() {
@@ -472,11 +344,7 @@ public abstract class BaseImage implements IImage {
             long dbMagic = mMiniThumbMagic;
             if (dbMagic == 0 || dbMagic == id) {
                 dbMagic = ((BaseImageList) getContainer())
-                        .checkThumbnail(this, getCursor(), getRow());
-                if (VERBOSE) {
-                    Log.v(TAG, "after computing thumbnail dbMagic is "
-                            + dbMagic);
-                }
+                        .checkThumbnail(this, getRow(), null);
             }
 
             synchronized (sMiniThumbData) {
@@ -487,7 +355,7 @@ public abstract class BaseImage implements IImage {
                     byte[][] createdThumbData = new byte[1][];
                     try {
                         dbMagic = ((BaseImageList) getContainer())
-                                .checkThumbnail(this, getCursor(), getRow(),
+                                .checkThumbnail(this, getRow(),
                                 createdThumbData);
                     } catch (IOException ex) {
                         // Typically IOException because the sd card is full.
@@ -501,15 +369,12 @@ public abstract class BaseImage implements IImage {
                             dbMagic);
                 }
                 if (data == null) {
-                    if (VERBOSE) {
-                        Log.v(TAG, "unable to get miniThumbBitmap,"
-                                + " data is null");
-                    }
+                    // Unable to get mini-thumb data from file.
                 }
                 if (data != null) {
                     Bitmap b = BitmapFactory.decodeByteArray(data, 0,
                             data.length);
-                    if (b == null && VERBOSE) {
+                    if (b == null) {
                         Log.v(TAG, "couldn't decode byte array, "
                                 + "length was " + data.length);
                     }
@@ -518,11 +383,7 @@ public abstract class BaseImage implements IImage {
             }
             return null;
         } catch (Throwable ex) {
-            if (VERBOSE) {
-                Log.e(TAG, "miniThumbBitmap got exception " + ex.toString());
-                for (StackTraceElement s : ex.getStackTrace())
-                    Log.e(TAG, "... " + s.toString());
-            }
+            Log.e(TAG, "miniThumbBitmap got exception", ex);
             return null;
         }
     }
@@ -535,55 +396,13 @@ public abstract class BaseImage implements IImage {
         mContainer.saveMiniThumbToFile(source, fullSizeImageId(), 0);
     }
 
-    public void setDescription(String description) {
-        if (mContainer.indexDescription() < 0) return;
-        Cursor c = getCursor();
-        synchronized (c) {
-            if (c.moveToPosition(getRow())) {
-                c.updateString(mContainer.indexDescription(), description);
-            }
-        }
-    }
-
-    public void setIsPrivate(boolean isPrivate) {
-        if (mContainer.indexPrivate() < 0) return;
-        Cursor c = getCursor();
-        synchronized (c) {
-            if (c.moveToPosition(getRow())) {
-                c.updateInt(mContainer.indexPrivate(), isPrivate ? 1 : 0);
-            }
-        }
-    }
-
-    public void setName(String name) {
+    public void setTitle(String name) {
         Cursor c = getCursor();
         synchronized (c) {
             if (c.moveToPosition(getRow())) {
                 c.updateString(mContainer.indexTitle(), name);
-            }
-        }
-    }
-
-    public void setPicasaId(String id) {
-        Cursor c = null;
-        try {
-            c = mContentResolver.query(fullSizeImageUri(),
-                new String[] { "_id", Images.Media.PICASA_ID },
-                null, null, null);
-            if (c != null && c.moveToFirst()) {
-                if (VERBOSE) {
-                    Log.v(TAG, "storing picasaid " + id + " for "
-                            + fullSizeImageUri());
-                }
-                c.updateString(1, id);
                 c.commitUpdates();
-                if (VERBOSE) {
-                    Log.v(TAG, "updated image with picasa id " + id);
-                }
             }
-        } finally {
-            if (c != null)
-                c.close();
         }
     }
 

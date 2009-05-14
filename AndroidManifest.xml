@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <uses-permission android:name="android.permission.SDCARD_WRITE" />
     <!-- Needed by the ZoomRingController to set the bit saying we've already shown the
          tutorial toast. -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
@@ -68,7 +69,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name="ImageGallery2" android:label="@string/gallery_label"
+        <activity android:name="ImageGallery" android:label="@string/gallery_label"
                 android:configChanges="orientation|keyboardHidden"
                 android:icon="@drawable/ic_launcher_gallery">
             <intent-filter>
@@ -124,7 +125,8 @@
         </activity>
 
         <activity android:name="ViewImage" 
-        		android:label="@string/view_label"
+                android:label="@string/view_label"
+                android:screenOrientation="behind"
                 android:configChanges="orientation|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -170,14 +172,6 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.DEVELOPMENT_PREFERENCE" />
-            </intent-filter>
-        </activity>
-
-        <activity android:name="SlideShow" android:label="Raw Image Viewer"
-                android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.TEST" />
             </intent-filter>
         </activity>
 

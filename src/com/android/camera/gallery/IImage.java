@@ -25,104 +25,56 @@ import java.io.InputStream;
  * The interface of all images used in gallery.
  */
 public interface IImage {
+    static final int THUMBNAIL_TARGET_SIZE = 320;
+    static final int MINI_THUMB_TARGET_SIZE = 96;
 
-    public abstract void commitChanges();
+    /** Get the image list which contains this image. */
+    public abstract IImageList getContainer();
 
-    /**
-     * Get the bitmap for the full size image.
-     * @return  the bitmap for the full size image.
-     */
+    /** Get the bitmap for the full size image. */
     public abstract Bitmap fullSizeBitmap(int targetWidthOrHeight);
 
-    /**
-     *
-     * @return an object which can be canceled while the bitmap is loading
-     */
-    public abstract IGetBitmapCancelable fullSizeBitmapCancelable(
+    /** Get the cancelable object for the bitmap of the full size image. */
+    public abstract Cancelable<Bitmap> fullSizeBitmapCancelable(
             int targetWidthOrHeight);
 
-    /**
-     * Gets the input stream associated with a given full size image.
-     * This is used, for example, if one wants to email or upload
-     * the image.
-     * @return  the InputStream associated with the image.
-     */
+    /** Get the input stream associated with a given full size image. */
     public abstract InputStream fullSizeImageData();
     public abstract long fullSizeImageId();
     public abstract Uri fullSizeImageUri();
-    public abstract IImageList getContainer();
-    public abstract long getDateTaken();
 
-    /**
-     * Gets the description of the image.
-     * @return  the description of the image.
-     */
-    public abstract String getDescription();
-    public abstract String getMimeType();
-    public abstract int getHeight();
+    /** Get the path of the (full size) image data. */
+    public abstract String getDataPath();
 
-    /**
-     * Gets the flag telling whether this video/photo is private or public.
-     * @return  the description of the image.
-     */
-    public abstract boolean getIsPrivate();
-
-    public abstract double getLatitude();
-
-    public abstract double getLongitude();
-
-    /**
-     * Gets the name of the image.
-     * @return  the name of the image.
-     */
+    // Get/Set the title of the image
+    public abstract void setTitle(String name);
     public abstract String getTitle();
 
+    // Get metadata of the image
+    public abstract long getDateTaken();
+    public abstract String getMimeType();
+    public abstract int getWidth();
+    public abstract int getHeight();
     public abstract String getDisplayName();
 
-    public abstract String getPicasaId();
-
-    public abstract int getRow();
-
-    public abstract int getWidth();
-
-    public abstract boolean hasLatLong();
-
-    public abstract long imageId();
-
+    // Get property of the image
     public abstract boolean isReadonly();
-
     public abstract boolean isDrm();
 
-    public abstract Bitmap miniThumbBitmap();
-
-    public abstract void onRemove();
-
-    public abstract boolean rotateImageBy(int degrees);
-
-    /**
-     * Sets the description of the image.
-     */
-    public abstract void setDescription(String description);
-
-    /**
-     * Sets whether the video/photo is private or public.
-     */
-    public abstract void setIsPrivate(boolean isPrivate);
-
-    /**
-     * Sets the name of the image.
-     */
-    public abstract void setName(String name);
-
-    public abstract void setPicasaId(String id);
-
-    /**
-     * Get the bitmap for the medium thumbnail.
-     * @return  the bitmap for the medium thumbnail.
-     */
+    // Get the bitmap/uri of the medium thumbnail
     public abstract Bitmap thumbBitmap();
-
     public abstract Uri thumbUri();
 
-    public abstract String getDataPath();
+    // Get the bitmap of the mini thumbnail.
+    public abstract Bitmap miniThumbBitmap();
+
+    // Get the row number for this image in the database table.
+    public abstract int getRow();
+
+    // Rotate the image
+    public abstract boolean rotateImageBy(int degrees);
+
+    // This is called if the image is removed.
+    public abstract void onRemove();
+
 }

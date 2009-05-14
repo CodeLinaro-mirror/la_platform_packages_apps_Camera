@@ -32,15 +32,18 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
-import android.os.Message;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Video;
 import android.view.View;
 import android.widget.MediaController;
 import android.widget.VideoView;
 
+/**
+ * This activity plays a video from a specified URI.
+ */
 public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
         MediaPlayer.OnCompletionListener {
+    @SuppressWarnings("unused")
     private static final String TAG = "MovieView";
 
     // Copied from MediaPlaybackService in the Music Player app. Should be
@@ -83,8 +86,8 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
         // For streams that we expect to be slow to start up, show a
         // progress spinner until playback starts.
         String scheme = mUri.getScheme();
-        if ("http".equalsIgnoreCase(scheme) ||
-                "rtsp".equalsIgnoreCase(scheme)) {
+        if ("http".equalsIgnoreCase(scheme)
+                || "rtsp".equalsIgnoreCase(scheme)) {
             mHandler.postDelayed(mPlayingChecker, 250);
         } else {
             mProgressView.setVisibility(View.GONE);
@@ -131,10 +134,23 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
         }
     }
 
+    private static boolean uriSupportsBookmarks(Uri uri) {
+        String scheme = uri.getScheme();
+        String authority = uri.getAuthority();
+        return ("content".equalsIgnoreCase(scheme)
+                && MediaStore.AUTHORITY.equalsIgnoreCase(authority));
+    }
+
     private Integer getBookmark() {
+
+        if (!uriSupportsBookmarks(mUri)) {
+            return null;
+        }
+
         String scheme = mUri.getScheme();
         if ("content".equalsIgnoreCase(scheme)) {
-            String[] projection = new String[]{Video.VideoColumns.DURATION,
+            String[] projection = new String[]{
+                    Video.VideoColumns.DURATION,
                     Video.VideoColumns.BOOKMARK};
             try {
                 Cursor cursor = getContentResolver().query(mUri, projection, null, null, null);
@@ -177,6 +193,11 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
     }
 
     private void setBookmark(int bookmark) {
+
+        if (!uriSupportsBookmarks(mUri)) {
+            return;
+        }
+
         String scheme = mUri.getScheme();
         if ("content".equalsIgnoreCase(scheme)) {
             ContentValues values = new ContentValues();
@@ -217,11 +238,7 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
         super.onResume();
     }
 
-    Handler mHandler = new Handler() {
-        @Override
-        public void handleMessage(Message msg) {
-        }
-    };
+    Handler mHandler = new Handler();
 
     Runnable mPlayingChecker = new Runnable() {
         public void run() {

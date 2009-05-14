@@ -17,7 +17,7 @@
 
 package com.android.camera;
 
-import com.android.camera.gallery.IGetBitmapCancelable;
+import com.android.camera.gallery.Cancelable;
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
 
@@ -25,7 +25,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.net.Uri;
@@ -35,7 +34,6 @@ import android.os.Message;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.util.AttributeSet;
-import android.util.Config;
 import android.util.Log;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
@@ -48,20 +46,23 @@ import android.view.WindowManager;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
-import android.widget.LinearLayout;
-import android.widget.Scroller;
 import android.widget.Toast;
 import android.widget.ZoomButtonsController;
 
 import java.util.Random;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.ExecutionException;
 
+// This activity can display a whole picture and navigate them in a specific
+// gallery. It has two modes: normal mode and slide show mode. In normal mode
+// the user view one image at a time, and can click "previous" and "next"
+// button to see the previous or next image. In slide show mode it shows one
+// image after another, with some transition effect.
 public class ViewImage extends Activity implements View.OnClickListener {
     private static final String TAG = "ViewImage";
 
     private ImageGetter mGetter;
     private Uri mSavedUri;
-
-    static final boolean SLIDE_SHOW_HIDES_STATUS_BAR = true;
 
     // Choices for what adjacents to load.
     private static final int[] sOrder_adjacents = new int[] {0, 1, -1};
@@ -69,7 +70,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
     LocalHandler mHandler = new LocalHandler();
 
-    private Random mRandom = new Random(System.currentTimeMillis());
+    private final Random mRandom = new Random(System.currentTimeMillis());
     private int [] mShuffleOrder;
     private boolean mUseShuffleOrder = false;
     private boolean mSlideShowLoop = false;
@@ -85,9 +86,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
     private boolean mSortAscending = false;
     private int mSlideShowInterval;
     private int mLastSlideShowImage;
-    private boolean mFirst = true;
     int mCurrentPosition = 0;
-    private boolean mLayoutComplete = false;
 
     // represents which style animation to use
     private int mAnimationIndex;
@@ -97,10 +96,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
     private SharedPreferences mPrefs;
 
     private View mNextImageView, mPrevImageView;
-    private Animation mHideNextImageViewAnimation = new AlphaAnimation(1F, 0F);
-    private Animation mHidePrevImageViewAnimation = new AlphaAnimation(1F, 0F);
-    private Animation mShowNextImageViewAnimation = new AlphaAnimation(0F, 1F);
-    private Animation mShowPrevImageViewAnimation = new AlphaAnimation(0F, 1F);
+    private final Animation mHideNextImageViewAnimation = new AlphaAnimation(1F, 0F);
+    private final Animation mHidePrevImageViewAnimation = new AlphaAnimation(1F, 0F);
+    private final Animation mShowNextImageViewAnimation = new AlphaAnimation(0F, 1F);
+    private final Animation mShowPrevImageViewAnimation = new AlphaAnimation(0F, 1F);
 
     static final int PADDING = 20;
     static final int HYSTERESIS = PADDING * 2;
@@ -109,20 +108,16 @@ public class ViewImage extends Activity implements View.OnClickListener {
     IImageList mAllImages;
 
     private int mSlideShowImageCurrent = 0;
-    private ImageViewTouch [] mSlideShowImageViews = new ImageViewTouch[2];
+    private final ImageViewTouchBase [] mSlideShowImageViews =
+            new ImageViewTouchBase[2];
 
     GestureDetector mGestureDetector;
     private ZoomButtonsController mZoomButtonsController;
 
-    // Array of image views.  The center view is the one the user is focused
-    // on.  The one at the zeroth position and the second position reflect
-    // the images to the left/right of the center image.
-    private ImageViewTouch[] mImageViews = new ImageViewTouch[3];
-
-    // Container for the three image views.  This guy can be "scrolled"
-    // to reveal the image prior to and after the center image.
-    private ScrollHandler mScroller;
-
+    // The image view displayed for normal mode.
+    private ImageViewTouch mImageView;
+    // This is the cache for thumbnail bitmaps.
+    private BitmapCache mCache;
     private MenuHelper.MenuItemsResult mImageMenuRunnable;
 
     private Runnable mDismissOnScreenControlsRunnable;
@@ -138,28 +133,24 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (showPrev && !prevIsVisible) {
             Animation a = mShowPrevImageViewAnimation;
             a.setDuration(500);
-            a.startNow();
-            mPrevImageView.setAnimation(a);
+            mPrevImageView.startAnimation(a);
             mPrevImageView.setVisibility(View.VISIBLE);
         } else if (!showPrev && prevIsVisible) {
             Animation a = mHidePrevImageViewAnimation;
             a.setDuration(500);
-            a.startNow();
-            mPrevImageView.setAnimation(a);
+            mPrevImageView.startAnimation(a);
             mPrevImageView.setVisibility(View.GONE);
         }
 
         if (showNext && !nextIsVisible) {
             Animation a = mShowNextImageViewAnimation;
             a.setDuration(500);
-            a.startNow();
-            mNextImageView.setAnimation(a);
+            mNextImageView.startAnimation(a);
             mNextImageView.setVisibility(View.VISIBLE);
         } else if (!showNext && nextIsVisible) {
             Animation a = mHideNextImageViewAnimation;
             a.setDuration(500);
-            a.startNow();
-            mNextImageView.setAnimation(a);
+            mNextImageView.startAnimation(a);
             mNextImageView.setVisibility(View.GONE);
         }
     }
@@ -192,12 +183,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
         }
 
         if (sup == false) {
-            if (mMode == MODE_SLIDESHOW) {
-                mSlideShowImageViews[mSlideShowImageCurrent]
-                        .handleTouchEvent(m);
-            } else if (mMode == MODE_NORMAL) {
-                mImageViews[1].handleTouchEvent(m);
-            }
+            mGestureDetector.onTouchEvent(m);
             return true;
         }
         return true;
@@ -209,7 +195,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
     }
 
     private void updateZoomButtonsEnabled() {
-        ImageViewTouch imageView = mImageViews[1];
+        ImageViewTouch imageView = mImageView;
         float scale = imageView.getScale();
         mZoomButtonsController.setZoomInEnabled(scale < imageView.mMaxZoom);
         mZoomButtonsController.setZoomOutEnabled(scale > 1);
@@ -217,6 +203,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
     @Override
     protected void onDestroy() {
+
         // This is necessary to make the ZoomButtonsController unregister
         // its configuration change receiver.
         if (mZoomButtonsController != null) {
@@ -240,9 +227,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
             public void onZoom(boolean zoomIn) {
                 if (zoomIn) {
-                    mImageViews[1].zoomIn();
+                    mImageView.zoomIn();
                 } else {
-                    mImageViews[1].zoomOut();
+                    mImageView.zoomOut();
                 }
             }
         });
@@ -254,10 +241,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
         @Override
         public boolean onScroll(MotionEvent e1, MotionEvent e2,
                 float distanceX, float distanceY) {
-            ImageViewTouch imageView = mImageViews[1];
+            ImageViewTouch imageView = mImageView;
             if (imageView.getScale() > 1F) {
-                imageView.postTranslate(-distanceX, -distanceY);
-                imageView.center(true, true, false);
+                imageView.postTranslateCenter(-distanceX, -distanceY);
             }
             return true;
         }
@@ -276,16 +262,14 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     if (mNextImageView.getVisibility() == View.VISIBLE) {
                         Animation a = mHideNextImageViewAnimation;
                         a.setDuration(500);
-                        a.startNow();
-                        mNextImageView.setAnimation(a);
+                        mNextImageView.startAnimation(a);
                         mNextImageView.setVisibility(View.INVISIBLE);
                     }
 
                     if (mPrevImageView.getVisibility() == View.VISIBLE) {
                         Animation a = mHidePrevImageViewAnimation;
                         a.setDuration(500);
-                        a.startNow();
-                        mPrevImageView.setAnimation(a);
+                        mPrevImageView.startAnimation(a);
                         mPrevImageView.setVisibility(View.INVISIBLE);
                     }
                     mZoomButtonsController.setVisible(false);
@@ -298,83 +282,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
         String action = getIntent().getAction();
         return (Intent.ACTION_PICK.equals(action)
                 || Intent.ACTION_GET_CONTENT.equals(action));
-    }
-
-    private static final boolean ANIMATE_TRANSITIONS = false;
-
-    static class ScrollHandler extends LinearLayout {
-        private Runnable mFirstLayoutCompletedCallback = null;
-        private Scroller mScrollerHelper;
-        private ViewImage mViewImage;
-        private int mWidth = -1;
-
-        public ScrollHandler(Context context) {
-            super(context);
-            mScrollerHelper = new Scroller(context);
-            mViewImage = (ViewImage) context;
-        }
-
-        public ScrollHandler(Context context, AttributeSet attrs) {
-            super(context, attrs);
-            mScrollerHelper = new Scroller(context);
-            mViewImage = (ViewImage) context;
-        }
-
-        public void startScrollTo(int newX, int newY) {
-            int oldX = getScrollX();
-            int oldY = getScrollY();
-
-            int deltaX = newX - oldX;
-            int deltaY = newY - oldY;
-
-            if (mWidth == -1) {
-                mWidth = findViewById(R.id.image2).getWidth();
-            }
-            int viewWidth = mWidth;
-
-            int duration = viewWidth > 0
-                    ? BASE_SCROLL_DURATION * Math.abs(deltaX) / viewWidth
-                    : 0;
-            mScrollerHelper.startScroll(oldX, oldY, deltaX, deltaY, duration);
-            invalidate();
-        }
-
-        @Override
-        public void computeScroll() {
-            if (mScrollerHelper.computeScrollOffset()) {
-                scrollTo(mScrollerHelper.getCurrX(),
-                         mScrollerHelper.getCurrY());
-                postInvalidate();  // So we draw again
-            }
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int left, int top,
-                                int right, int bottom) {
-            int width = right - left;
-            int x = 0;
-            for (View v : new View[] {
-                    findViewById(R.id.image1),
-                    findViewById(R.id.image2),
-                    findViewById(R.id.image3) }) {
-                v.layout(x, 0, x + width, bottom);
-                x += (width + PADDING);
-            }
-
-            findViewById(R.id.padding1).layout(
-                    width, 0, width + PADDING, bottom);
-            findViewById(R.id.padding2).layout(width + PADDING + width,
-                    0, width + PADDING + width + PADDING, bottom);
-
-            if (changed) {
-                mViewImage.mLayoutComplete = true;
-                mViewImage.onLayoutChanged();
-            }
-        }
-    }
-
-    private void animateScrollTo(int xNew, int yNew) {
-        mScroller.startScrollTo(xNew, yNew);
     }
 
     @Override
@@ -416,15 +323,22 @@ public class ViewImage extends Activity implements View.OnClickListener {
                 mHandler,
                 mDeletePhotoRunnable,
                 new MenuHelper.MenuInvoker() {
-                    public void run(MenuHelper.MenuCallback cb) {
+                    public void run(final MenuHelper.MenuCallback cb) {
                         setMode(MODE_NORMAL);
-                        cb.run(selectedImageGetter.getCurrentImageUri(),
-                               selectedImageGetter.getCurrentImage());
-                        for (ImageViewTouchBase iv : mImageViews) {
-                            iv.recycleBitmaps();
-                            iv.setImageBitmap(null, true);
-                        }
-                        setImage(mCurrentPosition);
+                        Thread t = new Thread() {
+                            @Override
+                            public void run() {
+                               cb.run(selectedImageGetter.getCurrentImageUri(),
+                                       selectedImageGetter.getCurrentImage());
+                               mHandler.post(new Runnable() {
+                                 public void run() {
+                                     mImageView.clear();
+                                     setImage(mCurrentPosition);
+                                 }
+                               });
+                            }
+                        };
+                        t.start();
                     }
                 });
 
@@ -472,9 +386,8 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     mCurrentPosition -= 1;
                 }
             }
-            for (ImageViewTouchBase iv : mImageViews) {
-                iv.setImageBitmapResetBase(null, true, true);
-            }
+            mImageView.clear();
+            mCache.clear();  // Because the position number is changed.
             setImage(mCurrentPosition);
         }
     };
@@ -495,18 +408,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
         return true;
     }
 
-    private void onLayoutChanged() {
-        // if we get here after "onPause" then ignore the event
-        if (mGetter == null) return;
-        mDismissOnScreenControlsRunnable.run();
-        mGetter.cancelCurrent();
-        for (ImageViewTouch iv : mImageViews) {
-            iv.clear();
-        }
-        mFirst = true;
-        setImage(mCurrentPosition);
-    }
-
     @Override
     public boolean onMenuItemSelected(int featureId, MenuItem item) {
         boolean b = super.onMenuItemSelected(featureId, item);
@@ -517,83 +418,29 @@ public class ViewImage extends Activity implements View.OnClickListener {
         return b;
     }
 
-
     void setImage(int pos) {
-        if (!mLayoutComplete) return;
-
-        final boolean left = (pos == mCurrentPosition - 1);
-        final boolean right = (pos == mCurrentPosition + 1);
-
         mCurrentPosition = pos;
 
-        ImageViewTouchBase current = mImageViews[1];
-        current.mSuppMatrix.reset();
-        current.setImageMatrix(current.getImageViewMatrix());
-
-        if (false) {
-            Log.v(TAG, "before...");
-            for (ImageViewTouchBase ivtb : mImageViews)
-                ivtb.dump();
-        }
-
-        if (!mFirst) {
-            if (left) {
-                mImageViews[2].copyFrom(mImageViews[1]);
-                mImageViews[1].copyFrom(mImageViews[0]);
-            } else if (right) {
-                mImageViews[0].copyFrom(mImageViews[1]);
-                mImageViews[1].copyFrom(mImageViews[2]);
-            }
-        }
-        if (false) {
-            Log.v(TAG, "after copy...");
-            for (ImageViewTouchBase ivtb : mImageViews)
-                ivtb.dump();
-        }
-
-        for (ImageViewTouchBase ivt : mImageViews) {
-            ivt.mIsZooming = false;
-        }
-        int width = mImageViews[1].getWidth();
-        int from;
-        int to = width + PADDING;
-        if (mFirst) {
-            from = to;
-            mFirst = false;
-        } else {
-            from = left ? (width + PADDING) + mScroller.getScrollX()
-                        : mScroller.getScrollX() - (width + PADDING);
-        }
-
-        if (ANIMATE_TRANSITIONS) {
-            mScroller.scrollTo(from, 0);
-            animateScrollTo(to, 0);
-        } else {
-            mScroller.scrollTo(to, 0);
+        Bitmap b = mCache.getBitmap(pos);
+        if (b != null) {
+            mImageView.setImageBitmapResetBase(b, true);
+            updateZoomButtonsEnabled();
         }
 
         ImageGetterCallback cb = new ImageGetterCallback() {
             public void completed(boolean wasCanceled) {
                 if (!mShowActionIcons) {
-                    mImageViews[1].setFocusableInTouchMode(true);
-                    mImageViews[1].requestFocus();
+                    mImageView.setFocusableInTouchMode(true);
+                    mImageView.requestFocus();
                 }
             }
 
             public boolean wantsThumbnail(int pos, int offset) {
-                ImageViewTouchBase ivt = mImageViews[1 + offset];
-                return ivt.mThumbBitmap == null;
+                return !mCache.hasBitmap(pos + offset);
             }
 
             public boolean wantsFullImage(int pos, int offset) {
-                ImageViewTouchBase ivt = mImageViews[1 + offset];
-                if (ivt.mBitmapDisplayed != null && !ivt.mBitmapIsThumbnail) {
-                    return false;
-                }
-                if (offset != 0) {
-                    return false;
-                }
-                return true;
+                return (offset == 0);
             }
 
             public int fullImageSizeToUse(int pos, int offset) {
@@ -613,9 +460,16 @@ public class ViewImage extends Activity implements View.OnClickListener {
             public void imageLoaded(int pos, int offset, Bitmap bitmap,
                                     boolean isThumb) {
                 // shouldn't get here after onPause()
-                ImageViewTouchBase ivt = mImageViews[1 + offset];
-                if (offset == 0) updateZoomButtonsEnabled();
-                ivt.setImageBitmapResetBase(bitmap, isThumb, isThumb);
+                if (isThumb) {
+                    mCache.put(pos + offset, bitmap);
+                }
+                if (offset == 0) {
+                    // isThumb: We always load thumb bitmap first, so we will
+                    // reset the supp matrix for then thumb bitmap, and keep
+                    // the supp matrix when the full bitmap is loaded.
+                    mImageView.setImageBitmapResetBase(bitmap, isThumb);
+                    updateZoomButtonsEnabled();
+                }
             }
         };
 
@@ -639,23 +493,22 @@ public class ViewImage extends Activity implements View.OnClickListener {
         mShowActionIcons = intent.getBooleanExtra(
                 MediaStore.EXTRA_SHOW_ACTION_ICONS, false);
 
-        setRequestedOrientation();
-
         mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
 
         setDefaultKeyMode(DEFAULT_KEYS_SHORTCUT);
         requestWindowFeature(Window.FEATURE_NO_TITLE);
         setContentView(R.layout.viewimage);
 
-        mImageViews[0] = (ImageViewTouch) findViewById(R.id.image1);
-        mImageViews[1] = (ImageViewTouch) findViewById(R.id.image2);
-        mImageViews[2] = (ImageViewTouch) findViewById(R.id.image3);
+        mImageView = (ImageViewTouch) findViewById(R.id.image);
+        mImageView.setEnableTrackballScroll(!mShowActionIcons);
+        mCache = new BitmapCache(3);
+        mImageView.setRecycler(mCache);
 
-        for (ImageViewTouch v : mImageViews) {
-            v.setEnableTrackballScroll(!mShowActionIcons);
-        }
 
-        mScroller = (ScrollHandler) findViewById(R.id.scroller);
+        BitmapManager bitmapManager = BitmapManager.instance();
+        bitmapManager.setCheckResourceLock(false);
+        bitmapManager.allowAllDecoding();
+
         makeGetter();
 
         mAnimationIndex = -1;
@@ -673,13 +526,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
         };
 
         mSlideShowImageViews[0] =
-                (ImageViewTouch) findViewById(R.id.image1_slideShow);
+                (ImageViewTouchBase) findViewById(R.id.image1_slideShow);
         mSlideShowImageViews[1] =
-                (ImageViewTouch) findViewById(R.id.image2_slideShow);
-        for (ImageViewTouch v : mSlideShowImageViews) {
-            v.setImageBitmapResetBase(null, true, true);
+                (ImageViewTouchBase) findViewById(R.id.image2_slideShow);
+        for (ImageViewTouchBase v : mSlideShowImageViews) {
             v.setVisibility(View.INVISIBLE);
-            v.setEnableTrackballScroll(!mShowActionIcons);
+            v.setRecycler(mCache);
         }
 
         mActionIconPanel = findViewById(R.id.action_icon_panel);
@@ -709,9 +561,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         Uri uri = getIntent().getData();
 
-        if (Config.LOGV) {
-            Log.v(TAG, "uri is " + uri);
-        }
         if (instanceState != null) {
             if (instanceState.containsKey("uri")) {
                 uri = Uri.parse(instanceState.getString("uri"));
@@ -730,7 +579,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
                 : false;
         if (slideShow) {
             setMode(MODE_SLIDESHOW);
-            loadNextImage(mCurrentPosition, 0, true);
         } else {
             if (mFullScreenInNormalMode) {
                 getWindow().addFlags(
@@ -753,20 +601,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mShowActionIcons) {
             mNextImageView.setFocusable(true);
             mPrevImageView.setFocusable(true);
-        }
-    }
-
-    private void setRequestedOrientation() {
-        Intent intent = getIntent();
-        if (intent.hasExtra(MediaStore.EXTRA_SCREEN_ORIENTATION)) {
-            int orientation = intent.getIntExtra(
-                    MediaStore.EXTRA_SCREEN_ORIENTATION,
-                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-            if (orientation != getRequestedOrientation()) {
-                setRequestedOrientation(orientation);
-            }
-        } else {
-            MenuHelper.requestOrientation(this, mPrefs);
         }
     }
 
@@ -795,22 +629,18 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mode == MODE_SLIDESHOW) {
             win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
                     | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            if (SLIDE_SHOW_HIDES_STATUS_BAR) {
-                win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            }
-            for (ImageViewTouchBase ivt : mImageViews) {
-                ivt.clear();
-            }
+            mImageView.clear();
             mActionIconPanel.setVisibility(View.GONE);
             mShutterButton.setVisibility(View.GONE);
 
-            if (false) {
-                Log.v(TAG, "current is " + this.mSlideShowImageCurrent);
-                this.mSlideShowImageViews[0].dump();
-                this.mSlideShowImageViews[0].dump();
-            }
-
             findViewById(R.id.slideShowContainer).getRootView().requestLayout();
+
+            // The preferences we want to read:
+            //   mUseShuffleOrder
+            //   mSlideShowLoop
+            //   mAnimationIndex
+            //   mSlideShowInterval
+
             mUseShuffleOrder   = mPrefs.getBoolean(
                     "pref_gallery_slideshow_shuffle_key", false);
             mSlideShowLoop     = mPrefs.getBoolean(
@@ -818,33 +648,23 @@ public class ViewImage extends Activity implements View.OnClickListener {
             try {
                 mAnimationIndex = Integer.parseInt(mPrefs.getString(
                         "pref_gallery_slideshow_transition_key", "0"));
-            } catch (Exception ex) {
+            } catch (NumberFormatException ex) {
                 Log.e(TAG, "couldn't parse preference: " + ex.toString());
                 mAnimationIndex = 0;
             }
             try {
                 mSlideShowInterval = Integer.parseInt(mPrefs.getString(
                         "pref_gallery_slideshow_interval_key", "3")) * 1000;
-            } catch (Exception ex) {
+            } catch (NumberFormatException ex) {
                 Log.e(TAG, "couldn't parse preference: " + ex.toString());
                 mSlideShowInterval = 3000;
             }
 
-            if (Config.LOGV) {
-                Log.v(TAG, "read prefs...  shuffle: " + mUseShuffleOrder);
-                Log.v(TAG, "read prefs...     loop: " + mSlideShowLoop);
-                Log.v(TAG, "read prefs...  animidx: " + mAnimationIndex);
-                Log.v(TAG, "read prefs... interval: " + mSlideShowInterval);
-            }
 
             if (mUseShuffleOrder) {
                 generateShuffleOrder();
             }
         } else {
-            if (Config.LOGV) {
-                Log.v(TAG, "slide show mode off, mCurrentPosition == "
-                        + mCurrentPosition);
-            }
             win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (mFullScreenInNormalMode) {
                 win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -856,15 +676,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
                 mGetter.cancelCurrent();
             }
 
-            if (SLIDE_SHOW_HIDES_STATUS_BAR) {
-                win.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            }
             if (mShowActionIcons) {
                 mActionIconPanel.setVisibility(View.VISIBLE);
                 mShutterButton.setVisibility(View.VISIBLE);
             }
 
-            ImageViewTouchBase dst = mImageViews[1];
+            ImageViewTouchBase dst = mImageView;
             dst.mLastXTouchPos = -1;
             dst.mLastYTouchPos = -1;
 
@@ -876,14 +693,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
             // mGetter null is a proxy for being paused
             if (mGetter != null) {
-                mFirst = true;  // don't animate
                 setImage(mCurrentPosition);
             }
         }
-
-        // this line shouldn't be necessary but the view hierarchy doesn't
-        // seem to realize that the window layout changed
-        mScroller.requestLayout();
     }
 
     private void generateShuffleOrder() {
@@ -938,7 +750,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
                         targetDisplayTime - System.currentTimeMillis());
                 mHandler.postDelayedGetterCallback(new Runnable() {
                     public void run() {
-                        if (mMode == MODE_NORMAL) return;
+                        if (mMode == MODE_NORMAL) {
+                            return;
+                        }
 
                         ImageViewTouchBase oldView =
                                 mSlideShowImageViews[mSlideShowImageCurrent];
@@ -951,8 +765,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
                         ImageViewTouchBase newView =
                                 mSlideShowImageViews[mSlideShowImageCurrent];
                         newView.setVisibility(View.VISIBLE);
-                        newView.setImageBitmapResetBase(bitmap, isThumb,
-                                                        isThumb);
+                        newView.setImageBitmapResetBase(bitmap, true);
                         newView.bringToFront();
 
                         int animation = 0;
@@ -966,14 +779,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
                         }
 
                         Animation aIn = mSlideShowInAnimation[animation];
-                        newView.setAnimation(aIn);
+                        newView.startAnimation(aIn);
                         newView.setVisibility(View.VISIBLE);
-                        aIn.startNow();
 
                         Animation aOut = mSlideShowOutAnimation[animation];
                         oldView.setVisibility(View.INVISIBLE);
-                        oldView.setAnimation(aOut);
-                        aOut.startNow();
+                        oldView.startAnimation(aOut);
 
                         mCurrentPosition = requestedPos;
 
@@ -989,10 +800,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
                             }
                         }
 
-                        if (Config.LOGV) {
-                            Log.v(TAG, "mCurrentPosition is now "
-                                    + mCurrentPosition);
-                        }
                         loadNextImage(
                                 (mCurrentPosition + 1) % mAllImages.getCount(),
                                 mSlideShowInterval, false);
@@ -1036,17 +843,15 @@ public class ViewImage extends Activity implements View.OnClickListener {
         int sort = mSortAscending
                 ? ImageManager.SORT_ASCENDING
                 : ImageManager.SORT_DESCENDING;
-        mAllImages = ImageManager.makeImageList(uri, this, sort);
+        mAllImages = ImageManager.makeImageList(uri, getContentResolver(),
+                sort);
 
         uri = uri.buildUpon().query(null).build();
-        // TODO smarter/faster here please
-        for (int i = 0; i < mAllImages.getCount(); i++) {
-            IImage image = mAllImages.getImageAt(i);
-            if (image.fullSizeImageUri().equals(uri)) {
-                mCurrentPosition = i;
-                mLastSlideShowImage = mCurrentPosition;
-                break;
-            }
+
+        IImage image = mAllImages.getImageForUri(uri);
+        if (image != null) {
+            mCurrentPosition = image.getRow();
+            mLastSlideShowImage = mCurrentPosition;
         }
     }
 
@@ -1083,8 +888,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
     }
 
     @Override
-    public void onResume() {
-        super.onResume();
+    public void onStart() {
+        super.onStart();
+
+        BitmapManager.instance().allowAllDecoding(false);
 
         init(mSavedUri);
 
@@ -1100,19 +907,21 @@ public class ViewImage extends Activity implements View.OnClickListener {
             mCurrentPosition = count - 1;
         }
 
-        IImage image = mAllImages.getImageAt(mCurrentPosition);
-
         if (mGetter == null) {
             makeGetter();
         }
 
-        mFirst = true;
-        setImage(mCurrentPosition);
+        if (mMode == MODE_SLIDESHOW) {
+            loadNextImage(mCurrentPosition, 0, true);
+        } else {  // MODE_NORMAL
+            setImage(mCurrentPosition);
+        }
     }
 
     @Override
-    public void onPause() {
-        super.onPause();
+    public void onStop() {
+        super.onStop();
+        BitmapManager.instance().cancelAllDecoding();
 
         mGetter.cancelCurrent();
         mGetter.stop();
@@ -1130,14 +939,11 @@ public class ViewImage extends Activity implements View.OnClickListener {
             mHandler.removeCallbacks(mDismissOnScreenControlsRunnable);
         }
 
-        for (ImageViewTouch iv : mImageViews) {
-            iv.recycleBitmaps();
-            iv.setImageBitmap(null, true);
-        }
+        mImageView.clear();
+        mCache.clear();
 
-        for (ImageViewTouch iv : mSlideShowImageViews) {
-            iv.recycleBitmaps();
-            iv.setImageBitmap(null, true);
+        for (ImageViewTouchBase iv : mSlideShowImageViews) {
+            iv.clear();
         }
     }
 
@@ -1165,7 +971,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         case R.id.share: {
             Uri u = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
-            if (MenuHelper.isMMSUri(u)) return;
+            if (MenuHelper.isMMSUri(u)) {
+                return;
+            }
             Intent intent = new Intent();
             intent.setAction(Intent.ACTION_SEND);
             intent.setType("image/jpeg");
@@ -1243,7 +1051,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
         }
 
         public void postDelayedGetterCallback(Runnable callback, long delay) {
-            if (callback == null) throw new NullPointerException();
+            if (callback == null) {
+                throw new NullPointerException();
+            }
             Message message = Message.obtain();
             message.what = IMAGE_GETTER_CALLBACK;
             message.obj = callback;
@@ -1257,7 +1067,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
 }
 
 class ImageViewTouch extends ImageViewTouchBase {
-    private ViewImage mViewImage;
+    private final ViewImage mViewImage;
     private boolean mEnableTrackballScroll;
 
     public ImageViewTouch(Context context) {
@@ -1274,15 +1084,12 @@ class ImageViewTouch extends ImageViewTouchBase {
         mEnableTrackballScroll = enable;
     }
 
-    @Override
-    protected void postTranslate(float dx, float dy) {
+    protected void postTranslateCenter(float dx, float dy) {
         super.postTranslate(dx, dy);
-        center(true, false, false);
+        center(true, true);
     }
 
-    public boolean handleTouchEvent(MotionEvent m) {
-        return mViewImage.mGestureDetector.onTouchEvent(m);
-    }
+    static final float PAN_RATE = 20;
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
@@ -1310,18 +1117,17 @@ class ImageViewTouch extends ImageViewTouchBase {
                     break;
                 }
                 case KeyEvent.KEYCODE_DPAD_LEFT: {
-                    panBy(PAN_RATE, 0);
                     int maxOffset = (current == 0) ? 0 : ViewImage.HYSTERESIS;
                     if (getScale() <= 1F
                             || isShiftedToNextImage(true, maxOffset)) {
                         nextImagePos = current - 1;
                     } else {
-                        center(true, false, true);
+                        panBy(PAN_RATE, 0);
+                        center(true, false);
                     }
                     return true;
                 }
                 case KeyEvent.KEYCODE_DPAD_RIGHT: {
-                    panBy(-PAN_RATE, 0);
                     int maxOffset =
                             (current == mViewImage.mAllImages.getCount() - 1)
                             ? 0
@@ -1330,18 +1136,19 @@ class ImageViewTouch extends ImageViewTouchBase {
                             || isShiftedToNextImage(false, maxOffset)) {
                         nextImagePos = current + 1;
                     } else {
-                        center(true, false, true);
+                        panBy(-PAN_RATE, 0);
+                        center(true, false);
                     }
                     return true;
                 }
                 case KeyEvent.KEYCODE_DPAD_UP: {
                     panBy(0, PAN_RATE);
-                    center(true, false, false);
+                    center(false, true);
                     return true;
                 }
                 case KeyEvent.KEYCODE_DPAD_DOWN: {
                     panBy(0, -PAN_RATE);
-                    center(true, false, false);
+                    center(false, true);
                     return true;
                 }
                 case KeyEvent.KEYCODE_DEL:
@@ -1357,7 +1164,7 @@ class ImageViewTouch extends ImageViewTouchBase {
                     mViewImage.setImage(nextImagePos);
                 }
            } else if (nextImagePos != -2) {
-               center(true, true, false);
+               center(true, true);
            }
         }
 
@@ -1415,10 +1222,12 @@ interface ImageGetterCallback {
 }
 
 class ImageGetter {
+
+    @SuppressWarnings("unused")
     private static final String TAG = "ImageGetter";
 
     // The thread which does the work.
-    private Thread mGetterThread;
+    private final Thread mGetterThread;
 
     // The base position that's being retrieved.  The actual images retrieved
     // are this base plus each of the offets.
@@ -1429,7 +1238,7 @@ class ImageGetter {
 
     // This is the loader cancelable that gets set while we're loading an image.
     // If we change position we can cancel the current load using this.
-    private IGetBitmapCancelable mLoad;
+    private Cancelable<Bitmap> mLoad;
 
     // True if we're canceling the current load.
     private boolean mCancelCurrent = false;
@@ -1447,12 +1256,9 @@ class ImageGetter {
         synchronized (this) {
             if (!mReady) {
                 mCancelCurrent = true;
-                IGetBitmapCancelable load = mLoad;
+                Cancelable<Bitmap> load = mLoad;
                 if (load != null) {
-                    if (Config.LOGV) {
-                        Log.v(TAG, "canceling load object");
-                    }
-                    load.cancel();
+                    load.requestCancel();
                 }
                 mCancelCurrent = false;
             }
@@ -1464,8 +1270,8 @@ class ImageGetter {
                                   final boolean isThumb, final Bitmap bitmap) {
             return new Runnable() {
                 public void run() {
-                    // check for inflight callbacks that aren't applicable any longer
-                    // before delivering them
+                    // check for inflight callbacks that aren't applicable
+                    // any longer before delivering them
                     if (!isCanceled() && position == mCurrentPosition) {
                         mCB.imageLoaded(position, offset, bitmap, isThumb);
                     } else if (bitmap != null) {
@@ -1490,7 +1296,8 @@ class ImageGetter {
                     mReady = true;
                     ImageGetter.this.notify();
 
-                    if (mCurrentPosition == -1 || lastPosition == mCurrentPosition) {
+                    if (mCurrentPosition == -1
+                            || lastPosition == mCurrentPosition) {
                         try {
                             ImageGetter.this.wait();
                         } catch (InterruptedException ex) {
@@ -1510,15 +1317,16 @@ class ImageGetter {
                         int offset = order[i];
                         int imageNumber = lastPosition + offset;
                         if (imageNumber >= 0 && imageNumber < imageCount) {
-                            IImage image = mViewImage.mAllImages.getImageAt(lastPosition + offset);
+                            IImage image = mViewImage.mAllImages
+                                    .getImageAt(lastPosition + offset);
                             if (image == null || isCanceled()) {
                                 break;
                             }
                             if (mCB.wantsThumbnail(lastPosition, offset)) {
-                                if (Config.LOGV)
-                                    Log.v(TAG, "starting THUMBNAIL load at offset " + offset);
                                 Bitmap b = image.thumbBitmap();
-                                mViewImage.mHandler.postGetterCallback(callback(lastPosition, offset, true, b));
+                                mViewImage.mHandler.postGetterCallback(
+                                        callback(lastPosition, offset,
+                                        true, b));
                             }
                         }
                     }
@@ -1527,39 +1335,38 @@ class ImageGetter {
                         int offset = order[i];
                         int imageNumber = lastPosition + offset;
                         if (imageNumber >= 0 && imageNumber < imageCount) {
-                            IImage image = mViewImage.mAllImages.getImageAt(lastPosition + offset);
+                            IImage image = mViewImage.mAllImages
+                                    .getImageAt(lastPosition + offset);
                             if (mCB.wantsFullImage(lastPosition, offset)) {
-                                if (Config.LOGV) {
-                                    Log.v(TAG, "starting FULL IMAGE load at offset " + offset);
-                                }
-                                int sizeToUse = mCB.fullImageSizeToUse(lastPosition, offset);
+                                int sizeToUse = mCB.fullImageSizeToUse(
+                                        lastPosition, offset);
                                 if (image != null && !isCanceled()) {
-                                    mLoad = image.fullSizeBitmapCancelable(sizeToUse);
+                                    mLoad = image.fullSizeBitmapCancelable(
+                                            sizeToUse);
                                 }
                                 if (mLoad != null) {
-                                    long t1;
-                                    if (Config.LOGV) t1 = System.currentTimeMillis();
-
                                     // The return value could be null if the
                                     // bitmap is too big, or we cancelled it.
-                                    Bitmap b = mLoad.get();
-
-                                    if (Config.LOGV && b != null) {
-                                        long t2 = System.currentTimeMillis();
-                                        Log.v(TAG, "loading full image for " + image.fullSizeImageUri()
-                                                + " with requested size " + sizeToUse
-                                                + " took " + (t2 - t1)
-                                                + " and returned a bitmap with size "
-                                                + b.getWidth() + " / " + b.getHeight());
+                                    Bitmap b;
+                                    try {
+                                        b = mLoad.get();
+                                    } catch (InterruptedException e) {
+                                        b = null;
+                                    } catch (ExecutionException e) {
+                                        throw new RuntimeException(e);
+                                    } catch (CancellationException e) {
+                                        b = null;
                                     }
-
                                     mLoad = null;
                                     if (b != null) {
                                         if (isCanceled()) {
                                             b.recycle();
                                         } else {
-                                            Runnable cb = callback(lastPosition, offset, false, b);
-                                            mViewImage.mHandler.postGetterCallback(cb);
+                                            Runnable cb = callback(
+                                                    lastPosition, offset,
+                                                    false, b);
+                                            mViewImage.mHandler
+                                                    .postGetterCallback(cb);
                                         }
                                     }
                                 }
@@ -1577,6 +1384,7 @@ class ImageGetter {
         mViewImage = viewImage;
         mGetterThread = new Thread(new ImageGetterRunnable());
         mGetterThread.setName("ImageGettter");
+        BitmapManager.instance().allowThreadDecoding(mGetterThread);
         mGetterThread.start();
     }
 
@@ -1591,14 +1399,14 @@ class ImageGetter {
             if (!mReady) {
                 try {
                     mCancelCurrent = true;
-                    IGetBitmapCancelable load = mLoad;
-                    if (load != null) {
-                        load.cancel();
-                    }
                     // if the thread is waiting before loading the full size
                     // image then this will free it up
+                    BitmapManager.instance()
+                            .cancelThreadDecoding(mGetterThread);
                     ImageGetter.this.notify();
                     ImageGetter.this.wait();
+                    BitmapManager.instance()
+                            .allowThreadDecoding(mGetterThread);
                     mCancelCurrent = false;
                 } catch (InterruptedException ex) {
                     // not sure what to do here
@@ -1622,7 +1430,116 @@ class ImageGetter {
         try {
             mGetterThread.join();
         } catch (InterruptedException ex) {
-
+            // Ignore the exception
         }
+    }
+}
+
+// This is a cache for Bitmap displayed in ViewImage (normal mode, thumb only).
+class BitmapCache implements ImageViewTouchBase.Recycler {
+    public static class Entry {
+        int mPos;
+        Bitmap mBitmap;
+        public Entry() {
+            clear();
+        }
+        public void clear() {
+            mPos = -1;
+            mBitmap = null;
+        }
+    }
+
+    private final Entry[] mCache;
+
+    public BitmapCache(int size) {
+        mCache = new Entry[size];
+        for (int i = 0; i < mCache.length; i++) {
+            mCache[i] = new Entry();
+        }
+    }
+
+    // Given the position, find the associated entry. Returns null if there is
+    // no such entry.
+    private Entry findEntry(int pos) {
+        for (Entry e : mCache) {
+            if (pos == e.mPos) {
+                return e;
+            }
+        }
+        return null;
+    }
+
+    // Returns the thumb bitmap if we have it, otherwise return null.
+    public synchronized Bitmap getBitmap(int pos) {
+        Entry e = findEntry(pos);
+        if (e != null) {
+            return e.mBitmap;
+        }
+        return null;
+    }
+
+    public synchronized void put(int pos, Bitmap bitmap) {
+        // First see if we already have this entry.
+        if (findEntry(pos) != null) {
+            return;
+        }
+
+        // Find the best entry we should replace.
+        // See if there is any empty entry.
+        // Otherwise assuming sequential access, kick out the entry with the
+        // greatest distance.
+        Entry best = null;
+        int maxDist = -1;
+        for (Entry e : mCache) {
+            if (e.mPos == -1) {
+                best = e;
+                break;
+            } else {
+                int dist = Math.abs(pos - e.mPos);
+                if (dist > maxDist) {
+                    maxDist = dist;
+                    best = e;
+                }
+            }
+        }
+
+        // Recycle the image being kicked out.
+        // This only works because our current usage is sequential, so we
+        // do not happen to recycle the image being displayed.
+        if (best.mBitmap != null) {
+            best.mBitmap.recycle();
+        }
+
+        best.mPos = pos;
+        best.mBitmap = bitmap;
+    }
+
+    // Recycle all bitmaps in the cache and clear the cache.
+    public synchronized void clear() {
+        for (Entry e : mCache) {
+            if (e.mBitmap != null) {
+                e.mBitmap.recycle();
+            }
+            e.clear();
+        }
+    }
+
+    // Returns whether the bitmap is in the cache.
+    public synchronized boolean hasBitmap(int pos) {
+        Entry e = findEntry(pos);
+        return (e != null);
+    }
+
+    // Recycle the bitmap if it's not in the cache.
+    // The input must be non-null.
+    public synchronized void recycle(Bitmap b) {
+        for (Entry e : mCache) {
+            if (e.mPos != -1) {
+                if (e.mBitmap == b) {
+                    return;
+                }
+            }
+        }
+        b.recycle();
     }
 }

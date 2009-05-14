@@ -17,34 +17,35 @@
 package com.android.camera.gallery;
 
 import android.net.Uri;
-import android.os.Handler;
 
+import java.io.IOException;
 import java.util.HashMap;
+
+//
+// ImageList and Image classes have one-to-one correspondence.
+// The class hierarchy (* = abstract class):
+//
+//    IImageList
+//    - BaseImageList (*)
+//      - VideoList
+//      - ImageList
+//        - DrmImageList
+//      - SingleImageList (contains UriImage)
+//    - ImageListUber
+//
+//    IImage
+//    - BaseImage (*)
+//      - VideoObject
+//      - Image
+//        - DrmImage
+//    - UriImage
+//
 
 /**
  * The interface of all image collections used in gallery.
  */
 public interface IImageList {
     public HashMap<String, String> getBucketIds();
-
-    /**
-     * Notify interface when the image list has been changed.
-     */
-    public interface OnChange {
-        public void onChange(IImageList list);
-    }
-
-    /**
-     * Notify interface of how many thumbnails are processed.
-     */
-    public interface ThumbCheckCallback {
-        public boolean checking(int current, int count);
-    }
-
-    public abstract void checkThumbnails(
-            IImageList.ThumbCheckCallback cb, int totalCount);
-
-    public abstract void commitChanges();
 
     public abstract void deactivate();
 
@@ -73,7 +74,7 @@ public interface IImageList {
      * Returns the image with a particular Uri.
      *
      * @param uri
-     * @return      the image with a particular Uri.
+     * @return      the image with a particular Uri. null if not found.
      */
     public abstract IImage getImageForUri(Uri uri);
 
@@ -90,9 +91,9 @@ public interface IImageList {
      */
     public abstract void removeImageAt(int i);
 
-    public abstract void removeOnChangeListener(
-            IImageList.OnChange changeCallback);
-
-    public abstract void setOnChangeListener(
-            IImageList.OnChange changeCallback, Handler h);
+    /**
+     * Generate thumbnail for the image (if it has not been generated.)
+     * @param index     the position of the image
+     */
+    public abstract void checkThumbnail(int index) throws IOException;
 }

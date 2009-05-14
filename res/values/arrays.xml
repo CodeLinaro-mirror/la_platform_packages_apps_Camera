@@ -97,6 +97,24 @@
         <item>Off</item>
     </string-array>
 
+    <!-- Camera Preferences Picture size dialog box entries -->
+    <!-- Uncomment for camera picturesize entries
+    <string-array name="pref_camera_picturesize_entries">
+        <item>@string/pref_camera_picturesize_entry_2048x1536</item>
+        <item>@string/pref_camera_picturesize_entry_1600x1200</item>
+        <item>@string/pref_camera_picturesize_entry_1024x768</item>
+    </string-array>
+    -->
+
+    <!-- Do not localize entryvalues -->
+    <!-- Uncomment for camera picturesize entry values
+    <string-array name="pref_camera_picturesize_entryvalues">
+        <item>2048x1536</item>
+        <item>1600x1200</item>
+        <item>1024x768</item>
+    </string-array>
+    -->
+
     <!-- Camera Preferences Jpeg quality dialog box entries -->
     <string-array name="pref_camera_jpeg_quality_entries">
         <item>@string/pref_camera_jpeg_quality_entry_0</item>
@@ -115,7 +133,26 @@
         <item>85</item>
         <item>95</item>
         <item>100</item>
+     </string-array>
+
+    
+    <!-- Camera Preferences JPEG quality dialog box entries -->
+    <!-- Uncomment for camera picturesize entry values
+    <string-array name="pref_camera_jpegquality_entries">
+        <item>@string/pref_camera_jpegquality_entry_superfine</item>
+        <item>@string/pref_camera_jpegquality_entry_fine</item>
+        <item>@string/pref_camera_jpegquality_entry_normal</item>
     </string-array>
+    -->
+
+    <!-- Do not localize entryvalues -->
+    <!-- Uncomment for camera picturesize entry values
+    <string-array name="pref_camera_jpegquality_entryvalues">
+        <item>85</item>
+        <item>75</item>
+        <item>65</item>
+    </string-array>
+    -->
 
     <!-- Camera Preferences White Balance/Lighting dialog box entries -->
 <!--    <string-array name="pref_camera_whitebalance_entries">
@@ -152,6 +189,18 @@
         <item>Solarize</item>
     </string-array>
     -->
+    
+    <!-- Camera Preferences focus mode dialog box entries -->
+    <string-array name="pref_camera_focusmode_entries">
+        <item>@string/pref_camera_focusmode_entry_auto</item>
+        <item>@string/pref_camera_focusmode_entry_infinity</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_focusmode_entryvalues">
+        <item>@string/pref_camera_focusmode_value_auto</item>
+        <item>@string/pref_camera_focusmode_value_infinity</item>
+    </string-array>
 
     <!-- Camera Preferences Anti Banding dialog box entries -->
     <string-array name="pref_camera_antibanding_entries">
@@ -170,6 +219,39 @@
     <!-- Keeping the "auto" entry commented -->
     <!-- <item>auto</item> -->
 
+    <!-- Camera Preferences brightness dialog box entries.
+         This should be changed when we have a better UI.
+    -->
+    <string-array name="pref_camera_brightness_entries">
+        <item>Level 0 (Darkest)</item>
+        <item>Level 1</item>
+        <item>Level 2</item>
+        <item>Level 3</item>
+        <item>Level 4</item>
+        <item>Level 5</item>
+        <item>Level 6</item>
+        <item>Level 7</item>
+        <item>Level 8</item>
+        <item>Level 9</item>
+        <item>Level 10 (Brightest)</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_brightness_entryvalues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+        <item>3</item>
+        <item>4</item>
+        <item>5</item>
+        <item>6</item>
+        <item>7</item>
+        <item>8</item>
+        <item>9</item>
+        <item>10</item>
+    </string-array>
+
+
     <!-- Camera Preferences Picture Size dialog box entries -->
     <string-array name="pref_camera_picturesize_entries">
         <item>@string/pref_camera_picturesize_entry_0</item>
@@ -185,6 +267,18 @@
         <item>VGA</item>
         <item>QVGA</item>
         <item>QCIF</item>
+    </string-array>
+
+    <!-- Camera Preferences ISO dialog box entries -->
+    <string-array name="pref_camera_iso_entries">
+        <item>@string/pref_camera_iso_entry_auto</item>
+        <item>@string/pref_camera_iso_entry_high</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_iso_entryvalues">
+        <item>@string/pref_camera_iso_value_auto</item>
+        <item>@string/pref_camera_iso_value_high</item>
     </string-array>
 
 </resources>

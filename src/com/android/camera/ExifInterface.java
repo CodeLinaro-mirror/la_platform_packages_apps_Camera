@@ -19,22 +19,27 @@ package com.android.camera;
 import java.util.HashMap;
 import java.util.Iterator;
 
-// Wrapper for native Exif library
-
+/**
+ * Wrapper for native Exif library
+ */
 public class ExifInterface {
 
-    private String mFilename;
+    private final String mFilename;
 
     // Constants used for the Orientation Exif tag.
     public static final int ORIENTATION_UNDEFINED = 0;
     public static final int ORIENTATION_NORMAL = 1;
 
+    // Constants used for white balance
+    public static final int WHITEBALANCE_AUTO = 0;
+    public static final int WHITEBALANCE_MANUAL = 1;
+
     // left right reversed mirror
-    public static final int ORIENTATION_FLIP_HORIZONTAL = 2;    
+    public static final int ORIENTATION_FLIP_HORIZONTAL = 2;
     public static final int ORIENTATION_ROTATE_180 = 3;
 
     // upside down mirror
-    public static final int ORIENTATION_FLIP_VERTICAL = 4;  
+    public static final int ORIENTATION_FLIP_VERTICAL = 4;
 
     // flipped about top-left <--> bottom-right axis
     public static final int ORIENTATION_TRANSPOSE = 5;
@@ -50,7 +55,7 @@ public class ExifInterface {
 
     // The Exif tag names
     public static final String TAG_ORIENTATION = "Orientation";
-    
+
     static final String TAG_DATE_TIME_ORIGINAL = "DateTimeOriginal";
     static final String TAG_MAKE = "Make";
     static final String TAG_MODEL = "Model";
@@ -60,9 +65,10 @@ public class ExifInterface {
 
     static final String TAG_GPS_LATITUDE = "GPSLatitude";
     static final String TAG_GPS_LONGITUDE = "GPSLongitude";
-    
+
     static final String TAG_GPS_LATITUDE_REF = "GPSLatitudeRef";
     static final String TAG_GPS_LONGITUDE_REF = "GPSLongitudeRef";
+    static final String TAG_WHITE_BALANCE = "WhiteBalance";
 
     private boolean mSavedAttributes = false;
     private boolean mHasThumbnail = false;
@@ -96,23 +102,21 @@ public class ExifInterface {
             --size;
         }
         sb.append(size + " ");
-        Iterator keyIterator = attributes.keySet().iterator();
+        Iterator<String> keyIterator = attributes.keySet().iterator();
         while (keyIterator.hasNext()) {
-            String key = (String) keyIterator.next();
+            String key = keyIterator.next();
             if (key.equals("hasThumbnail")) {
                 // this is a fake attribute not saved as an exif tag
                 continue;
             }
-            String val = (String) attributes.get(key);
+            String val = attributes.get(key);
             sb.append(key + "=");
             sb.append(val.length() + " ");
             sb.append(val);
         }
         String s = sb.toString();
-        if (android.util.Config.LOGV) {
-            android.util.Log.v("camera", "saving exif data: " + s);
-        }
         saveAttributesNative(mFilename, s);
+        commitChangesNative(mFilename);
         mSavedAttributes = true;
     }
 
@@ -161,6 +165,23 @@ public class ExifInterface {
             }
         }
         return mCachedAttributes;
+    }
+
+    /**
+     * Given a numerical white balance value, return a
+     * human-readable string describing it.
+     * @param orientation
+     * @return String
+     */
+    public static String whiteBalanceToString(int whitebalance) {
+        switch (whitebalance) {
+            case WHITEBALANCE_AUTO:
+                return "Auto";
+            case WHITEBALANCE_MANUAL:
+                return "Manual";
+            default:
+                return "";
+        }
     }
 
     /**
@@ -217,18 +238,6 @@ public class ExifInterface {
         return mHasThumbnail;
     }
 
-    /**
-     * Saves the changes (added Exif tags, added thumbnail) to the JPG file.
-     * You have to call saveAttributes() before committing the changes.
-     */
-    public void commitChanges() {
-        if (!mSavedAttributes) {
-            throw new RuntimeException("Must call saveAttributes "
-                    + "before calling commitChanges");
-        }
-        commitChangesNative(mFilename);
-    }
-
     public boolean hasThumbnail() {
         if (!mSavedAttributes) {
             getAttributes();
@@ -240,8 +249,8 @@ public class ExifInterface {
         return getThumbnailNative(mFilename);
     }
 
-    public static String convertRationalLatLonToDecimalString(
-            String rationalString, String ref, boolean usePositiveNegative) {
+    public static float convertRationalLatLonToFloat(
+            String rationalString, String ref) {
         try {
             String [] parts = rationalString.split(",");
 
@@ -259,41 +268,49 @@ public class ExifInterface {
                     / Float.parseFloat(pair[1].trim());
 
             float result = degrees + (minutes / 60F) + (seconds / (60F * 60F));
-            
+            if ((ref.equals("S") || ref.equals("W"))) {
+                return -result;
+            }
+            return result;
+        } catch (RuntimeException ex) {
+            // if for whatever reason we can't parse the lat long then return
+            // null
+            return 0f;
+        }
+    }
+
+    public static String convertRationalLatLonToDecimalString(
+            String rationalString, String ref, boolean usePositiveNegative) {
+            float result = convertRationalLatLonToFloat(rationalString, ref);
+
             String preliminaryResult = String.valueOf(result);
             if (usePositiveNegative) {
                 String neg = (ref.equals("S") || ref.equals("E")) ? "-" : "";
                 return neg + preliminaryResult;
             } else {
                 return preliminaryResult + String.valueOf((char) 186) + " "
-                        + ref; 
+                        + ref;
             }
-        } catch (Exception ex) {
-            // if for whatever reason we can't parse the lat long then return
-            // null
-            return null;
-        }
     }
-        
+
     public static String makeLatLongString(double d) {
         d = Math.abs(d);
-        
+
         int degrees = (int) d;
-        
-        double remainder = d - (double) degrees;
+
+        double remainder = d - degrees;
         int minutes = (int) (remainder * 60D);
         // really seconds * 1000
         int seconds = (int) (((remainder * 60D) - minutes) * 60D * 1000D);
-        
-        String retVal = degrees + "/1," + minutes + "/1," + (int) seconds
-                + "/1000";
+
+        String retVal = degrees + "/1," + minutes + "/1," + seconds + "/1000";
         return retVal;
     }
-    
+
     public static String makeLatStringRef(double lat) {
         return lat >= 0D ? "N" : "S";
     }
-    
+
     public static String makeLonStringRef(double lon) {
         return lon >= 0D ? "W" : "E";
     }

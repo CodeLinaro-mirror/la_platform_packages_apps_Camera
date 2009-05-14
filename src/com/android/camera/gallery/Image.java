@@ -16,6 +16,10 @@
 
 package com.android.camera.gallery;
 
+import com.android.camera.BitmapManager;
+import com.android.camera.ExifInterface;
+import com.android.camera.Util;
+
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.database.Cursor;
@@ -23,28 +27,26 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.ParcelFileDescriptor;
+import android.provider.BaseColumns;
 import android.provider.MediaStore.Images.Thumbnails;
 import android.util.Log;
 
-import com.android.camera.ExifInterface;
-import com.android.camera.ImageManager;
-
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.util.HashMap;
+import java.util.concurrent.ExecutionException;
 
 /**
  * The class for normal images in gallery.
  */
 public class Image extends BaseImage implements IImage {
-    private static final boolean VERBOSE = false;
     private static final String TAG = "BaseImage";
 
     private int mRotation;
+    private ExifInterface mExif;
 
-    public Image(long id, long miniThumbId, ContentResolver cr,
+    public Image(long id, long miniThumbMagic, ContentResolver cr,
             BaseImageList container, int cursorRow, int rotation) {
-        super(id, miniThumbId, cr, container, cursorRow);
+        super(id, miniThumbMagic, cr, container, cursorRow);
         mRotation = rotation;
     }
 
@@ -74,7 +76,7 @@ public class Image extends BaseImage implements IImage {
                 int column = ((ImageList) getContainer()).indexOrientation();
                 if (column >= 0) {
                     c.updateInt(column, degrees);
-                    getContainer().commitChanges();
+                    c.commitUpdates();
                 }
             }
         }
@@ -100,15 +102,11 @@ public class Image extends BaseImage implements IImage {
      */
     public void addExifTag(String tag, String value) {
         if (mExifData == null) {
-            mExifData = new HashMap<String, String>();
+            loadExifData();
         }
+        // If the key is already there, ignore it.
         if (!mExifData.containsKey(tag)) {
             mExifData.put(tag, value);
-        } else {
-            if (VERBOSE) {
-                Log.v(TAG, "addExifTag where the key already was there: "
-                        + tag + " = " + value);
-            }
         }
     }
 
@@ -118,14 +116,28 @@ public class Image extends BaseImage implements IImage {
      *
      * @param tag
      */
-    public int getExifTagInt(String tag) {
-        if (mExifData != null) {
-            String tagValue = mExifData.get(tag);
+    public int getExifTagInt(String tag, int defaultValue) {
+        String tagValue = getExifTag(tag);
+        try {
             if (tagValue != null) {
                 return Integer.parseInt(tagValue);
             }
+        } catch (NumberFormatException ex) {
+            // Simply return defaultValue if exception is thrown.
+            Log.v(TAG, ex.toString());
         }
-        return 0;
+        return defaultValue;
+    }
+
+    /**
+     * Return the value of the Exif tag as a String. It's caller's
+     * responsibility to check nullity.
+     */
+    public String getExifTag(String tag) {
+        if (mExifData == null) {
+            loadExifData();
+        }
+        return mExifData.get(tag);
     }
 
     public boolean isReadonly() {
@@ -143,7 +155,7 @@ public class Image extends BaseImage implements IImage {
      */
     public void removeExifTag(String tag) {
         if (mExifData == null) {
-            mExifData = new HashMap<String, String>();
+            loadExifData();
         }
         mExifData.remove(tag);
     }
@@ -155,169 +167,121 @@ public class Image extends BaseImage implements IImage {
      */
     public void replaceExifTag(String tag, String value) {
         if (mExifData == null) {
-            mExifData = new HashMap<String, String>();
-        }
-        if (!mExifData.containsKey(tag)) {
-            mExifData.remove(tag);
+            loadExifData();
         }
         mExifData.put(tag, value);
     }
 
-    private class SaveImageContentsCancelable extends BaseCancelable
-            implements IGetBooleanCancelable {
-        private Bitmap mImage;
-        private byte [] mJpegData;
-        private int mOrientation;
-        private Cursor mCursor;
-        IGetBooleanCancelable mCurrentCancelable = null;
+    private class SaveImageContentsCancelable extends BaseCancelable<Void> {
+        private final Bitmap mImage;
+        private final byte [] mJpegData;
+        private final int mOrientation;
+        private final String mFilePath;
 
         SaveImageContentsCancelable(Bitmap image, byte[] jpegData,
-                int orientation, Cursor cursor) {
+                int orientation, String filePath) {
             mImage = image;
             mJpegData = jpegData;
             mOrientation = orientation;
-            mCursor = cursor;
+            mFilePath = filePath;
         }
 
         @Override
-        public boolean doCancelWork() {
+        public Void execute() throws InterruptedException, ExecutionException {
+            Bitmap thumbnail = null;
+            Uri uri = mContainer.contentUri(mId);
+            runSubTask(compressImageToFile(mImage, mJpegData, uri));
+
             synchronized (this) {
-                if (mCurrentCancelable != null) mCurrentCancelable.cancel();
-            }
-            return true;
-        }
+                String filePath = mFilePath;
 
-        public boolean get() {
+                // TODO: If thumbData is present and usable, we should call
+                // the version of storeThumbnail which takes a byte array,
+                // rather than re-encoding a new JPEG of the same
+                // dimensions.
+                byte[] thumbData = null;
+                synchronized (ExifInterface.class) {
+                    thumbData =
+                            (new ExifInterface(filePath)).getThumbnail();
+                }
+
+                if (thumbData != null) {
+                    thumbnail = BitmapFactory.decodeByteArray(
+                            thumbData, 0, thumbData.length);
+                }
+                if (thumbnail == null && mImage != null) {
+                    thumbnail = mImage;
+                }
+                if (thumbnail == null && mJpegData != null) {
+                    thumbnail = BitmapFactory.decodeByteArray(
+                            mJpegData, 0, mJpegData.length);
+                }
+            }
+
+            mContainer.storeThumbnail(
+                    thumbnail, Image.this.fullSizeImageId());
+            if (isCanceling()) return null;
+
             try {
-                Bitmap thumbnail = null;
-
-                long t1 = System.currentTimeMillis();
-                Uri uri = mContainer.contentUri(mId);
-                synchronized (this) {
-                    checkCanceled();
-                    mCurrentCancelable =
-                        compressImageToFile(mImage, mJpegData, uri);
-                }
-
-                long t2 = System.currentTimeMillis();
-                if (!mCurrentCancelable.get()) return false;
-
-                synchronized (this) {
-                    String filePath;
-                    synchronized (mCursor) {
-                        mCursor.moveToPosition(0);
-                        filePath = mCursor.getString(2);
-                    }
-                    // TODO: If thumbData is present and usable, we should call
-                    // the version of storeThumbnail which takes a byte array,
-                    // rather than re-encoding a new JPEG of the same
-                    // dimensions.
-
-                    byte[] thumbData = null;
-                    synchronized (ImageManager.instance()) {
-                        thumbData =
-                                (new ExifInterface(filePath)).getThumbnail();
-                    }
-                    if (VERBOSE) {
-                        Log.v(TAG, "for file " + filePath + " thumbData is "
-                                + thumbData + "; length "
-                                + (thumbData != null ? thumbData.length : -1));
-                    }
-
-                    if (thumbData != null) {
-                        thumbnail = BitmapFactory.decodeByteArray(
-                                thumbData, 0, thumbData.length);
-                        if (VERBOSE) {
-                            Log.v(TAG, "embedded thumbnail bitmap "
-                                    + thumbnail.getWidth() + "/"
-                                    + thumbnail.getHeight());
-                        }
-                    }
-                    if (thumbnail == null && mImage != null) {
-                        thumbnail = mImage;
-                    }
-                    if (thumbnail == null && mJpegData != null) {
-                        thumbnail = BitmapFactory.decodeByteArray(
-                                mJpegData, 0, mJpegData.length);
-                    }
-                }
-
-                long t3 = System.currentTimeMillis();
-                mContainer.storeThumbnail(
-                        thumbnail, Image.this.fullSizeImageId());
-                long t4 = System.currentTimeMillis();
-                checkCanceled();
-                if (VERBOSE) Log.v(TAG, "rotating by " + mOrientation);
-                try {
-                    thumbnail = Util.rotate(thumbnail, mOrientation);
-                    saveMiniThumb(thumbnail);
-                } catch (IOException e) {
-                    // Ignore if unable to save thumb.
-                }
-                long t5 = System.currentTimeMillis();
-                checkCanceled();
-
-                if (VERBOSE) {
-                    Log.v(TAG, String.format("Timing data %d %d %d %d",
-                            t2 - t1, t3 - t2, t4 - t3, t5 - t4));
-                }
-                return true;
-            } catch (CanceledException ex) {
-                if (VERBOSE) Log.v(TAG, "got canceled... need to cleanup");
-                return false;
-            } finally {
-                /*
-                 * Cursor c = getCursor(); synchronized (c) { if
-                 * (c.moveTo(getRow())) { mContainer.requery(); } }
-                 */
-                acknowledgeCancel();
+                thumbnail = Util.rotate(thumbnail, mOrientation);
+                saveMiniThumb(thumbnail);
+            } catch (IOException e) {
+                // Ignore if unable to save thumb.
+                Log.e(TAG, "unable to rotate / save thumb", e);
             }
+            return null;
         }
     }
 
-    public IGetBooleanCancelable saveImageContents(Bitmap image,
-            byte [] jpegData, int orientation, boolean newFile, Cursor cursor) {
+    public Cancelable<Void> saveImageContents(Bitmap image, byte [] jpegData,
+            int orientation, boolean newFile, String filePath) {
         return new SaveImageContentsCancelable(
-                image, jpegData, orientation, cursor);
+                image, jpegData, orientation, filePath);
+    }
+
+    private void loadExifData() {
+        Cursor c = getCursor();
+        String filePath;
+        synchronized (c) {
+            filePath = c.getString(mContainer.indexData());
+        }
+        ExifInterface mExif = new ExifInterface(filePath);
+        if (mExifData == null) {
+            mExifData = mExif.getAttributes();
+        }
+    }
+
+    private void saveExifData() {
+        if (mExif != null && mExifData != null) {
+            mExif.saveAttributes(mExifData);
+        }
     }
 
     private void setExifRotation(int degrees) {
         try {
-            Cursor c = getCursor();
-            String filePath;
-            synchronized (c) {
-                filePath = c.getString(mContainer.indexData());
-            }
-            synchronized (ImageManager.instance()) {
-                ExifInterface exif = new ExifInterface(filePath);
-                if (mExifData == null) {
-                    mExifData = exif.getAttributes();
-                }
-                if (degrees < 0) degrees += 360;
+            if (degrees < 0) degrees += 360;
 
-                int orientation = ExifInterface.ORIENTATION_NORMAL;
-                switch (degrees) {
-                    case 0:
-                        orientation = ExifInterface.ORIENTATION_NORMAL;
-                        break;
-                    case 90:
-                        orientation = ExifInterface.ORIENTATION_ROTATE_90;
-                        break;
-                    case 180:
-                        orientation = ExifInterface.ORIENTATION_ROTATE_180;
-                        break;
-                    case 270:
-                        orientation = ExifInterface.ORIENTATION_ROTATE_270;
-                        break;
-                }
-
-                replaceExifTag(ExifInterface.TAG_ORIENTATION,
-                        Integer.toString(orientation));
-                replaceExifTag("UserComment",
-                        "saveRotatedImage comment orientation: " + orientation);
-                exif.saveAttributes(mExifData);
-                exif.commitChanges();
+            int orientation = ExifInterface.ORIENTATION_NORMAL;
+            switch (degrees) {
+                case 0:
+                    orientation = ExifInterface.ORIENTATION_NORMAL;
+                    break;
+                case 90:
+                    orientation = ExifInterface.ORIENTATION_ROTATE_90;
+                    break;
+                case 180:
+                    orientation = ExifInterface.ORIENTATION_ROTATE_180;
+                    break;
+                case 270:
+                    orientation = ExifInterface.ORIENTATION_ROTATE_270;
+                    break;
             }
+
+            replaceExifTag(ExifInterface.TAG_ORIENTATION,
+                    Integer.toString(orientation));
+            replaceExifTag("UserComment",
+                    "saveRotatedImage comment orientation: " + orientation);
+            saveExifData();
         } catch (RuntimeException ex) {
             Log.e(TAG, "unable to save exif data with new orientation "
                     + fullSizeImageUri());
@@ -337,24 +301,29 @@ public class Image extends BaseImage implements IImage {
         // fresh thumbs
         mMiniThumbMagic = 0;
         try {
-            mContainer.checkThumbnail(
-                    this, mContainer.getCursor(), this.getRow());
+            mContainer.checkThumbnail(this, this.getRow(), null);
         } catch (IOException e) {
             // Ignore inability to store mini thumbnail.
         }
         return true;
     }
 
+    private static final String[] THUMB_PROJECTION = new String[] {
+        BaseColumns._ID,
+    };
+
     public Bitmap thumbBitmap() {
         Bitmap bitmap = null;
         if (mContainer.mThumbUri != null) {
             Cursor c = mContentResolver.query(
-                    mContainer.mThumbUri, BaseImageList.THUMB_PROJECTION,
+                    mContainer.mThumbUri, THUMB_PROJECTION,
                     Thumbnails.IMAGE_ID + "=?",
                     new String[] { String.valueOf(fullSizeImageId()) },
                     null);
             try {
-                if (c.moveToFirst()) bitmap = decodeCurrentImage(c);
+                if (c.moveToFirst()) {
+                    bitmap = decodeCurrentImage(c.getLong(0));
+                }
             } catch (RuntimeException ex) {
                 // sdcard removed?
                 return null;
@@ -364,11 +333,8 @@ public class Image extends BaseImage implements IImage {
         }
 
         if (bitmap == null) {
-            bitmap = fullSizeBitmap(ImageManager.THUMBNAIL_TARGET_SIZE, false);
-            if (VERBOSE) {
-                Log.v(TAG, "no thumbnail found... storing new one for "
-                        + fullSizeImageId());
-            }
+            bitmap = fullSizeBitmap(THUMBNAIL_TARGET_SIZE, false);
+            // No thumbnail found... storing the new one.
             bitmap = mContainer.storeThumbnail(bitmap, fullSizeImageId());
         }
 
@@ -380,10 +346,9 @@ public class Image extends BaseImage implements IImage {
         return bitmap;
     }
 
-    private Bitmap decodeCurrentImage(Cursor c) {
+    private Bitmap decodeCurrentImage(long id) {
         Uri thumbUri = ContentUris.withAppendedId(
-                mContainer.mThumbUri,
-                c.getLong(((ImageList) mContainer).INDEX_THUMB_ID));
+                mContainer.mThumbUri, id);
         ParcelFileDescriptor pfdInput;
         Bitmap bitmap = null;
         try {
@@ -391,8 +356,8 @@ public class Image extends BaseImage implements IImage {
             options.inDither = false;
             options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             pfdInput = mContentResolver.openFileDescriptor(thumbUri, "r");
-            bitmap = BitmapFactory.decodeFileDescriptor(
-                    pfdInput.getFileDescriptor(), null, options);
+            bitmap = BitmapManager.instance().decodeFileDescriptor(
+                    pfdInput.getFileDescriptor(), options);
             pfdInput.close();
         } catch (FileNotFoundException ex) {
             Log.e(TAG, "couldn't open thumbnail " + thumbUri + "; " + ex);

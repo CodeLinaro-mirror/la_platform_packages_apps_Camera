@@ -17,9 +17,6 @@
 
 package com.android.camera;
 
-import java.util.ArrayList;
-import java.util.StringTokenizer;
-
 import android.content.SharedPreferences;
 import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
 import android.hardware.Camera.Parameters;
@@ -27,17 +24,22 @@ import android.os.Bundle;
 import android.preference.ListPreference;
 import android.preference.CheckBoxPreference;
 import android.preference.PreferenceActivity;
-import android.util.Log;
+
+import java.util.ArrayList;
+import java.util.StringTokenizer;
 
 /**
  *  CameraSettings
  */
-public class CameraSettings extends PreferenceActivity
-    implements OnSharedPreferenceChangeListener {
-    public static final String KEY_VIDEO_QUALITY = 
+public class CameraSettings extends PreferenceActivity implements
+        OnSharedPreferenceChangeListener {
+    public static final String KEY_VIDEO_QUALITY =
             "pref_camera_videoquality_key";
     public static final String KEY_EFFECT = "pref_camera_effect_key";
     public static final String KEY_RECORD_FORMAT = "pref_camera_videoformat_key";
+    public static final String KEY_BRIGHTNESS = "pref_camera_brightness_key";
+    public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
+    public static final String KEY_ISO = "pref_camera_iso_key";
     public static final boolean DEFAULT_VIDEO_QUALITY_VALUE = true;
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
@@ -87,7 +89,7 @@ public class CameraSettings extends PreferenceActivity
     /* Uncomment to enable Auto focus UI setting
     private CheckBoxPreference mAutoFocus;
     */
-    private ListPreference mJpegQuality;
+
     /* Uncomment to enable Auto Detection UI setting
     private CheckBoxPreference mAutoDetection;
     */
@@ -97,10 +99,14 @@ public class CameraSettings extends PreferenceActivity
     */
 
     private ListPreference mAntiBanding;
-    private ListPreference mPictureSize;
 
     private ListPreference mWhiteBalance;
     private ListPreference mEffect;
+    private ListPreference mBrightness;
+    private ListPreference mPictureSize;
+    private ListPreference mJpegQuality;
+    private ListPreference mFocusMode;
+    private ListPreference mIso;
     private Parameters mParameters;
 
     public CameraSettings()
@@ -137,6 +143,11 @@ public class CameraSettings extends PreferenceActivity
         */
         updateAntiBanding();
         updatePictureSize();
+        updateBrightnessSummary();
+        updatePictureSizeSummary();
+        updateJpegQualitySummary();
+        updateFocusModeSummary();
+        updateIsoSummary();
     }
 
     private void initUI() {
@@ -160,7 +171,12 @@ public class CameraSettings extends PreferenceActivity
         mPictureSize = (ListPreference) findPreference(KEY_PICTURE_SIZE);
         mEffect = (ListPreference) findPreference(KEY_EFFECT);
 
+        mBrightness = (ListPreference) findPreference(KEY_BRIGHTNESS);
+
         getPreferenceScreen().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
+
+        mFocusMode = (ListPreference) findPreference(KEY_FOCUS_MODE);
+        mIso = (ListPreference) findPreference(KEY_ISO);
 
         // Get parameters.
         android.hardware.Camera device = android.hardware.Camera.open();
@@ -176,13 +192,46 @@ public class CameraSettings extends PreferenceActivity
         createSettings(mEffect, Camera.SUPPORTED_EFFECT,
                        R.array.pref_camera_effect_entries,
                        R.array.pref_camera_effect_entryvalues);
+
+        // Create brightness settings.
+        createSettings(mBrightness, Camera.SUPPORTED_BRIGHTNESS,
+                       R.array.pref_camera_brightness_entries,
+                       R.array.pref_camera_brightness_entryvalues);
+
+        // Create picture size settings.
+        createSettings(mPictureSize, Camera.SUPPORTED_PICTURE_SIZE,
+                       R.array.pref_camera_picturesize_entries,
+                       R.array.pref_camera_picturesize_entryvalues);
+
+        // Create iso settings.
+        createSettings(mIso, Camera.SUPPORTED_ISO,
+                       R.array.pref_camera_iso_entries,
+                       R.array.pref_camera_iso_entryvalues);
+
+        // Set default JPEG quality value if it is empty.
+        if (mJpegQuality.getValue() == null) {
+            mJpegQuality.setValue(getString(
+                R.string.pref_camera_jpeg_quality_default));
+        }
+
+        // Set default focus mode value if it is empty.
+        if (mFocusMode.getValue() == null) {
+            mFocusMode.setValue(getString(
+                R.string.pref_camera_focusmode_default));
+        }
     }
 
     private void createSettings(
             ListPreference pref, String paramName, int prefEntriesResId,
             int prefEntryValuesResId) {
-        // Get the supported parameter settings.
+        // Disable the preference if the parameter is not supported.
         String supportedParamStr = mParameters.get(paramName);
+        if (supportedParamStr == null) {
+            pref.setEnabled(false);
+            return;
+        }
+
+        // Get the supported parameter settings.
         StringTokenizer tokenizer = new StringTokenizer(supportedParamStr, ",");
         ArrayList<CharSequence> supportedParam = new ArrayList<CharSequence>();
         while (tokenizer.hasMoreElements()) {
@@ -279,13 +328,31 @@ public class CameraSettings extends PreferenceActivity
     }
 
     private void updateWhiteBalanceSummary() {
-        // Set preference summary.
         mWhiteBalance.setSummary(mWhiteBalance.getEntry());
     }
 
     private void updateEffectSummary() {
-        // Set preference summary.
         mEffect.setSummary(mEffect.getEntry());
+    }
+
+    private void updateBrightnessSummary() {
+        mBrightness.setSummary(mBrightness.getEntry());
+    }
+
+    private void updatePictureSizeSummary() {
+        mPictureSize.setSummary(mPictureSize.getEntry());
+    }
+
+    private void updateJpegQualitySummary() {
+        mJpegQuality.setSummary(mJpegQuality.getEntry());
+    }
+
+    private void updateFocusModeSummary() {
+        mFocusMode.setSummary(mFocusMode.getEntry());
+    }
+
+    private void updateIsoSummary() {
+        mIso.setSummary(mIso.getEntry());
     }
 
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
@@ -323,6 +390,16 @@ public class CameraSettings extends PreferenceActivity
         }
         else if (key.equals(KEY_EFFECT)) {
             updateEffectSummary();
+        } else if (key.equals(KEY_PICTURE_SIZE)) {
+            updatePictureSizeSummary();
+        } else if (key.equals(KEY_JPEG_QUALITY)) {
+            updateJpegQualitySummary();
+        } else if (key.equals(KEY_FOCUS_MODE)) {
+            updateFocusModeSummary();
+        } else if (key.equals(KEY_BRIGHTNESS)) {
+            updateBrightnessSummary();
+        } else if (key.equals(KEY_ISO)) {
+            updateIsoSummary();
         }
         /* Uncomment to enable Picture Size UI setting */
         else if (key.equals(KEY_PICTURE_SIZE)) {
@@ -330,4 +407,3 @@ public class CameraSettings extends PreferenceActivity
         }
     }
 }
-

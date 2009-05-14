@@ -16,26 +16,17 @@
 
 package com.android.camera.gallery;
 
-import static com.android.camera.gallery.BaseImageList.MINITHUMB_IS_NULL;
+import com.android.camera.ImageManager;
+import com.android.camera.Util;
 
 import android.content.ContentResolver;
-import android.content.Context;
 import android.database.Cursor;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.media.MediaPlayer;
 import android.net.Uri;
-import android.os.ParcelFileDescriptor;
-import android.provider.BaseColumns;
 import android.provider.MediaStore.Images;
 import android.provider.MediaStore.Video;
 import android.provider.MediaStore.Video.VideoColumns;
-import android.util.Config;
 import android.util.Log;
 
-import com.android.camera.ImageManager;
-
-import java.io.IOException;
 import java.util.HashMap;
 
 /**
@@ -43,50 +34,36 @@ import java.util.HashMap;
  */
 public class VideoList extends BaseImageList implements IImageList {
     private static final String TAG = "BaseImageList";
-    private static final boolean VERBOSE = false;
 
-    private static final String[] sProjection = new String[] {
+    private static final String[] VIDEO_PROJECTION = new String[] {
             Video.Media._ID,
             Video.Media.DATA,
             Video.Media.DATE_TAKEN,
             Video.Media.TITLE,
             Video.Media.DISPLAY_NAME,
-            Video.Media.DESCRIPTION,
-            Video.Media.IS_PRIVATE,
             Video.Media.TAGS,
             Video.Media.CATEGORY,
             Video.Media.LANGUAGE,
-            Video.Media.LATITUDE,
-            Video.Media.LONGITUDE,
             Video.Media.MINI_THUMB_MAGIC,
             Video.Media.MIME_TYPE};
 
-    static final int INDEX_ID = indexOf(Video.Media._ID);
-    static final int INDEX_DATA = indexOf(Video.Media.DATA);
-    static final int INDEX_DATE_TAKEN = indexOf(Video.Media.DATE_TAKEN);
-    static final int INDEX_TITLE = indexOf(Video.Media.TITLE);
-    static final int INDEX_DISPLAY_NAME =
+    private static final int INDEX_ID = indexOf(Video.Media._ID);
+    private static final int INDEX_DATA = indexOf(Video.Media.DATA);
+    private static final int INDEX_DATE_TAKEN = indexOf(Video.Media.DATE_TAKEN);
+    private static final int INDEX_TITLE = indexOf(Video.Media.TITLE);
+    private static final int INDEX_DISPLAY_NAME =
             indexOf(Video.Media.DISPLAY_NAME);
-    static final int INDEX_MIME_TYPE = indexOf(Video.Media.MIME_TYPE);
-    static final int INDEX_DESCRIPTION =
-            indexOf(Video.Media.DESCRIPTION);
-    static final int INDEX_PRIVATE = indexOf(Video.Media.IS_PRIVATE);
-    static final int INDEX_TAGS = indexOf(Video.Media.TAGS);
-    static final int INDEX_CATEGORY = indexOf(Video.Media.CATEGORY);
-    static final int INDEX_LANGUAGE = indexOf(Video.Media.LANGUAGE);
-    static final int INDEX_LATITUDE = indexOf(Video.Media.LATITUDE);
-    static final int INDEX_LONGITUDE = indexOf(Video.Media.LONGITUDE);
-    static final int INDEX_MINI_THUMB_MAGIC =
+    private static final int INDEX_MIME_TYPE = indexOf(Video.Media.MIME_TYPE);
+    private static final int INDEX_MINI_THUMB_MAGIC =
             indexOf(Video.Media.MINI_THUMB_MAGIC);
-    static final int INDEX_THUMB_ID = indexOf(BaseColumns._ID);
 
     private static int indexOf(String field) {
-        return Util.indexOf(sProjection, field);
+        return Util.indexOf(VIDEO_PROJECTION, field);
     }
 
-    public VideoList(Context ctx, ContentResolver cr, Uri uri, Uri thumbUri,
+    public VideoList(ContentResolver cr, Uri uri, Uri thumbUri,
             int sort, String bucketId) {
-        super(ctx, cr, uri, sort, bucketId);
+        super(cr, uri, sort, bucketId);
 
         mCursor = createCursor();
         if (mCursor == null) {
@@ -94,23 +71,13 @@ public class VideoList extends BaseImageList implements IImageList {
             throw new UnsupportedOperationException();
         }
 
-        if (Config.LOGV) {
-            Log.v(TAG, "for " + mUri.toString() + " got cursor " + mCursor
-                    + " with length "
-                    + (mCursor != null ? mCursor.getCount() : -1));
-        }
-
-        if (mCursor == null) {
-            throw new UnsupportedOperationException();
-        }
-        if (mCursor != null && mCursor.moveToFirst()) {
+        if (mCursor.moveToFirst()) {
             int row = 0;
             do {
                 long imageId = mCursor.getLong(indexId());
-                long dateTaken = mCursor.getLong(indexDateTaken());
-                long miniThumbId = mCursor.getLong(indexMiniThumbId());
-                mCache.put(imageId, new VideoObject(imageId, miniThumbId,
-                        mContentResolver, this, dateTaken, row++));
+                long miniThumbMagic = mCursor.getLong(indexMiniThumbMagic());
+                mCache.put(imageId, new VideoObject(imageId, miniThumbMagic,
+                        mContentResolver, this, row++));
             } while (mCursor.moveToNext());
         }
     }
@@ -146,50 +113,11 @@ public class VideoList extends BaseImageList implements IImageList {
         return null;
     }
 
-    @Override
-    protected String thumbnailWhereClause() {
-        return MINITHUMB_IS_NULL;
-    }
-
-    @Override
-    protected String[] thumbnailWhereClauseArgs() {
-        return null;
-    }
-
     protected Cursor createCursor() {
         Cursor c = Images.Media.query(
-                mContentResolver, mBaseUri, sProjection,
+                mContentResolver, mBaseUri, VIDEO_PROJECTION,
                 whereClause(), whereClauseArgs(), sortOrder());
-        if (VERBOSE) {
-            Log.v(TAG, "createCursor got cursor with count "
-                    + (c == null ? -1 : c.getCount()));
-        }
         return c;
-    }
-
-    @Override
-    protected int indexOrientation() {
-        return -1;
-    }
-
-    @Override
-    protected int indexDateTaken() {
-        return INDEX_DATE_TAKEN;
-    }
-
-    @Override
-    protected int indexDescription() {
-        return INDEX_DESCRIPTION;
-    }
-
-    @Override
-    protected int indexMimeType() {
-        return INDEX_MIME_TYPE;
-    }
-
-    @Override
-    protected int indexData() {
-        return INDEX_DATA;
     }
 
     @Override
@@ -198,28 +126,28 @@ public class VideoList extends BaseImageList implements IImageList {
     }
 
     @Override
-    protected int indexLatitude() {
-        return INDEX_LATITUDE;
+    protected int indexData() {
+        return INDEX_DATA;
     }
 
     @Override
-    protected int indexLongitude() {
-        return INDEX_LONGITUDE;
+    protected int indexMimeType() {
+        return INDEX_MIME_TYPE;
     }
 
     @Override
-    protected int indexMiniThumbId() {
+    protected int indexDateTaken() {
+        return INDEX_DATE_TAKEN;
+    }
+
+    @Override
+    protected int indexMiniThumbMagic() {
         return INDEX_MINI_THUMB_MAGIC;
     }
 
     @Override
-    protected int indexPicasaWeb() {
+    protected int indexOrientation() {
         return -1;
-    }
-
-    @Override
-    protected int indexPrivate() {
-        return INDEX_PRIVATE;
     }
 
     @Override
@@ -233,47 +161,10 @@ public class VideoList extends BaseImageList implements IImageList {
     }
 
     @Override
-    protected int indexThumbId() {
-        return INDEX_THUMB_ID;
-    }
-
-    @Override
-    protected IImage make(long id, long miniThumbId, ContentResolver cr,
-            IImageList list, long timestamp, int index, int rotation) {
-        return new VideoObject(id, miniThumbId, mContentResolver, this,
-                timestamp, index);
-    }
-
-    @Override
-    protected Bitmap makeBitmap(int targetWidthHeight, Uri uri,
-            ParcelFileDescriptor pfdInput, BitmapFactory.Options options) {
-        MediaPlayer mp = new MediaPlayer();
-        Bitmap thumbnail = ImageManager.DEFAULT_THUMBNAIL;
-        try {
-            mp.setDataSource(mContext, uri);
-//              int duration = mp.getDuration();
-//              int at = duration > 2000 ? 1000 : duration / 2;
-            int at = 1000;
-            thumbnail = mp.getFrameAt(at);
-            if (Config.LOGV) {
-                if (thumbnail != null) {
-                    Log.v(TAG, "getFrameAt @ " + at + " returned " + thumbnail
-                            + "; " + thumbnail.getWidth() + " "
-                            + thumbnail.getHeight());
-                } else {
-                    Log.v(TAG, "getFrame @ " + at + " failed for " + uri);
-                }
-            }
-        } catch (IOException ex) {
-            // ignore
-        } catch (IllegalArgumentException ex) {
-            // ignore
-        } catch (SecurityException ex) {
-            // ignore
-        } finally {
-            mp.release();
-        }
-        return thumbnail;
+    protected IImage make(long id, long miniThumbMagic, ContentResolver cr,
+            IImageList list, int index, int rotation) {
+        return new VideoObject(id, miniThumbMagic, mContentResolver, this,
+                index);
     }
 
     private String sortOrder() {

@@ -16,9 +16,7 @@
 
 package com.android.camera;
 
-
 import android.content.Intent;
-
 
 /**
  * Wallpaper picker for DRM images. This just redirects to the standard pick
@@ -26,9 +24,9 @@ import android.content.Intent;
  */
 public class DrmWallpaper extends Wallpaper {
 
+    @Override
     protected void formatIntent(Intent intent) {
         super.formatIntent(intent);
         intent.putExtra("pick-drm", true);
     }
-
 }
