@@ -2014,13 +2014,15 @@ public class Camera extends Activity implements View.OnClickListener,
     private void zoomIn()
     {
         /* Zoom in upto 4x in steps of 0.5 */
-        if (mZoom < 4) {
-            mZoom += 0.5;
+        if (mPreviewing) {
+            if (mZoom < 4) {
+                mZoom += 0.5;
 
             /* Set the "zoom" parameter */
             mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
+            }
         }
     }
 
@@ -2033,13 +2035,15 @@ public class Camera extends Activity implements View.OnClickListener,
     private void zoomOut()
     {
         /* Zoom out upto 1x in steps of 0.5 */
-        if (mZoom > 1) {
-            mZoom -= 0.5;
+        if (mPreviewing) {
+            if (mZoom > 1) {
+                mZoom -= 0.5;
 
             /* Set the "zoom" parameter */
             mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
+            }
         }
     }
 
