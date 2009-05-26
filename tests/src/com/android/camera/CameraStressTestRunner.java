@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 
-package com.android.camera.tests;
+package com.android.camera;
+
+import com.android.camera.stress.ImageCapture;
+import com.android.camera.stress.SwitchPreview;
 
 import android.test.InstrumentationTestRunner;
 import android.test.InstrumentationTestSuite;
-import com.android.camera.tests.stress.SwitchPreview;
-import com.android.camera.tests.stress.ImageCapture;
 
 import junit.framework.TestSuite;
 
@@ -30,7 +31,7 @@ import junit.framework.TestSuite;
  * Running all tests:
  *
  * adb shell am instrument -w \
- *    com.android.camera.tests/.CameraStressTestRunner
+ *    com.android.camera.tests/com.android.camera.CameraStressTestRunner
  */
 
 public class CameraStressTestRunner extends InstrumentationTestRunner {

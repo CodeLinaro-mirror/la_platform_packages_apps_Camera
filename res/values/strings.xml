@@ -32,8 +32,8 @@
     <!-- label for the 'pictures application shown in the top level 'all applications' -->
     <string name="gallery_picker_label">Gallery</string>
 
-    <!-- unused (do not translate) -->
-    <string name="gallery_label">Pictures</string>
+    <!-- temporary label for the image gallery before the real label is set in the activity (do not translate) -->
+    <string name="gallery_label"> </string>
     
     <!-- label for the folder that contains Camera pictures in the gallery -->
     <string name="gallery_camera_bucket_name">Camera pictures</string>
@@ -93,6 +93,9 @@
     <!-- menu pick to view the details of the currently selected image -->
     <string name="details">Details</string>
 
+    <!-- menu pick to show the location of the currently selected image on maps-->
+    <string name="show_on_map">Show on Maps</string>
+
     <!-- menu pick to rotate the currently selected image (brings up submenu) -->
     <string name="rotate">Rotate</string>
 
@@ -104,6 +107,9 @@
 
     <!-- menu pick to start a slide show -->
     <string name="slide_show">Slideshow</string>
+
+    <!-- menu pick to enter multiselect mode -->
+    <string name="multiselect">Multiselect</string>
     
     <!-- menu pick to go to camera mode to capture a picture -->
     <string name="capture_picture">Capture picture</string>
@@ -317,7 +323,121 @@
     
     <!-- Settings screen, Video codec dialog title -->
     <string name="pref_camera_videoquality_dialogtitle">Video quality</string>
-    
+
+    <!-- Settings screen, Picture setting category title -->
+    <string name="pref_camera_picture_settings_category">Picture settings</string>
+
+    <!-- Default white balance setting. Do not translate. -->
+    <string name="pref_camera_whitebalance_default">auto</string>
+
+    <!-- Settings screen, Select White balance title -->
+    <string name="pref_camera_whitebalance_title">Select white balance</string>
+
+    <!-- Settings screen, White balance dialog radio button choices -->
+    <string name="pref_camera_whitebalance_entry_auto">Auto</string>
+    <string name="pref_camera_whitebalance_entry_incandescent">Incandescent</string>
+    <string name="pref_camera_whitebalance_entry_daylight">Daylight</string>
+    <string name="pref_camera_whitebalance_entry_fluorescent">Fluorescent</string>
+    <string name="pref_camera_whitebalance_entry_cloudy">Cloudy</string>
+    <string name="pref_camera_whitebalance_entry_twilight">Twilight</string>
+    <string name="pref_camera_whitebalance_entry_shade">Shade</string>
+
+    <!-- Settings screen, white balance dialog title -->
+    <string name="pref_camera_whitebalance_dialogtitle">White balance</string>
+
+    <!-- Default effect setting. Do not translate. -->
+    <string name="pref_camera_effect_default">off</string>
+
+    <!-- Settings screen, Select Effect title -->
+    <string name="pref_camera_effect_title">Select effect</string>
+
+    <!-- Settings screen, Effect dialog radio button choices -->
+    <string name="pref_camera_effect_entry_off">Off</string>
+    <string name="pref_camera_effect_entry_mono">Mono</string>
+    <string name="pref_camera_effect_entry_sepia">Sepia</string>
+    <string name="pref_camera_effect_entry_negative">Negative</string>
+    <string name="pref_camera_effect_entry_solarize">Solarize</string>
+    <string name="pref_camera_effect_entry_posterize">Posterize</string>
+    <string name="pref_camera_effect_entry_whiteboard">Whiteboard</string>
+    <string name="pref_camera_effect_entry_blackboard">Blackboard</string>
+    <string name="pref_camera_effect_entry_aqua">Aqua</string>
+    <string name="pref_camera_effect_entry_pastel">Pastel</string>
+    <string name="pref_camera_effect_entry_mosaic">Mosaic</string>
+
+    <!-- Settings screen, effect dialog title -->
+    <string name="pref_camera_effect_dialogtitle">Effect</string>
+
+    <!-- Default brightness setting. Do not translate. -->
+    <string name="pref_camera_brightness_default">5</string>
+
+    <!-- Settings screen, Select Brightness title -->
+    <string name="pref_camera_brightness_title">Select brightness</string>
+
+    <!-- Settings screen, brightness dialog title -->
+    <string name="pref_camera_brightness_dialogtitle">Brightness</string>
+
+    <!-- Default picture size setting. Do not translate. -->
+    <string name="pref_camera_picturesize_default">2048x1536</string>
+
+    <!-- Settings screen, Select Picture size title -->
+    <string name="pref_camera_picturesize_title">Select picture size</string>
+
+    <!-- Settings screen, Picture size dialog radio button choices -->
+    <string name="pref_camera_picturesize_entry_2048x1536">3M (2048x1536)</string>
+    <string name="pref_camera_picturesize_entry_1600x1200">2M (1600x1200)</string>
+    <string name="pref_camera_picturesize_entry_1024x768">1M (1024x768)</string>
+
+    <!-- Settings screen, picture size dialog title -->
+    <string name="pref_camera_picturesize_dialogtitle">Picture size</string>
+
+    <!-- Default picture quality setting. Do not translate. -->
+    <string name="pref_camera_jpegquality_default">85</string>
+
+    <!-- Settings screen, Select Picture quality title -->
+    <string name="pref_camera_jpegquality_title">Select picture quality</string>
+
+    <!-- Settings screen, Picture quality dialog radio button choices -->
+    <string name="pref_camera_jpegquality_entry_superfine">Super fine</string>
+    <string name="pref_camera_jpegquality_entry_fine">Fine</string>
+    <string name="pref_camera_jpegquality_entry_normal">Normal</string>
+
+    <!-- Settings screen, picture quality dialog title -->
+    <string name="pref_camera_jpegquality_dialogtitle">Picture quality</string>
+
+    <!-- Default focus mode setting. Do not translate. -->
+    <string name="pref_camera_focusmode_default">auto</string>
+
+    <!-- Settings screen, Select Focus mode title -->
+    <string name="pref_camera_focusmode_title">Select focus mode</string>
+
+    <!-- Settings screen, Focue mode dialog radio button choices -->
+    <string name="pref_camera_focusmode_entry_auto">Auto</string>
+    <string name="pref_camera_focusmode_entry_infinity">Infinity</string>
+
+    <!-- Focus mode entry values. Do not translate. -->
+    <string name="pref_camera_focusmode_value_auto">auto</string>
+    <string name="pref_camera_focusmode_value_infinity">infinity</string>
+
+    <!-- Settings screen, focus mode dialog title -->
+    <string name="pref_camera_focusmode_dialogtitle">Focus mode</string>
+
+    <!-- Default iso setting. Do not translate. -->
+    <string name="pref_camera_iso_default">auto</string>
+
+    <!-- Settings screen, Select Iso title -->
+    <string name="pref_camera_iso_title">Select ISO</string>
+
+    <!-- Settings screen, ISO dialog radio button choices -->
+    <string name="pref_camera_iso_entry_auto">Auto</string>
+    <string name="pref_camera_iso_entry_high">High ISO</string>
+
+    <!-- ISO entry values. Do not translate. -->
+    <string name="pref_camera_iso_value_auto">auto</string>
+    <string name="pref_camera_iso_value_high">high</string>
+
+    <!-- Settings screen, ISO dialog title -->
+    <string name="pref_camera_iso_dialogtitle">ISO</string>
+
     <!-- Menu item to go to the settings screen -->
     <string name="camerasettings">Settings</string>
 
@@ -355,12 +475,26 @@
     <!-- Do not translate -->
     <string name="details_privateView_text">Private</string>
 
+    <!-- Message to show when there's no lat/lng information in the image -->
+    <string name="no_location_image">No Location information contained in this image.</string>
     <!-- Title of Details dialog  -->
     <string name="details_panel_title">Details</string> 
     <!-- Label in message of Details dialog  -->
     <string name="details_file_size">File size:</string>
     <!-- Label in message of Details dialog  -->
     <string name="details_image_resolution">Resolution:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_make">Manufacturer:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_model">Model:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_whitebalance">WhiteBalance:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_latitude">GPS Latitude:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_longitude">GPS Longitude:</string>
+    <!-- Label in message of Details dialog  -->
+    <string name="details_image_location">Location:</string>
     <!-- Label in message of Details dialog  -->
     <string name="details_duration">Duration:</string>
     <!-- Label in message of Details dialog  -->
@@ -461,5 +595,20 @@
     <!-- Displayed as a toast when a video file is too large to attach
          to a Gmail message. -->
     <string name="too_large_to_attach">File too large to attach.</string>
+
+    <!-- The title shown on the button which share the selected images by gmail, mms, and etc. --> 
+    <string name="multiselect_share">Share</string>
+
+    <!-- The title shown on the button which will delete all the selected images -->
+    <string name="multiselect_delete">Delete</string>
+
+    <!-- Title shown on the button which will close the multiselction mode -->
+    <string name="multiselect_close">Close</string>
+
+    <!-- The title of the progress dialog which will be shown for tasks that may take a long time -->
+    <string name="progress_dialog_title">In progress</string>
+
+    <!-- The messsage shown on progress dialog when deleting images -->
+    <string name="delete_images_message">Deleting images, please wait\u2026</string>
     
 </resources>
