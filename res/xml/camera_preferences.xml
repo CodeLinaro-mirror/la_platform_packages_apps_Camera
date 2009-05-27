@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Copyright (C) 2008 The Android Open Source Project
+     Copyright (c) 2009, Code Aurora Forum. All rights reserved.
 
      Licensed under the Apache License, Version 2.0 (the "License");
      you may not use this file except in compliance with the License.
@@ -26,7 +27,86 @@
                 android:title="@string/pref_camera_recordlocation_title"
                 android:summary="@string/pref_camera_recordlocation_summary"
                 android:defaultValue="false"/>
+                    <!-- Uncomment to enable Auto focus UI setting
+        <CheckBoxPreference
+		android:key="pref_camera_autofocus_key"
+                android:title="@string/pref_camera_autofocus_title"
+                android:summary="@string/pref_camera_focus_choice"
+                android:defaultValue="true"/>
+        -->
+
+        <!-- Uncomment to enable Auto Flash UI setting 
+        <ListPreference
+                android:key="pref_camera_autoflash_key"
+                android:defaultValue="@string/pref_camera_autoflash_default"
+                android:title="@string/pref_camera_autoflash_dialog_title"
+                android:entries="@array/pref_camera_flash_entries"
+                android:entryValues="@array/pref_camera_flash_entryvalues"
+                android:dialogTitle="@string/pref_camera_autoflash_dialog_title" />
+        --> 
+
+
+        <ListPreference
+                android:key="pref_camera_jpeg_quality_key"
+                android:defaultValue="@string/pref_camera_jpeg_quality_default"
+                android:title="@string/pref_camera_jpeg_quality_dialog_title"
+                android:entries="@array/pref_camera_jpeg_quality_entries"
+                android:entryValues="@array/pref_camera_jpeg_quality_entryvalues"
+                android:dialogTitle="@string/pref_camera_jpeg_quality_dialog_title" />
+
+
+        <!-- Uncomment below to enable Auto Detection UI setting 
+        <CheckBoxPreference
+                android:key="pref_camera_autodetection_key"
+                android:title="@string/pref_camera_autodetection_title"
+                android:defaultValue="false"/>
+        -->
+<!--
+        <ListPreference
+                android:key="pref_camera_whitebalance_key"
+                android:defaultValue="@string/pref_camera_whitebalance_default"
+                android:title="@string/pref_camera_whitebalance_title"
+                android:entries="@array/pref_camera_whitebalance_entries"
+                android:entryValues="@array/pref_camera_whitebalance_entryvalues"/>
+
+        <ListPreference
+                android:key="pref_camera_coloreffects_key"
+                android:defaultValue="@string/pref_camera_coloreffects_default"
+                android:title="@string/pref_camera_coloreffects_title"
+                android:entries="@array/pref_camera_coloreffects_entries"
+                android:entryValues="@array/pref_camera_coloreffects_entryvalues"/>
+-->
+        <!-- Uncomment to enable Shutter Sound UI setting
+        <CheckBoxPreference
+                android:key="pref_camera_shuttersound_key"
+                android:title="@string/pref_camera_shuttersound_title"
+                android:defaultValue="true"/>
+        -->
+
+        <ListPreference
+                android:key="pref_camera_antibanding_key"
+                android:defaultValue="@string/pref_camera_antibanding_default"
+                android:title="@string/pref_camera_antibanding_title"
+                android:entries="@array/pref_camera_antibanding_entries"
+                android:entryValues="@array/pref_camera_antibanding_entryvalues"/>
+
+        <ListPreference
+                android:key="pref_camera_picturesize_key"
+                android:defaultValue="@string/pref_camera_picturesize_default"
+                android:title="@string/pref_camera_picturesize_title"
+                android:entries="@array/pref_camera_picturesize_entries"
+                android:entryValues="@array/pref_camera_picturesize_entryvalues"/>
+
     </PreferenceCategory>
+    
+    <PreferenceCategory
+      android:title="@string/pref_camera_videosettings_category">
+    
+        <CheckBoxPreference
+                 android:key="pref_camera_videoformat_key"
+                 android:title="@string/pref_camera_videoformat_title"
+                 android:defaultValue="false"/>
+     </PreferenceCategory>
     
     <PreferenceCategory
       android:title="@string/pref_camera_videoquality_category">
@@ -66,7 +146,7 @@
                 android:defaultValue="@string/pref_camera_picturesize_default"
                 android:title="@string/pref_camera_picturesize_title"
                 android:dialogTitle="@string/pref_camera_picturesize_dialogtitle" />
-
+<!--
         <ListPreference
                 android:key="pref_camera_jpegquality_key"
                 android:defaultValue="@string/pref_camera_jpegquality_default"
@@ -74,7 +154,7 @@
                 android:entries="@array/pref_camera_jpegquality_entries"
                 android:entryValues="@array/pref_camera_jpegquality_entryvalues"
                 android:dialogTitle="@string/pref_camera_jpegquality_dialogtitle" />
-
+-->
         <ListPreference
                 android:key="pref_camera_focusmode_key"
                 android:defaultValue="@string/pref_camera_focusmode_default"

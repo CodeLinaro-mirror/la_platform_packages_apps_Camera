@@ -1,5 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
+ * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,6 +31,7 @@ import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Drawable;
+import android.location.LocationManager;
 import android.media.MediaRecorder;
 import android.net.Uri;
 import android.os.Bundle;
@@ -38,6 +40,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.StatFs;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Video;
@@ -68,26 +71,31 @@ import java.util.Date;
  * The Camcorder activity.
  */
 public class VideoCamera extends Activity implements View.OnClickListener,
-        ShutterButton.OnShutterButtonListener, SurfaceHolder.Callback,
-        MediaRecorder.OnErrorListener, MediaRecorder.OnInfoListener {
-
+                                                     ShutterButton.OnShutterButtonListener, SurfaceHolder.Callback,
+                                                     MediaRecorder.OnErrorListener, MediaRecorder.OnInfoListener {
+    
     private static final String TAG = "videocamera";
 
     private static final int UPDATE_LAST_VIDEO = 3;
+    private static final boolean DEBUG = true;
+    private static final boolean DEBUG_SUPPRESS_AUDIO_RECORDING = DEBUG && false;
+    private static final boolean DEBUG_DO_NOT_REUSE_MEDIA_RECORDER = DEBUG && true;
+    private static final boolean DEBUG_LOG_APP_LIFECYCLE = DEBUG && false;
+    
     private static final int CLEAR_SCREEN_DELAY = 4;
     private static final int UPDATE_RECORD_TIME = 5;
-
+    
     private static final int SCREEN_DELAY = 2 * 60 * 1000;
-
+    
     private static final long NO_STORAGE_ERROR = -1L;
     private static final long CANNOT_STAT_ERROR = -2L;
     private static final long LOW_STORAGE_THRESHOLD = 512L * 1024L;
     private static final long SHARE_FILE_LENGTH_LIMIT = 3L * 1024L * 1024L;
-
+    
     private static final int STORAGE_STATUS_OK = 0;
     private static final int STORAGE_STATUS_LOW = 1;
     private static final int STORAGE_STATUS_NONE = 2;
-
+    
     public static final int MENU_SETTINGS = 6;
     public static final int MENU_GALLERY_PHOTOS = 7;
     public static final int MENU_GALLERY_VIDEOS = 8;
@@ -95,24 +103,24 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     public static final int MENU_SAVE_PLAY_VIDEO = 35;
     public static final int MENU_SAVE_SELECT_VIDEO = 36;
     public static final int MENU_SAVE_NEW_VIDEO = 37;
-
+    
     SharedPreferences mPreferences;
-
-    private static final float VIDEO_ASPECT_RATIO = 176.0f / 144.0f;
+    
+    private static final float VIDEO_ASPECT_RATIO = 320.0f / 240.0f;
     VideoPreview mVideoPreview;
     SurfaceHolder mSurfaceHolder = null;
     ImageView mVideoFrame;
-
+    
     private boolean mIsVideoCaptureIntent;
     // mLastPictureButton and mThumbController
     // are non-null only if mIsVideoCaptureIntent is true.
     private ImageView mLastPictureButton;
     private ThumbnailController mThumbController;
-
-    private static final int MAX_RECORDING_DURATION_MS = 600 * 60 * 1000;
-
+    
+    private static final int MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
+    
     private int mStorageStatus = STORAGE_STATUS_OK;
-
+    
     private MediaRecorder mMediaRecorder;
     private boolean mMediaRecorderRecording = false;
     private long mRecordingStartTime;
@@ -120,7 +128,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     // (or is recording into.)
     private String mCameraVideoFilename;
     private FileDescriptor mCameraVideoFileDescriptor;
-
+    
     // The video file that has already been recorded, and that is being
     // examined by the user.
     private String mCurrentVideoFilename;
@@ -134,23 +142,26 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     boolean mPausing = false;
     boolean mPreviewing = false;  // True if preview is started.
 
-    private ContentResolver mContentResolver;
-
+    static ContentResolver mContentResolver;
+    
+    int mCurrentZoomIndex = 0;
+    
     private ShutterButton mShutterButton;
     private TextView mRecordingTimeView;
     private boolean mRecordingTimeCountsDown = false;
-
+    
     ArrayList<MenuItem> mGalleryItems = new ArrayList<MenuItem>();
-
+    
     View mPostPictureAlert;
-
+    LocationManager mLocationManager = null;
+    
     private Handler mHandler = new MainHandler();
-
+    
     // This Handler is used to post message back onto the main thread of the
     // application
     private class MainHandler extends Handler {
         @Override
-        public void handleMessage(Message msg) {
+            public void handleMessage(Message msg) {
             switch (msg.what) {
 
                 case CLEAR_SCREEN_DELAY: {
@@ -177,38 +188,40 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             }
         }
     }
-
+    
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            String action = intent.getAction();
-            if (action.equals(Intent.ACTION_MEDIA_EJECT)) {
-                updateAndShowStorageHint(false);
-                stopVideoRecording();
-                initializeVideo();
-            } else if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
-                updateAndShowStorageHint(true);
-                initializeVideo();
-            } else if (action.equals(Intent.ACTION_MEDIA_UNMOUNTED)) {
-                // SD card unavailable
-                // handled in ACTION_MEDIA_EJECT
-            } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
-                Toast.makeText(VideoCamera.this,
-                        getResources().getString(R.string.wait), 5000);
-            } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_FINISHED)) {
-                updateAndShowStorageHint(true);
+            @Override
+                public void onReceive(Context context, Intent intent) {
+                String action = intent.getAction();
+                if (action.equals(Intent.ACTION_MEDIA_EJECT)) {
+                    updateAndShowStorageHint(false);
+                    stopVideoRecording();
+                    initializeVideo();
+                } else if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
+                    updateAndShowStorageHint(true);
+                    initializeVideo();
+                } else if (action.equals(Intent.ACTION_MEDIA_UNMOUNTED)) {
+                    // SD card unavailable
+                    // handled in ACTION_MEDIA_EJECT
+                } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
+                    Toast.makeText(VideoCamera.this,
+                                   getResources().getString(R.string.wait), 5000);
+                } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_FINISHED)) {
+                    updateAndShowStorageHint(true);
+                }
             }
-        }
-    };
-
+        };
+    
     private static String createName(long dateTaken) {
         return DateFormat.format("yyyy-MM-dd kk.mm.ss", dateTaken).toString();
     }
-
+    
     /** Called with the activity is first created. */
     @Override
-    public void onCreate(Bundle icicle) {
+        public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
+        
+        mLocationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
 
         /*
          * To reduce startup time, we open camera device in another thread.
@@ -225,28 +238,29 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
         mContentResolver = getContentResolver();
-
+        
+        //setDefaultKeyMode(DEFAULT_KEYS_SHORTCUT);
         requestWindowFeature(Window.FEATURE_PROGRESS);
         setContentView(R.layout.video_camera);
-
+        
         mVideoPreview = (VideoPreview) findViewById(R.id.camera_preview);
         mVideoPreview.setAspectRatio(VIDEO_ASPECT_RATIO);
-
+        
         // don't set mSurfaceHolder here. We have it set ONLY within
         // surfaceCreated / surfaceDestroyed, other parts of the code
         // assume that when it is set, the surface is also set.
         SurfaceHolder holder = mVideoPreview.getHolder();
         holder.addCallback(this);
         holder.setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
-
+        
         mPostPictureAlert = findViewById(R.id.post_picture_panel);
-
+        
         int[] ids = new int[]{R.id.play, R.id.share, R.id.discard,
-                R.id.cancel, R.id.attach};
+                              R.id.cancel, R.id.attach};
         for (int id : ids) {
             findViewById(id).setOnClickListener(this);
         }
-
+        
         mShutterButton = (ShutterButton) findViewById(R.id.shutter_button);
         mShutterButton.setOnShutterButtonListener(this);
         mRecordingTimeView = (TextView) findViewById(R.id.recording_time);
@@ -259,7 +273,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             Drawable frame = getResources().getDrawable(
                     R.drawable.frame_thumbnail);
             mThumbController = new ThumbnailController(mLastPictureButton,
-                    frame, mContentResolver);
+                                                       frame, mContentResolver);
             mThumbController.loadData(ImageManager.getLastVideoThumbPath());
         }
 
@@ -270,11 +284,11 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             // ignore
         }
     }
-
+    
     private void startShareVideoActivity() {
         if (mCurrentVideoFileLength > SHARE_FILE_LENGTH_LIMIT) {
             Toast.makeText(VideoCamera.this,
-                    R.string.too_large_to_attach, Toast.LENGTH_LONG).show();
+                           R.string.too_large_to_attach, Toast.LENGTH_LONG).show();
             return;
         }
         Intent intent = new Intent();
@@ -289,49 +303,49 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                     Toast.LENGTH_SHORT).show();
         }
     }
-
+            
     public void onClick(View v) {
         switch (v.getId()) {
-
-            case R.id.gallery:
-                gotoGallery();
-                break;
-
-            case R.id.attach:
-                doReturnToCaller(true);
-                break;
-
-            case R.id.cancel:
-                doReturnToCaller(false);
-                break;
-
-            case R.id.discard: {
-                Runnable deleteCallback = new Runnable() {
+            
+        case R.id.gallery:
+            MenuHelper.gotoCameraVideoGallery(this);
+            break;
+            
+        case R.id.attach:
+            doReturnToCaller(true);
+            break;
+            
+        case R.id.cancel:
+            doReturnToCaller(false);
+            break;
+            
+        case R.id.discard: {
+            Runnable deleteCallback = new Runnable() {
                     public void run() {
                         discardCurrentVideoAndStartPreview();
                     }
                 };
-                MenuHelper.deleteVideo(this, deleteCallback);
-                break;
-            }
-
-            case R.id.share: {
-                startShareVideoActivity();
-                break;
-            }
-
-            case R.id.play: {
-                doPlayCurrentVideo();
-                break;
-            }
-
-            case R.id.last_picture_button: {
-                stopVideoRecordingAndShowAlert();
-                break;
-            }
+            MenuHelper.deleteVideo(this, deleteCallback);
+            break;
+        }
+            
+        case R.id.share: {
+            startShareVideoActivity();
+            break;
+        }
+            
+        case R.id.play: {
+            doPlayCurrentVideo();
+            break;
+        }
+            
+        case R.id.last_picture_button: {
+            stopVideoRecordingAndShowAlert();
+            break;
+        }
         }
     }
-
+            
     public void onShutterButtonFocus(ShutterButton button, boolean pressed) {
         // Do nothing (everything happens in onShutterButtonClick).
     }
@@ -380,7 +394,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         mStorageStatus = getStorageStatus(mayHaveSd);
         showStorageHint();
     }
-
+    
     private void showStorageHint() {
         String errorMessage = null;
         switch (mStorageStatus) {
@@ -402,14 +416,14 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mStorageHint = null;
         }
     }
-
+    
     private int getStorageStatus(boolean mayHaveSd) {
         long remaining = mayHaveSd ? getAvailableStorage() : NO_STORAGE_ERROR;
         if (remaining == NO_STORAGE_ERROR) {
             return STORAGE_STATUS_NONE;
         }
         return remaining < LOW_STORAGE_THRESHOLD
-                ? STORAGE_STATUS_LOW : STORAGE_STATUS_OK;
+            ? STORAGE_STATUS_LOW : STORAGE_STATUS_OK;
     }
 
     private void readVideoSizePreference() {
@@ -436,11 +450,13 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     }
 
     @Override
-    public void onResume() {
+        public void onResume() {
         super.onResume();
-        mPausing = false;
 
         setScreenTimeoutLong();
+        
+        mPausing = false;
+        
         readVideoSizePreference();
 
         // install an intent filter to receive SD card related events.
@@ -453,13 +469,13 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         intentFilter.addDataScheme("file");
         registerReceiver(mReceiver, intentFilter);
         mStorageStatus = getStorageStatus(true);
-
+        
         mHandler.postDelayed(new Runnable() {
-            public void run() {
-                showStorageHint();
-            }
-        }, 200);
-
+                public void run() {
+                    showStorageHint();
+                }
+            }, 200);
+        
         initializeVideo();
     }
 
@@ -526,15 +542,15 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     }
 
     @Override
-    public void onStop() {
+        public void onStop() {
         setScreenTimeoutSystemDefault();
         super.onStop();
     }
-
+    
     @Override
-    protected void onPause() {
+        protected void onPause() {
         super.onPause();
-
+        
         // This is similar to what mShutterButton.performClick() does,
         // but not quite the same.
         if (mMediaRecorderRecording) {
@@ -546,16 +562,16 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         } else {
             stopVideoRecording();
         }
-
+        
         mPausing = true;
-
+        
         unregisterReceiver(mReceiver);
         setScreenTimeoutSystemDefault();
-
+        
         if (!mIsVideoCaptureIntent) {
             mThumbController.storeData(ImageManager.getLastVideoThumbPath());
         }
-
+        
         if (mStorageHint != null) {
             mStorageHint.cancel();
             mStorageHint = null;
@@ -565,46 +581,46 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
         mHandler.removeMessages(UPDATE_LAST_VIDEO);
     }
-
+    
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        public boolean onKeyDown(int keyCode, KeyEvent event) {
         setScreenTimeoutLong();
-
+        
         switch (keyCode) {
-            case KeyEvent.KEYCODE_BACK:
-                if (mMediaRecorderRecording) {
-                    mShutterButton.performClick();
-                    return true;
-                } else if (isAlertVisible()) {
-                    hideAlertAndStartPreview();
-                    return true;
-                }
-                break;
-            case KeyEvent.KEYCODE_CAMERA:
-                if (event.getRepeatCount() == 0) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-                if (event.getRepeatCount() == 0) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
-            case KeyEvent.KEYCODE_MENU:
-                if (mMediaRecorderRecording) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
+        case KeyEvent.KEYCODE_BACK:
+            if (mMediaRecorderRecording) {
+                mShutterButton.performClick();
+                return true;
+            } else if(isAlertVisible()) {
+                hideAlertAndStartPreview();
+                return true;
+            }
+            break;
+        case KeyEvent.KEYCODE_CAMERA:
+            if (event.getRepeatCount() == 0) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
+        case KeyEvent.KEYCODE_DPAD_CENTER:
+            if (event.getRepeatCount() == 0) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
+        case KeyEvent.KEYCODE_MENU:
+            if (mMediaRecorderRecording) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
         }
-
+        
         return super.onKeyDown(keyCode, event);
     }
-
+    
     @Override
-    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        public boolean onKeyUp(int keyCode, KeyEvent event) {
         switch(keyCode) {
         case KeyEvent.KEYCODE_CAMERA:
             mShutterButton.setPressed(false);
@@ -612,7 +628,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         }
         return super.onKeyUp(keyCode, event);
     }
-
+    
     public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
         if (mPausing) {
             // We're pausing, the screen is off and we already stopped
@@ -623,7 +639,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             // to portrait orientation possibly triggering the notification.
             return;
         }
-
+        
         stopVideoRecording();
         initializeVideo();
     }
@@ -631,79 +647,78 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     public void surfaceCreated(SurfaceHolder holder) {
         mSurfaceHolder = holder;
     }
-
+    
     public void surfaceDestroyed(SurfaceHolder holder) {
         mSurfaceHolder = null;
     }
-
+    
     private void gotoGallery() {
         MenuHelper.gotoCameraVideoGallery(this);
     }
-
+    
     @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
+        public boolean onPrepareOptionsMenu(Menu menu) {
         super.onPrepareOptionsMenu(menu);
-
+        
         for (int i = 1; i <= MenuHelper.MENU_ITEM_MAX; i++) {
             if (i != MenuHelper.GENERIC_ITEM) {
                 menu.setGroupVisible(i, false);
             }
         }
-
+        
         menu.setGroupVisible(MenuHelper.VIDEO_MODE_ITEM, true);
         return true;
     }
-
+    
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
-
+        
         if (mIsVideoCaptureIntent) {
             // No options menu for attach mode.
             return false;
         } else {
             addBaseMenuItems(menu);
-            int menuFlags = MenuHelper.INCLUDE_ALL
-                    & ~MenuHelper.INCLUDE_ROTATE_MENU
-                    & ~MenuHelper.INCLUDE_DETAILS_MENU;
+            int menuFlags = MenuHelper.INCLUDE_ALL 
+                & ~MenuHelper.INCLUDE_ROTATE_MENU
+                & ~MenuHelper.INCLUDE_DETAILS_MENU;
             MenuHelper.addImageMenuItems(
-                    menu,
-                    menuFlags,
-                    false,
-                    VideoCamera.this,
-                    mHandler,
-                    // Handler for deletion
-                    new Runnable() {
-                        public void run() {
-                            // What do we do here?
-                            // mContentResolver.delete(uri, null, null);
-                        }
-                    },
-                    new MenuHelper.MenuInvoker() {
-                        public void run(final MenuHelper.MenuCallback cb) {
-                        }
-                    });
-
-            MenuItem gallery = menu.add(MenuHelper.IMAGE_SAVING_ITEM,
-                    MENU_SAVE_GALLERY_PHOTO, 0,
-                    R.string.camera_gallery_photos_text)
-                    .setOnMenuItemClickListener(
-                    new MenuItem.OnMenuItemClickListener() {
-                        public boolean onMenuItemClick(MenuItem item) {
-                            gotoGallery();
-                            return true;
-                        }
-                    });
+                menu,
+                menuFlags,
+                false,
+                VideoCamera.this,
+                mHandler,
+                                         
+                // Handler for deletion
+                new Runnable() {
+                    public void run() {
+                        // What do we do here?
+                        // mContentResolver.delete(uri, null, null);
+                    }
+                },
+                new MenuHelper.MenuInvoker() {
+                    public void run(final MenuHelper.MenuCallback cb) {
+                    }
+                });
+            
+            MenuItem gallery = menu.add(MenuHelper.IMAGE_SAVING_ITEM, MENU_SAVE_GALLERY_PHOTO, 0,
+                    R.string.camera_gallery_photos_text).setOnMenuItemClickListener(
+                            new MenuItem.OnMenuItemClickListener() {
+                public boolean onMenuItemClick(MenuItem item) {
+                    gotoGallery();
+                    return true;
+                }                    
+            });
             gallery.setIcon(android.R.drawable.ic_menu_gallery);
         }
         return true;
     }
-
+    
     private boolean isVideoCaptureIntent() {
         String action = getIntent().getAction();
         return (MediaStore.ACTION_VIDEO_CAPTURE.equals(action));
     }
-
+    
     private void doReturnToCaller(boolean success) {
         Intent resultIntent = new Intent();
         int resultCode;
@@ -716,7 +731,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         setResult(resultCode, resultIntent);
         finish();
     }
-
+    
     /**
      * Returns
      * @return number of bytes available, or an ERROR code.
@@ -739,13 +754,13 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             return CANNOT_STAT_ERROR;
         }
     }
-
+    
     private void cleanupEmptyFile() {
         if (mCameraVideoFilename != null) {
             File f = new File(mCameraVideoFilename);
             if (f.length() == 0 && f.delete()) {
-              Log.v(TAG, "Empty video file deleted: " + mCameraVideoFilename);
-              mCameraVideoFilename = null;
+                Log.v(TAG, "Empty video file deleted: " + mCameraVideoFilename);
+                mCameraVideoFilename = null;
             }
         }
     }
@@ -755,15 +770,13 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     // Returns false if initializeVideo fails
     private boolean initializeVideo() {
         Log.v(TAG, "initializeVideo");
-
+        
         // We will call initializeVideo() again when the alert is hidden.
-        if (isAlertVisible()) {
-            return false;
-        }
-
+        if (isAlertVisible()) return false;
+        
         Intent intent = getIntent();
         Bundle myExtras = intent.getExtras();
-
+        
         if (mIsVideoCaptureIntent && myExtras != null) {
             Uri saveUri = (Uri) myExtras.getParcelable(MediaStore.EXTRA_OUTPUT);
             if (saveUri != null) {
@@ -777,21 +790,31 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                 }
             }
         }
+        
         releaseMediaRecorder();
-
+        
         if (mSurfaceHolder == null) {
             Log.v(TAG, "SurfaceHolder is null");
             return false;
         }
+
         startPreview();
         mMediaRecorder = new MediaRecorder();
+        
+        if (DEBUG_SUPPRESS_AUDIO_RECORDING) {
+            Log.v(TAG, "DEBUG_SUPPRESS_AUDIO_RECORDING is true.");
+        } else {
+            mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+        }
 
         mMediaRecorder.setCamera(mCameraDevice);
         mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
-        mMediaRecorder.setMaxDuration(MAX_RECORDING_DURATION_MS);
 
+        mMediaRecorder.setMaxDuration(MAX_RECORDING_DURATION_MS);
+        
         if (mStorageStatus != STORAGE_STATUS_OK) {
             mMediaRecorder.setOutputFile("/dev/null");
         } else {
@@ -804,18 +827,49 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                 mMediaRecorder.setOutputFile(mCameraVideoFilename);
             }
         }
-
-
+        
+        boolean videoQualityHigh = getBooleanPreference(CameraSettings.KEY_VIDEO_QUALITY,
+                                                        CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
+        
+        
+        boolean videoFormat = mPreferences.getBoolean(CameraSettings.KEY_RECORD_FORMAT,
+                                                      CameraSettings.DEFAULT_VIDEO_RECORD_FORMAT);
+        if (intent.hasExtra(MediaStore.EXTRA_VIDEO_QUALITY)) {
+            int extraVideoQuality = intent.getIntExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0);
+            videoQualityHigh = (extraVideoQuality > 0);
+        }
+        
         // Use the same frame rate for both, since internally
         // if the frame rate is too large, it can cause camera to become
         // unstable. We need to fix the MediaRecorder to disable the support
         // of setting frame rate for now.
+        mMediaRecorder.setVideoFrameRate(SystemProperties.getInt("camera.settings.fps",
+                                             CameraSettings.DEFAULT_VIDEO_FRAME_RATE));
+        if (videoQualityHigh) {
+            mMediaRecorder.setVideoSize(320,240);
+        } else {
+            mMediaRecorder.setVideoSize(176,144);
+        }
+        
+        if (videoFormat) {
+            Log.v(TAG, "Recording in MPEG4 Format");
+            mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.MPEG_4_SP); 
+        }
+        else {
+            Log.v(TAG, "Recording in H263 Format");
+            mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
+        }
+        if (!DEBUG_SUPPRESS_AUDIO_RECORDING) {
+            mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
+        }
+
         mMediaRecorder.setVideoFrameRate(20);
         mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
         mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
         mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
-        mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
 
+        mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
+        
         long remaining = getAvailableStorage();
         // remaining >= LOW_STORAGE_THRESHOLD at this point, reserve a quarter
         // of that to make it more likely that recording can complete
@@ -847,7 +901,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         }
         return true;
     }
-
+    
     private void releaseMediaRecorder() {
         Log.v(TAG, "Releasing media recorder.");
         if (mMediaRecorder != null) {
@@ -857,7 +911,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mMediaRecorder = null;
         }
     }
-
+    
     private int getIntPreference(String key, int defaultValue) {
         String s = mPreferences.getString(key, "");
         int result = defaultValue;
@@ -868,11 +922,11 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         }
         return result;
     }
-
+    
     private boolean getBooleanPreference(String key, boolean defaultValue) {
         return getIntPreference(key, defaultValue ? 1 : 0) != 0;
     }
-
+    
     private void createVideoPath() {
         long dateTaken = System.currentTimeMillis();
         String title = createName(dateTaken);
@@ -881,7 +935,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         File cameraDir = new File(cameraDirPath);
         cameraDir.mkdirs();
         SimpleDateFormat dateFormat = new SimpleDateFormat(
-                getString(R.string.video_file_name_format));
+                                                           getString(R.string.video_file_name_format));
         Date date = new Date(dateTaken);
         String filepart = dateFormat.format(date);
         String filename = cameraDirPath + "/" + filepart + ".3gp";
@@ -895,7 +949,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         Log.v(TAG, "Current camera video filename: " + mCameraVideoFilename);
         mCurrentVideoValues = values;
     }
-
+    
     private void registerVideo() {
         if (mCameraVideoFileDescriptor == null) {
             Uri videoTable = Uri.parse("content://media/external/video/media");
