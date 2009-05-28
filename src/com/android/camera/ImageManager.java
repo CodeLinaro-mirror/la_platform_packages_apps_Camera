@@ -2385,6 +2385,9 @@ public class ImageManager {
             } catch (IOException ex) {
                 if (VERBOSE) Log.v(TAG, "got io exception " + ex);
                 return null;
+            } catch (OutOfMemoryError ex) {
+                Log.e(TAG, "failed to allocate memory for thumbnail in makebitmap function " + ex);
+                return null;
             }
             return b;
         }

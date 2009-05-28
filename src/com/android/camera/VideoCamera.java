@@ -1145,6 +1145,9 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     private void acquireVideoThumb() {
         Bitmap videoFrame = ImageManager.createVideoThumbnail(mCurrentVideoFilename);
         mThumbController.setData(mCurrentVideoUri, videoFrame);
+        if (videoFrame != null) {
+            videoFrame.recycle();
+        }
     }
 
     private void showLastPictureButton() {
