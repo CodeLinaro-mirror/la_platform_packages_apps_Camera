@@ -746,6 +746,9 @@ public class Camera extends Activity implements View.OnClickListener,
         options.inSampleSize = 16;
         Bitmap lastPictureThumb = BitmapFactory.decodeByteArray(data, 0, data.length, options);
         mThumbController.setData(uri, lastPictureThumb);
+        if (lastPictureThumb != null) {
+            lastPictureThumb.recycle();
+        }
     }
 
     static private String createName(long dateTaken) {
