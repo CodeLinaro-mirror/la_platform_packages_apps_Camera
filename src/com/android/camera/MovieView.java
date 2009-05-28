@@ -170,8 +170,6 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
 
                             return new Integer(bookmark);
                         }
-
-                        return Integer.valueOf(bookmark);
                     } finally {
                         cursor.close();
                     }

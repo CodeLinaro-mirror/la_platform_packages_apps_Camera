@@ -101,6 +101,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private static final String TAG = "camera";
 
+    private static final boolean DEBUG_TIME_OPERATIONS = false;
+
     private static final int CROP_MSG = 1;
     private static final int FIRST_TIME_INIT = 2;
     private static final int RESTART_PREVIEW = 3;
@@ -996,7 +998,6 @@ public class Camera extends Activity implements View.OnClickListener,
         }
 
         */
-        mFocusIndicator = findViewById(R.id.focus_indicator);
         mFocusBlinkAnimation =
                 AnimationUtils.loadAnimation(this, R.anim.auto_focus_blink);
         mFocusBlinkAnimation.setRepeatCount(Animation.INFINITE);
