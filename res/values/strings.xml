@@ -330,9 +330,12 @@
     <string name="pref_camera_coloreffects_entry_1">Sepia</string>
     <string name="pref_camera_coloreffects_entry_2">Negative</string>
     <string name="pref_camera_coloreffects_entry_3">B/W</string>
+    <!--  Uncomment to enable Solarize, Whiteboard, Blackboard
     <string name="pref_camera_coloreffects_entry_4">Solarize</string>
-
-    <!-- Settings screen, Shutter Sound title  -->
+    <string name="pref_camera_coloreffects_entry_5">Whiteboard</string>
+    <string name="pref_camera_coloreffects_entry_6">Blackboard</string>
+    -->
+        <!-- Settings screen, Shutter Sound title  -->
     <!-- <string name="pref_camera_shuttersound_title">Enable Shutter Sound</string> -->
 
     <!-- Settings screen, Anti Banding title -->
