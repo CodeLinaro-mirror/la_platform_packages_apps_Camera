@@ -83,6 +83,9 @@ public class ThumbnailController {
     public void setData(Uri uri, Bitmap original) {
         // Make sure uri and original are consistently both null or both non-null.
         if (uri == null || original == null) {
+            if (original != null) {
+                original.recycle();
+            }
             uri = null;
             original = null;
         }
@@ -181,6 +184,12 @@ public class ThumbnailController {
 
     private void updateThumb(Bitmap original) {
         if (original == null) {
+            if (mThumbs[0] != null) {
+                ((BitmapDrawable) mThumbs[0]).getBitmap().recycle();
+            }
+            if (mThumbs[1] != null) {
+                ((BitmapDrawable) mThumbs[1]).getBitmap().recycle();
+            }
             mThumb = null;
             mThumbs = null;
             return;
@@ -204,6 +213,9 @@ public class ThumbnailController {
             vignetteLayers[1] = mThumbs[1];
             mShouldAnimateThumb = false;
         } else {
+            if (mThumbs[0] != null) {
+                ((BitmapDrawable) mThumbs[0]).getBitmap().recycle();
+            }
             mThumbs[0] = mThumbs[1];
             mThumbs[1] = new BitmapDrawable(mThumb);
             mThumbTransition = new TransitionDrawable(mThumbs);
