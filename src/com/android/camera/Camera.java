@@ -1612,9 +1612,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         // make sure the surfaceview fills the whole screen when previewing
         surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
-        mZoom = 1;
-        setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight,
-                true);
+        setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
         mStatus = IDLE;
 
         // Calculate this in advance of each shot so we don't add to shutter
@@ -1757,7 +1755,6 @@ public class Camera extends Activity implements View.OnClickListener,
             //      that it throws IOException.
         }
         mPreviewing = true;
-        mZoom = 1;
 
         long threadTimeEnd = Debug.threadCpuTimeNanos();
         long wallTimeEnd = SystemClock.elapsedRealtime();
