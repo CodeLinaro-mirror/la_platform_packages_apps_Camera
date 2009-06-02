@@ -1536,6 +1536,18 @@ public class Camera extends Activity implements View.OnClickListener,
             mHandler.sendEmptyMessage(FIRST_TIME_INIT);
         }
         boolean preview = holder.isCreating();
+
+        /* These variables need to be initialised
+         * to some default values. Otherwise we will end up
+         * configuring lower layers with dimensions (0,0)
+         * Better to initialize them with the values the
+         * Surface Flinger has passed.
+         */
+        if( mOriginalViewFinderWidth == 0 )
+        {
+           mOriginalViewFinderWidth = w;
+           mOriginalViewFinderHeight = h;
+        }
     }
 
     public void surfaceCreated(SurfaceHolder holder) {
@@ -1664,6 +1676,20 @@ public class Camera extends Activity implements View.OnClickListener,
         // request the preview size, the hardware may not honor it,
         // if we depended on it we would have to query the size again
         mParameters = mCameraDevice.getParameters();
+
+        /* Always set preview resolution in Landscape Mode.
+         * Currently Surface Flinger swaps the dimensions as if it
+         * runs in Portrait Mode(onSurfaceChanged). To overcome this, we need to
+         * swap the dimensions in case width is less than height.
+         * i.e Portrait Mode.
+         */
+        if ( w < h )
+        {
+            int temp = w;
+            w = h;
+            h = temp;
+            Log.i(TAG, "Swapped dimensions W = " + w + " H = " + h);
+        }
         mParameters.setPreviewSize(w, h);
 
         // Set white balance parameter.
