@@ -97,7 +97,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private static final int CROP_MSG = 1;
     private static final int RESTART_PREVIEW = 3;
     private static final int CLEAR_SCREEN_DELAY = 4;
-
+    private static final int STORE_IMAGE_DONE = 5;
     private static final int SCREEN_DELAY = 2 * 60 * 1000;
     private static final int FOCUS_BEEP_VOLUME = 100;
 
@@ -126,6 +126,8 @@ public class Camera extends Activity implements View.OnClickListener,
     private static final int SNAPSHOT_COMPLETED = 3;
 
     private int mStatus = IDLE;
+    private boolean mRawWait = true;
+    private Uri mLastContentUri1;
     private static final String sTempCropFilename = "crop-temp";
 
     private android.hardware.Camera mCameraDevice;
@@ -144,7 +146,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mbrightness = 3;
     private int mbrightness_step = 1;
     private ProgressBar brightnessProgressBar;
-
+    private Thread storeimageThread = null;
     private View mView;
     ZoomControls mZoomControls;
     private LayoutInflater mInflater;
@@ -208,6 +210,7 @@ public class Camera extends Activity implements View.OnClickListener,
         Uri getLastCaptureUri();
         void onSnap();
         void dismissFreezeFrame();
+        void storeImageComplete();
     }
 
     /** This Handler is used to post message back onto the main thread of the application */
@@ -216,13 +219,14 @@ public class Camera extends Activity implements View.OnClickListener,
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case RESTART_PREVIEW: {
-                    if (mStatus == SNAPSHOT_IN_PROGRESS) {
+                    if (mStatus == SNAPSHOT_IN_PROGRESS && mRawWait == true) {
                         // We are still in the processing of taking the picture, wait.
                         // This is strange.  Why are we polling?
                         // TODO remove polling
                         mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, 100);
-                    } else if (mStatus == SNAPSHOT_COMPLETED){
+                    } else if (mStatus == SNAPSHOT_COMPLETED || mRawWait == false){
                         mCaptureObject.dismissFreezeFrame();
+                        if(mStatus == SNAPSHOT_COMPLETED)
                         hidePostCaptureAlert();
                     }
                     break;
@@ -232,6 +236,16 @@ public class Camera extends Activity implements View.OnClickListener,
                     getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     break;
                 }
+                case STORE_IMAGE_DONE: {
+                        sendBroadcast(new Intent("com.android.camera.NEW_PICTURE", mLastContentUri1));
+                        setLastPictureThumb((byte[])msg.obj, mCaptureObject.getLastCaptureUri());
+                        mCaptureObject.dismissFreezeFrame();
+                        mCaptureObject.storeImageComplete();
+
+
+                    break;
+                }
+
             }
         }
     };
@@ -344,7 +358,7 @@ public class Camera extends Activity implements View.OnClickListener,
                         " ShutterCallback and RawPictureCallback.");
             }
 
-            mStatus = SNAPSHOT_COMPLETED;
+            mRawWait = false;
             mSurfaceView.setVisibility(View.VISIBLE);
             if (mKeepAndRestartPreview) {
                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
@@ -354,12 +368,15 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private final class JpegPictureCallback implements PictureCallback {
         Location mLocation;
+        android.hardware.Camera mCamera;
+
 
         public JpegPictureCallback(Location loc) {
             mLocation = loc;
         }
 
-        public void onPictureTaken(byte [] jpegData, android.hardware.Camera camera) {
+        public void onPictureTaken(final byte [] jpegData, android.hardware.Camera camera) {
+            mCamera=camera;
             if (mPausing) {
                 return;
             }
@@ -371,9 +388,23 @@ public class Camera extends Activity implements View.OnClickListener,
                 Log.v(TAG, (mJpegPictureCallback - mRawPictureCallbackTime) + "ms elapsed between" +
                         " RawPictureCallback and JpegPictureCallback.");
             }
-            decrementkeypress();
             if (jpegData != null) {
-                mImageCapture.storeImage(jpegData, camera, mLocation);
+                   storeimageThread = new Thread(new Runnable() {
+                            public void run() {
+                             mImageCapture.storeImage(jpegData, mCamera, mLocation);
+                            }
+                            });
+                storeimageThread.start();
+            }
+            else
+            {
+               mStatus = SNAPSHOT_COMPLETED;
+               decrementkeypress();
+               if (mKeepAndRestartPreview) {
+                       mHandler.sendEmptyMessage(RESTART_PREVIEW);
+               }
+
+
             }
 
         }
@@ -396,6 +427,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 mFocusCallbackTime = System.currentTimeMillis();
                 Log.v(TAG, "Auto focus took " + (mFocusCallbackTime - mFocusStartTime) + " ms.");
             }
+            Log.v(TAG, "Auto focus callback**********************");
 
             if (mFocusState == FOCUSING_SNAP_ON_FINISH && mCaptureObject != null) {
                 // Take the picture no matter focus succeeds or fails.
@@ -450,8 +482,29 @@ public class Camera extends Activity implements View.OnClickListener,
             mCapturing = capturing;
         }
 
+        public void storeImageComplete() {
+
+             mCapturing = false;
+             mStatus = SNAPSHOT_COMPLETED;
+             decrementkeypress();
+             if (mPausing) {
+              if(storeimageThread != null) {
+                try {
+               Log.v(TAG, "******************* Camera outside pausing INSIDE HANDLER in storeimagecomplete******************");
+                     storeimageThread.join();
+                  } catch (InterruptedException ex) {
+                  }
+               }
+               closeCamera();
+             }
+              if (mKeepAndRestartPreview) {
+                   mHandler.sendEmptyMessage(RESTART_PREVIEW);
+                   }
+
+        }
+
         public void dismissFreezeFrame() {
-            if (mStatus == SNAPSHOT_IN_PROGRESS) {
+            if (mStatus == SNAPSHOT_IN_PROGRESS && mRawWait == true) {
                 // If we are still in the process of taking a picture, then just post a message.
                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
             } else {
@@ -515,9 +568,10 @@ public class Camera extends Activity implements View.OnClickListener,
 
             if (!captureOnly) {
                 storeImage(data, loc);
-                sendBroadcast(new Intent("com.android.camera.NEW_PICTURE", mLastContentUri));
-                setLastPictureThumb(data, mCaptureObject.getLastCaptureUri());
-                dismissFreezeFrame();
+                mLastContentUri1 =  mLastContentUri;
+                Message msg = mHandler.obtainMessage(STORE_IMAGE_DONE,data);
+                mHandler.sendMessage(msg);
+                return;
             } else {
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inSampleSize = 4;
@@ -544,6 +598,12 @@ public class Camera extends Activity implements View.OnClickListener,
             if (mPausing) {
                 closeCamera();
             }
+            mStatus = SNAPSHOT_COMPLETED;
+            decrementkeypress();
+            if (mKeepAndRestartPreview) {
+                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
+            }
+
         }
 
         /*
@@ -821,7 +881,7 @@ public class Camera extends Activity implements View.OnClickListener,
     @Override
     public void onStart() {
         super.onStart();
-
+        mRawWait = true;
         Thread t = new Thread(new Runnable() {
             public void run() {
                 final boolean storageOK = calculatePicturesRemaining() > 0;
@@ -1105,6 +1165,15 @@ public class Camera extends Activity implements View.OnClickListener,
     public void onStop() {
         keep();
         stopPreview();
+        mRawWait = true;
+        if(storeimageThread != null)
+        {
+         try {
+             storeimageThread.join();
+             } catch (InterruptedException ex) {
+         }
+        }
+
         closeCamera();
         mHandler.removeMessages(CLEAR_SCREEN_DELAY);
         super.onStop();
@@ -1120,6 +1189,13 @@ public class Camera extends Activity implements View.OnClickListener,
         stopPreview();
 
         if (!mImageCapture.mCapturing) {
+          if(storeimageThread != null)
+          {
+           try {
+                 storeimageThread.join();
+               } catch (InterruptedException ex) {
+               }
+          }
             closeCamera();
         }
         keypresscount = 0;
@@ -1300,6 +1376,7 @@ public class Camera extends Activity implements View.OnClickListener,
         if ((mFocusState == FOCUS_SUCCESS || mFocusState == FOCUS_FAIL)
                 || !mPreviewing) {
             // doesn't get set until the idler runs
+            Log.v(TAG, "Do snap starting**********************");
             if (mCaptureObject != null) {
                 mCaptureObject.onSnap();
             }
@@ -1318,6 +1395,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private void doFocus(boolean pressed) {
         if (pressed) {  // Focus key down.
             if (mPreviewing) {
+                Log.v(TAG, "Auto focus while previewing**********************");
                 autoFocus();
             } else if (mCaptureObject != null) {
                 // Save and restart preview
@@ -1401,6 +1479,15 @@ public class Camera extends Activity implements View.OnClickListener,
         // make sure the surfaceview fills the whole screen when previewing
         surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
         setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
+        if(mStatus == SNAPSHOT_IN_PROGRESS && mRawWait == false)
+        {
+           mRawWait = true;
+           Log.v(TAG, "******  inside restartPreview() with mRawWait = false*****");
+           return;
+        }
+        else
+        {
+        Log.v(TAG, "******  inside restartPreview() with mRawWait = true*****");
         mStatus = IDLE;
 
         // Calculate this in advance of each shot so we don't add to shutter latency. It's true that
@@ -1417,6 +1504,7 @@ public class Camera extends Activity implements View.OnClickListener,
         if (!mIsImageCaptureIntent) {
             mThumbController.updateDisplayIfNeeded();
         }
+    }
     }
 
     private void setViewFinder(int w, int h, boolean startPreview) {
