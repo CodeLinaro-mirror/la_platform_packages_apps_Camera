@@ -190,7 +190,9 @@ public class Camera extends Activity implements View.OnClickListener,
     private boolean mPausing = false;
     private boolean mFirstTimeInitialized = false;
     private boolean mPendingFirstTimeInit = false;
-
+    private static  int keypresscount = 0;
+    private static  int keyup = 0;
+    private boolean mFocusStatus = false;
     private static final int FOCUS_NOT_STARTED = 0;
     private static final int FOCUSING = 1;
     private static final int FOCUSING_SNAP_ON_FINISH = 2;
@@ -545,6 +547,7 @@ public class Camera extends Activity implements View.OnClickListener,
                     + "ms elapsed between"
                     + " RawPictureCallback and JpegPictureCallback.");
 
+            decrementkeypress();
             if (jpegData != null) {
                 mImageCapture.storeImage(jpegData, camera, mLocation);
             }
@@ -818,6 +821,7 @@ public class Camera extends Activity implements View.OnClickListener,
             /* Uncomment to enable Shutter Sound UI setting
             if (shutterSound)
             */
+            incrementkeypress();
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback, new JpegPictureCallback(loc));
 
             /* Uncomment to enable Shutter Sound UI setting
@@ -1166,10 +1170,46 @@ public class Camera extends Activity implements View.OnClickListener,
         finish();
     }
 
+    private synchronized void incrementkeypress() {
+               keypresscount++;
+         }
+
+    private synchronized void decrementkeypress() {
+               keypresscount--;
+                               }
+    private synchronized int keypressvalue() {
+               return keypresscount;
+                               }
+
+
     public void onShutterButtonFocus(ShutterButton button, boolean pressed) {
         if (mPausing) {
             return;
         }
+        mFocusStatus = true;
+        int keydown =  keypressvalue();
+        if(keydown==0 && pressed)
+         {
+            keyup = 1;
+            Log.v(TAG, "the keydown is  pressed first time");
+         }
+        else if(keydown!=0 && pressed)
+         {
+            Log.v(TAG, "the keydown is pressed next time ");
+            mFocusStatus = false;
+            return;
+         }
+         else if(keyup==0 && !pressed)
+         {
+           Log.v(TAG, "the keyup is pressed second time ");
+           mFocusStatus = false;
+           return;
+         }
+         else if(keyup==1 && !pressed)
+         {
+          Log.v(TAG, "the keyup is pressed first time ");
+          keyup = 0;
+         }
         switch (button.getId()) {
             case R.id.shutter_button:
                 doFocus(pressed);
@@ -1180,6 +1220,11 @@ public class Camera extends Activity implements View.OnClickListener,
     public void onShutterButtonClick(ShutterButton button) {
         if (mPausing) {
             return;
+        }
+
+        if(!mFocusStatus)
+        {
+           return;
         }
         switch (button.getId()) {
             case R.id.shutter_button:
@@ -1262,6 +1307,9 @@ public class Camera extends Activity implements View.OnClickListener,
         mJpegPictureCallbackTime = 0;
         mImageCapture = new ImageCapture();
 
+        keypresscount = 0;
+        mFocusStatus = true;
+
         // If first time initialization is pending, put it in the message queue.
         if (mPendingFirstTimeInit) {
             mHandler.sendEmptyMessage(FIRST_TIME_INIT);
@@ -1303,7 +1351,7 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             hidePostCaptureAlert();
         }
-
+        keypresscount = 0;
         if (mDidRegister) {
             unregisterReceiver(mReceiver);
             mDidRegister = false;
