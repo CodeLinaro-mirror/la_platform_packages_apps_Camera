@@ -959,7 +959,6 @@ public class ViewImage extends Activity implements View.OnClickListener
             public void imageLoaded(int pos, int offset, Bitmap bitmap, boolean isThumb) {
                 // shouldn't get here after onPause()
                 ImageViewTouchBase ivt = mImageViews[1 + offset];
-                ivt.clear();
                 if (offset == 0) updateZoomButtonsEnabled();
                 ivt.setImageBitmapResetBase(bitmap, isThumb, isThumb);
             }
@@ -1260,16 +1259,11 @@ public class ViewImage extends Activity implements View.OnClickListener
                 long timeRemaining = Math.max(0, targetDisplayTime - System.currentTimeMillis());
                 mHandler.postDelayedGetterCallback(new Runnable() {
                     public void run() {
-                        if (mMode == MODE_NORMAL) {
-                            bitmap.recycle();
-                            return;
-                        }
-
+                        if (mMode == MODE_NORMAL) return;
 
                         ImageViewTouchBase oldView = mSlideShowImageViews[mSlideShowImageCurrent];
 
                         if (++mSlideShowImageCurrent == mSlideShowImageViews.length) {
-                            oldView.clear();
                             mSlideShowImageCurrent = 0;
                         }
 
@@ -1296,7 +1290,6 @@ public class ViewImage extends Activity implements View.OnClickListener
                         oldView.setVisibility(View.INVISIBLE);
                         oldView.setAnimation(aOut);
                         aOut.startNow();
-                        oldView.clear();
 
                         mCurrentPosition = requestedPos;
 
