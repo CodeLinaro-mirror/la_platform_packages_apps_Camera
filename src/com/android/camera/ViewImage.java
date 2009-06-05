@@ -1261,7 +1261,9 @@ public class ViewImage extends Activity implements View.OnClickListener
                 mHandler.postDelayedGetterCallback(new Runnable() {
                     public void run() {
                         if (mMode == MODE_NORMAL) {
-                            bitmap.recycle();
+                            if (bitmap != null) {
+                                bitmap.recycle();
+                            }
                             return;
                         }
 
