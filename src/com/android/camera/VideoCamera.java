@@ -588,12 +588,14 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         
         switch (keyCode) {
         case KeyEvent.KEYCODE_BACK:
-            if (mMediaRecorderRecording) {
-                mShutterButton.performClick();
-                return true;
-            } else if(isAlertVisible()) {
-                hideAlertAndStartPreview();
-                return true;
+            if (event.getRepeatCount() == 0) {
+                if (mMediaRecorderRecording) {
+                    mShutterButton.performClick();
+                    return true;
+                } else if(isAlertVisible()) {
+                    hideAlertAndStartPreview();
+                    return true;
+                }
             }
             break;
         case KeyEvent.KEYCODE_CAMERA:
