@@ -504,7 +504,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         setScreenTimeoutLong();
 
         switch (keyCode) {
-            case KeyEvent.KEYCODE_BACK:
+        case KeyEvent.KEYCODE_BACK:
+            if (event.getRepeatCount() == 0) {
                 if (mMediaRecorderRecording) {
                     mShutterButton.performClick();
                     return true;
@@ -512,25 +513,26 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                     hideAlertAndStartPreview();
                     return true;
                 }
-                break;
-            case KeyEvent.KEYCODE_CAMERA:
-                if (event.getRepeatCount() == 0) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
-            case KeyEvent.KEYCODE_DPAD_CENTER:
-                if (event.getRepeatCount() == 0) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
-            case KeyEvent.KEYCODE_MENU:
-                if (mMediaRecorderRecording) {
-                    mShutterButton.performClick();
-                    return true;
-                }
-                break;
+            }
+            break;
+        case KeyEvent.KEYCODE_CAMERA:
+            if (event.getRepeatCount() == 0) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
+        case KeyEvent.KEYCODE_DPAD_CENTER:
+            if (event.getRepeatCount() == 0) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
+        case KeyEvent.KEYCODE_MENU:
+            if (mMediaRecorderRecording) {
+                mShutterButton.performClick();
+                return true;
+            }
+            break;
         }
 
         return super.onKeyDown(keyCode, event);
