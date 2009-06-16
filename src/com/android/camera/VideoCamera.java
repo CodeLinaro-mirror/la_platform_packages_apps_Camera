@@ -137,7 +137,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     private ContentValues mCurrentVideoValues;
 
     // The video frame size we will record (like 352x288).
-    private int mVideoWidth, mVideoHeight;
+    private int mVideoWidth = 352;
+    private int mVideoHeight = 288;
 
     boolean mPausing = false;
     boolean mPreviewing = false;  // True if preview is started.
@@ -810,7 +811,6 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         }
 
         mMediaRecorder.setCamera(mCameraDevice);
-        mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
 
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
@@ -830,16 +830,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             }
         }
         
-        boolean videoQualityHigh = getBooleanPreference(CameraSettings.KEY_VIDEO_QUALITY,
-                                                        CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
-        
-        
         boolean videoFormat = mPreferences.getBoolean(CameraSettings.KEY_RECORD_FORMAT,
                                                       CameraSettings.DEFAULT_VIDEO_RECORD_FORMAT);
-        if (intent.hasExtra(MediaStore.EXTRA_VIDEO_QUALITY)) {
-            int extraVideoQuality = intent.getIntExtra(MediaStore.EXTRA_VIDEO_QUALITY, 0);
-            videoQualityHigh = (extraVideoQuality > 0);
-        }
         
         // Use the same frame rate for both, since internally
         // if the frame rate is too large, it can cause camera to become
@@ -847,12 +839,9 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // of setting frame rate for now.
         mMediaRecorder.setVideoFrameRate(SystemProperties.getInt("camera.settings.fps",
                                              CameraSettings.DEFAULT_VIDEO_FRAME_RATE));
-        if (videoQualityHigh) {
-            mMediaRecorder.setVideoSize(320,240);
-        } else {
-            mMediaRecorder.setVideoSize(176,144);
-        }
-        
+ 
+        mMediaRecorder.setVideoSize(mVideoWidth,mVideoHeight);
+
         if (videoFormat) {
             Log.v(TAG, "Recording in MPEG4 Format");
             mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.MPEG_4_SP); 
@@ -864,11 +853,6 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         if (!DEBUG_SUPPRESS_AUDIO_RECORDING) {
             mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
         }
-
-        mMediaRecorder.setVideoFrameRate(20);
-        mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
-        mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
-        mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
 
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
         
