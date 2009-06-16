@@ -244,6 +244,7 @@ public class ImageManager {
                 } finally {
                     c.close();
                 }
+                il.deactivate();
                 runSubTask(image.saveImageContents(
                         mSource, mJpegData, mOrientation, true, filepath));
 
