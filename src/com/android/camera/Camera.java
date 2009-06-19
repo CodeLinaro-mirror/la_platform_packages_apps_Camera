@@ -967,6 +967,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         mShutterButton = (ShutterButton) findViewById(R.id.shutter_button);
         mShutterButton.setOnShutterButtonListener(this);
+        mShutterButton.setVisibility(View.VISIBLE);
 
 	brightnessProgressBar = (ProgressBar) findViewById(R.id.progress);
 	if (brightnessProgressBar instanceof SeekBar) {
