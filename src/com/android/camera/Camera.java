@@ -165,9 +165,6 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
     private int mViewFinderWidth, mViewFinderHeight;
     private boolean mPreviewing = false;
-    private static final float CAMERA_ASPECT_RATIO = 320.0f/240.0f;
-
-    private MediaPlayer mClickSound;
 
     private Capturer mCaptureObject;
     private static final int MINIMUM_BRIGHTNESS = 0;
@@ -940,7 +937,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mSurfaceView = (VideoPreview) findViewById(R.id.camera_preview);
 
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
-        mSurfaceView.setAspectRatio(CAMERA_ASPECT_RATIO);
 
         // don't set mSurfaceHolder here. We have it set ONLY within
         // surfaceCreated / surfaceDestroyed, other parts of the code
@@ -985,24 +981,6 @@ public class Camera extends Activity implements View.OnClickListener,
 	params.addRule(RelativeLayout.CENTER_HORIZONTAL);
         root.addView(zoomControls, params);
 
-        /*
-        try {
-            mClickSound = new MediaPlayer();
-            AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.camera_click);
-
-            mClickSound.setDataSource(afd.getFileDescriptor(),
-                             afd.getStartOffset(),
-                             afd.getLength());
-
-            if (mClickSound != null) {
-                mClickSound.setAudioStreamType(AudioManager.STREAM_SYSTEM);
-                mClickSound.prepare();
-            }
-        } catch (Exception ex) {
-            Log.w(TAG, "Couldn't create click sound", ex);
-        }
-
-        */
         mFocusBlinkAnimation =
                 AnimationUtils.loadAnimation(this, R.anim.auto_focus_blink);
         mFocusBlinkAnimation.setRepeatCount(Animation.INFINITE);
