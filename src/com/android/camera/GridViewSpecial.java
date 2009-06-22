@@ -279,7 +279,7 @@ class GridViewSpecial extends View {
         // Limit startRow and endRow to the valid range.
         startRow = Math.min(Math.max(startRow, 0), mRows - 1);
         endRow = Math.min(Math.max(endRow, 0), mRows - 1);
-        mImageBlockManager.setVisibleRows(startRow, endRow + 1);
+        mImageBlockManager.setVisibleRows(startRow + 1, endRow + 1);
     }
 
     private class MyGestureDetector extends SimpleOnGestureListener {
