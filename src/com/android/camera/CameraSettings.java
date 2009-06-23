@@ -40,7 +40,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_BRIGHTNESS = "pref_camera_brightness_key";
     public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
-    public static final boolean DEFAULT_VIDEO_QUALITY_VALUE = true;
+    public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
     /* Uncomment to enable Auto Flash UI setting
@@ -78,7 +78,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
     public static final String DEFAULT_PICTURE_SIZE_VALUE = "VGA";
 
-    public static final int DEFAULT_VIDEO_FRAME_RATE = 20;
+    public static final int DEFAULT_VIDEO_FRAME_RATE = 30;
 
 
     private CheckBoxPreference mVideoRecordFormat;

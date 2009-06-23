@@ -21,12 +21,14 @@
     <string-array name="pref_camera_videoquality_entries">
         <item>@string/pref_camera_videoquality_entry_0</item>
         <item>@string/pref_camera_videoquality_entry_1</item>
+        <item>@string/pref_camera_videoquality_entry_2</item>
     </string-array>
 
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_videoquality_entryvalues">
-        <item>0</item>
-        <item>1</item>
+        <item>VGA</item>
+        <item>CIF</item>
+        <item>QCIF</item>
     </string-array>
 
     <!-- Camera Preferences White Balance dialog box entries -->
