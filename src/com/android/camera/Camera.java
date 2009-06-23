@@ -1781,7 +1781,7 @@ public class Camera extends Activity implements View.OnClickListener,
         */
 	p.set("luma-adaptation",  String.valueOf(mbrightness));
 
-	 	p.set("camera_enabled",String.valueOf(mCameraEnabled));
+        mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
 
         try {
             mCameraDevice.setParameters(mParameters);
