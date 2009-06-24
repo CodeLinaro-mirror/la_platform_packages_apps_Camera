@@ -56,31 +56,33 @@
     <!-- Camera Preferences Effect dialog box entries -->
     <string-array name="pref_camera_effect_entries">
         <item>@string/pref_camera_effect_entry_off</item>
-        <item>@string/pref_camera_effect_entry_mono</item>
-        <item>@string/pref_camera_effect_entry_sepia</item>
+        <item>@string/pref_camera_effect_entry_bw</item>
         <item>@string/pref_camera_effect_entry_negative</item>
         <item>@string/pref_camera_effect_entry_solarize</item>
+        <item>@string/pref_camera_effect_entry_pastel</item>
+        <item>@string/pref_camera_effect_entry_mosaic</item>
+        <item>@string/pref_camera_effect_entry_resize</item>
+        <item>@string/pref_camera_effect_entry_sepia</item>
         <item>@string/pref_camera_effect_entry_posterize</item>
         <item>@string/pref_camera_effect_entry_whiteboard</item>
         <item>@string/pref_camera_effect_entry_blackboard</item>
         <item>@string/pref_camera_effect_entry_aqua</item>
-        <item>@string/pref_camera_effect_entry_pastel</item>
-        <item>@string/pref_camera_effect_entry_mosaic</item>
     </string-array>
 
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_effect_entryvalues">
         <item>off</item>
-        <item>mono</item>
-        <item>sepia</item>
+        <item>b/w</item>
         <item>negative</item>
         <item>solarize</item>
+        <item>pastel</item>
+        <item>mosaic</item>
+        <item>resize</item>
+        <item>sepia</item>
         <item>posterize</item>
         <item>whiteboard</item>
         <item>blackboard</item>
         <item>aqua</item>
-        <item>pastel</item>
-        <item>mosaic</item>
     </string-array>
 
     <!-- Camera Preferences Auto flash dialog box entries -->
