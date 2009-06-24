@@ -3926,11 +3926,11 @@ public class ImageManager {
                         mSaveImageCancelable = image.saveImageContents(source, jpegData, orientation, true, c);
                     }
 
-                    il.deactivate();
                     if (mSaveImageCancelable.get()) {
                         long t6 = System.currentTimeMillis();
                         if (VERBOSE) Log.v(TAG, "saveImageContents took " + (t6-t5));
                         if (VERBOSE) Log.v(TAG, "updating new picture with id " + id);
+                        il.deactivate();
                         c.updateLong(1, id);
                         c.commitUpdates();
                         c.close();
@@ -3938,6 +3938,7 @@ public class ImageManager {
                         if (VERBOSE) Log.v(TAG, "commit updates to save mini thumb took " + (t7-t6));
                     }
                     else {
+                        il.deactivate();
                         c.close();
                         throw new CanceledException();
                     }
