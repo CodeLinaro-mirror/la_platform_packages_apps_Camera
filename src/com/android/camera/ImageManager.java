@@ -3926,6 +3926,7 @@ public class ImageManager {
                         mSaveImageCancelable = image.saveImageContents(source, jpegData, orientation, true, c);
                     }
 
+                    il.deactivate();
                     if (mSaveImageCancelable.get()) {
                         long t6 = System.currentTimeMillis();
                         if (VERBOSE) Log.v(TAG, "saveImageContents took " + (t6-t5));
