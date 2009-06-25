@@ -243,7 +243,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         //setDefaultKeyMode(DEFAULT_KEYS_SHORTCUT);
         requestWindowFeature(Window.FEATURE_PROGRESS);
         setContentView(R.layout.video_camera);
-        
+
         mVideoPreview = (VideoPreview) findViewById(R.id.camera_preview);
         mVideoPreview.setAspectRatio(VIDEO_ASPECT_RATIO);
         
@@ -428,25 +428,21 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     }
 
     private void readVideoSizePreference() {
-        boolean videoQualityHigh = getBooleanPreference(
-                CameraSettings.KEY_VIDEO_QUALITY,
+    String videoQuality = mPreferences.getString(CameraSettings.KEY_VIDEO_QUALITY,
                 CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
 
-        Intent intent = getIntent();
-        if (intent.hasExtra(MediaStore.EXTRA_VIDEO_QUALITY)) {
-            int extraVideoQuality = intent.getIntExtra(
-                    MediaStore.EXTRA_VIDEO_QUALITY, 0);
-            videoQualityHigh = (extraVideoQuality > 0);
-        }
-
-        if (videoQualityHigh) {
-            // CIF size
+        if (videoQuality.equals("VGA")) {
+           mVideoWidth = 640;
+           mVideoHeight = 480;
+           Log.v(TAG, "Resolution - 640x480");
+        } else if (videoQuality.equals("CIF")) {
             mVideoWidth = 352;
             mVideoHeight = 288;
+           Log.v(TAG, "Resolution - 352*288");
         } else {
-            // QCIF size
-            mVideoWidth = 176;
-            mVideoHeight = 144;
+           mVideoWidth = 176;
+           mVideoHeight = 144;
+           Log.v(TAG, "Resolution - 176x144");
         }
     }
 
