@@ -181,12 +181,6 @@ public class ThumbnailController {
 
     private void updateThumb(Bitmap original) {
         if (original == null) {
-            if (mThumbs[0] != null) {
-                ((BitmapDrawable) mThumbs[0]).getBitmap().recycle();
-            }
-            if (mThumbs[1] != null) {
-                ((BitmapDrawable) mThumbs[1]).getBitmap().recycle();
-            }
             mThumb = null;
             mThumbs = null;
             return;

@@ -1259,11 +1259,7 @@ public class ViewImage extends Activity implements View.OnClickListener
                 long timeRemaining = Math.max(0, targetDisplayTime - System.currentTimeMillis());
                 mHandler.postDelayedGetterCallback(new Runnable() {
                     public void run() {
-                        if (mMode == MODE_NORMAL) {
-                            bitmap.recycle();
-                            return;
-                        }
-
+                        if (mMode == MODE_NORMAL) return;
 
                         ImageViewTouchBase oldView = mSlideShowImageViews[mSlideShowImageCurrent];
 
