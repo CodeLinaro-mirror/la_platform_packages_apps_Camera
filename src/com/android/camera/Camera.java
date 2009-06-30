@@ -1783,6 +1783,21 @@ public class Camera extends Activity implements View.OnClickListener,
 
         mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
 
+        String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE,getString(R.string.pref_camera_picturesize_default) );
+
+        if (picture_size.equals("XGA"))
+            mParameters.setPictureSize(1024, 768);
+        else if (picture_size.equals("SVGA"))
+            mParameters.setPictureSize(800, 600);
+        else if (picture_size.equals("VGA"))
+            mParameters.setPictureSize(640, 480);
+        else if (picture_size.equals("QVGA"))
+            mParameters.setPictureSize(320, 240);
+        else if (picture_size.equals("QCIF"))
+            mParameters.setPictureSize(176, 144);
+        else
+            mParameters.setPictureSize(640, 480);   /* default dimensions : VGA */
+
         try {
             mCameraDevice.setParameters(mParameters);
         } catch (IllegalArgumentException e) {
