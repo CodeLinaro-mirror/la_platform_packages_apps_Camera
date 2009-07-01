@@ -1769,7 +1769,7 @@ public class Camera extends Activity implements View.OnClickListener,
 	String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
         */
 
-        p.set("zoom", String.valueOf(mZoom));
+        mParameters.set("zoom", String.valueOf(mZoom));
         p.set("whitebalance", white_balance_value);
         p.set("effect", color_effects_value);
         p.set("antibanding", anti_banding_value);
