@@ -969,7 +969,7 @@ public class ImageGallery2 extends Activity {
         public void onLayout(boolean changed, int left, int top, int right, int bottom) {
             super.onLayout(changed, left, top, right, bottom);
 
-            if (mGallery.isFinishing() || mGallery.mPausing) {
+            if (mGallery.isFinishing() || mGallery.mPausing || mGallery.mLayoutComplete) {
                 return;
             }
 
