@@ -130,14 +130,14 @@ public class Camera extends Activity implements View.OnClickListener,
     private Uri mLastContentUri1;
     private static final String sTempCropFilename = "crop-temp";
 
-    private android.hardware.Camera mCameraDevice;
+    private static android.hardware.Camera mCameraDevice;
     private android.hardware.Camera.Parameters mParameters;
     private VideoPreview mSurfaceView;
     private SurfaceHolder mSurfaceHolder = null;
 
     private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
     private int mViewFinderWidth, mViewFinderHeight;
-    private boolean mPreviewing = false;
+    private static boolean mPreviewing = false;
     private MediaPlayer mClickSound;
 
     private Capturer mCaptureObject;
@@ -225,7 +225,9 @@ public class Camera extends Activity implements View.OnClickListener,
                         // TODO remove polling
                         mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, 100);
                     } else if (mStatus == SNAPSHOT_COMPLETED || mRawWait == false){
-                        mCaptureObject.dismissFreezeFrame();
+                        if(mCaptureObject != null) {
+                         mCaptureObject.dismissFreezeFrame();
+                        }
                         if(mStatus == SNAPSHOT_COMPLETED)
                         hidePostCaptureAlert();
                     }
@@ -237,10 +239,14 @@ public class Camera extends Activity implements View.OnClickListener,
                     break;
                 }
                 case STORE_IMAGE_DONE: {
-                        sendBroadcast(new Intent("com.android.camera.NEW_PICTURE", mLastContentUri1));
-                        setLastPictureThumb((byte[])msg.obj, mCaptureObject.getLastCaptureUri());
-                        mCaptureObject.dismissFreezeFrame();
-                        mCaptureObject.storeImageComplete();
+                        if(mCaptureObject != null && !mPausing) {
+                          mCaptureObject.dismissFreezeFrame();
+                          decrementkeypress();
+                        }
+                        if(mStatus == SNAPSHOT_IN_PROGRESS) {
+                           mStatus = SNAPSHOT_COMPLETED;
+                        }
+
 
 
                     break;
@@ -389,21 +395,38 @@ public class Camera extends Activity implements View.OnClickListener,
                         " RawPictureCallback and JpegPictureCallback.");
             }
             if (jpegData != null) {
+               if (mIsImageCaptureIntent) {
+                 mImageCapture.storeImage(jpegData, camera, mLocation);
+               } else {
+                long dateTaken = System.currentTimeMillis();
+                String name = createName(dateTaken) + ".jpg";
+                mImageCapture.mLastContentUri = ImageManager.instance().addImage(
+                        Camera.this,
+                        mContentResolver,
+                        name,
+                        "",
+                        dateTaken,
+                        // location for the database goes here
+                        mLocation,
+                        0,   // the dsp will use the right orientation so don't "double set it"
+                        ImageManager.CAMERA_IMAGE_BUCKET_NAME,
+                        name);
+                sendBroadcast(new Intent("com.android.camera.NEW_PICTURE", mImageCapture.mLastContentUri));
+                setLastPictureThumb(jpegData , mCaptureObject.getLastCaptureUri());
                    storeimageThread = new Thread(new Runnable() {
                             public void run() {
                              mImageCapture.storeImage(jpegData, mCamera, mLocation);
                             }
                             });
                 storeimageThread.start();
+               }
             }
-            else
-            {
+            else {
                mStatus = SNAPSHOT_COMPLETED;
                decrementkeypress();
                if (mKeepAndRestartPreview) {
                        mHandler.sendEmptyMessage(RESTART_PREVIEW);
                }
-
 
             }
 
@@ -497,10 +520,6 @@ public class Camera extends Activity implements View.OnClickListener,
                }
                closeCamera();
              }
-              if (mKeepAndRestartPreview) {
-                   mHandler.sendEmptyMessage(RESTART_PREVIEW);
-                   }
-
         }
 
         public void dismissFreezeFrame() {
@@ -527,20 +546,6 @@ public class Camera extends Activity implements View.OnClickListener,
                 if (DEBUG_TIME_OPERATIONS) {
                     startTiming();
                 }
-                long dateTaken = System.currentTimeMillis();
-                String name = createName(dateTaken) + ".jpg";
-                mLastContentUri = ImageManager.instance().addImage(
-                        Camera.this,
-                        mContentResolver,
-                        name,
-                        "",
-                        dateTaken,
-                        // location for the database goes here
-                        loc,
-                        0,   // the dsp will use the right orientation so don't "double set it"
-                        ImageManager.CAMERA_IMAGE_BUCKET_NAME,
-                        name);
-
                 if (mLastContentUri == null) {
                     // this means we got an error
                     mCancel = true;
@@ -568,9 +573,10 @@ public class Camera extends Activity implements View.OnClickListener,
 
             if (!captureOnly) {
                 storeImage(data, loc);
-                mLastContentUri1 =  mLastContentUri;
-                Message msg = mHandler.obtainMessage(STORE_IMAGE_DONE,data);
-                mHandler.sendMessage(msg);
+                  synchronized(mImageCapture) {
+                  setCapturingLocked(false);
+                }
+                mHandler.sendEmptyMessage(STORE_IMAGE_DONE);
                 return;
             } else {
                 BitmapFactory.Options options = new BitmapFactory.Options();
@@ -787,7 +793,8 @@ public class Camera extends Activity implements View.OnClickListener,
         // We make sure the camera is opened at the end of onCreate.
         Thread openCameraThread = new Thread(new Runnable() {
             public void run() {
-                mCameraDevice = android.hardware.Camera.open();
+                if(mCameraDevice == null)
+                  mCameraDevice = android.hardware.Camera.open();
             }
         });
         openCameraThread.start();
@@ -1149,7 +1156,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mDidRegister = true;
 
         mImageCapture = new ImageCapture();
-
+        mRawWait = true;
         restartPreview();
 
         if (mRecordLocation) startReceivingLocationUpdates();
@@ -1177,8 +1184,9 @@ public class Camera extends Activity implements View.OnClickListener,
         {
          try {
              storeimageThread.join();
-             } catch (InterruptedException ex) {
+         } catch (InterruptedException ex) {
          }
+         storeimageThread = null;
         }
 
         closeCamera();
@@ -1194,16 +1202,17 @@ public class Camera extends Activity implements View.OnClickListener,
         mOrientationListener.disable();
 
         stopPreview();
-
-        if (!mImageCapture.mCapturing) {
-          if(storeimageThread != null)
-          {
+          if(storeimageThread != null) {
            try {
                  storeimageThread.join();
-               } catch (InterruptedException ex) {
-               }
+           } catch (InterruptedException ex) {
+           }
+           storeimageThread = null;
           }
-            closeCamera();
+
+
+        if (!mImageCapture.mCapturing) {
+           closeCamera();
         }
         keypresscount = 0;
         if (mDidRegister) {
@@ -1315,37 +1324,43 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
                 return true;
 		    case KeyEvent.KEYCODE_DPAD_LEFT:
-			if (mPreviewing) {
-		                if (mbrightness > MINIMUM_BRIGHTNESS) {
-	                      	   mbrightness-=mbrightness_step;
+                if (event.getRepeatCount() == 0) {
 
-	                           /* Set the "luma-adaptation" parameter */
-                                   mParameters = mCameraDevice.getParameters();
-                                   mParameters.set("luma-adaptation", String.valueOf(mbrightness));
-                                   mCameraDevice.setParameters(mParameters);
-	                        }
+                   if (mCameraDevice != null && mPreviewing) {
+                      if (mbrightness > MINIMUM_BRIGHTNESS) {
+                         mbrightness-=mbrightness_step;
 
-				brightnessProgressBar.setProgress(mbrightness);
-				brightnessProgressBar.setVisibility(View.VISIBLE);
+                         /* Set the "luma-adaptation" parameter */
+                         mParameters = mCameraDevice.getParameters();
+                         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                         mCameraDevice.setParameters(mParameters);
+                      }
 
-			}
-	                break;
+                      brightnessProgressBar.setProgress(mbrightness);
+                      brightnessProgressBar.setVisibility(View.VISIBLE);
+
+                   }
+                }
+                break;
 	            case KeyEvent.KEYCODE_DPAD_RIGHT:
-			if (mPreviewing) {
-		                if (mbrightness < MAXIMUM_BRIGHTNESS) {
-	        	           mbrightness+=mbrightness_step;
+                if (event.getRepeatCount() == 0) {
 
-	                           /* Set the "luma-adaptation" parameter */
-                                   mParameters = mCameraDevice.getParameters();
-                                   mParameters.set("luma-adaptation", String.valueOf(mbrightness));
-                                   mCameraDevice.setParameters(mParameters);
-	                        }
+                   if (mCameraDevice != null && mPreviewing) {
+                      if (mbrightness < MAXIMUM_BRIGHTNESS) {
+                         mbrightness+=mbrightness_step;
 
-				brightnessProgressBar.setProgress(mbrightness);
-				brightnessProgressBar.setVisibility(View.VISIBLE);
+                         /* Set the "luma-adaptation" parameter */
+                         mParameters = mCameraDevice.getParameters();
+                         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                         mCameraDevice.setParameters(mParameters);
+                      }
 
-			}
-	                break;
+                      brightnessProgressBar.setProgress(mbrightness);
+                      brightnessProgressBar.setVisibility(View.VISIBLE);
+
+                   }
+                }
+                break;
 
             case KeyEvent.KEYCODE_DPAD_CENTER:
                 // If we get a dpad center event without any focused view, move the
@@ -1843,7 +1858,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private void zoomIn()
     {
         /* Zoom in upto 4x in steps of 0.5 */
-        if (mPreviewing) {
+        if (mCameraDevice != null && mPreviewing) {
             if (mZoom < 4) {
                 mZoom += 0.5;
 
@@ -1857,8 +1872,8 @@ public class Camera extends Activity implements View.OnClickListener,
     private void zoomOut()
     {
         /* Zoom out upto 1x in steps of 0.5 */
-        if (mPreviewing) {
-            if (mZoom > 1) {
+        if (mCameraDevice != null && mPreviewing) {
+           if (mZoom > 1) {
                 mZoom -= 0.5;
 
             /* Set the "zoom" parameter */
