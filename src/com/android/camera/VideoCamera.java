@@ -431,7 +431,11 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     String videoQuality = mPreferences.getString(CameraSettings.KEY_VIDEO_QUALITY,
                 CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
 
-        if (videoQuality.equals("VGA")) {
+        if (videoQuality.equals("WVGA")) {
+           mVideoWidth = 800;
+           mVideoHeight = 480;
+           Log.v(TAG, "Resolution - 800x480");
+        } else if (videoQuality.equals("VGA")) {
            mVideoWidth = 640;
            mVideoHeight = 480;
            Log.v(TAG, "Resolution - 640x480");
