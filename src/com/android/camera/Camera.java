@@ -776,6 +776,8 @@ public class Camera extends Activity implements View.OnClickListener,
         return m;
     }
 
+    Thread loadServiceThread;
+
     /** Called with the activity is first created. */
     @Override
     public void onCreate(Bundle icicle) {
@@ -792,7 +794,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         // To reduce startup time, we run some service creation code in another thread.
         // We make sure the services are loaded at the end of onCreate().
-        Thread loadServiceThread = new Thread(new Runnable() {
+        loadServiceThread = new Thread(new Runnable() {
             public void run() {
                 mLocationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
                 mOrientationListener = new OrientationEventListener(Camera.this) {
@@ -871,7 +873,6 @@ public class Camera extends Activity implements View.OnClickListener,
         // Make sure the services are loaded.
         try {
             openCameraThread.join();
-            loadServiceThread.join();
         } catch (InterruptedException ex) {
         }
         
@@ -896,6 +897,12 @@ public class Camera extends Activity implements View.OnClickListener,
             }
         });
         t.start();
+
+        // Make sure the services are loaded.
+        try {
+            loadServiceThread.join();
+        } catch (InterruptedException ex) {
+        }
     }
 
     public void onClick(View v) {
