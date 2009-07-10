@@ -272,7 +272,8 @@ class ThumbnailChecker {
             stopCheckingThumbnails();
         }
 
-        if (!mThumbCheckCallback.checking(mNextToCheck, mTotalToCheck)) {
+        if ((null != mThumbCheckCallback) && 
+              !mThumbCheckCallback.checking(mNextToCheck, mTotalToCheck)) {
             stopCheckingThumbnails();
         }
 
