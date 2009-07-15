@@ -647,7 +647,7 @@ public class ImageGallery extends Activity implements
 
                 if (img instanceof VideoObject) {
                     intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
-                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
                 }
 
                 try {

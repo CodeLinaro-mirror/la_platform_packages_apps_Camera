@@ -383,9 +383,10 @@
     <string name="pref_camera_videoquality_title">Select video quality</string>
     
     <!-- Settings screen, Video quality dialog radio button choices -->
-    <string name="pref_camera_videoquality_entry_0">VGA(640*480)</string>
-    <string name="pref_camera_videoquality_entry_1">CIF(352*288)</string>
-    <string name="pref_camera_videoquality_entry_2">QCIF(176*144)</string>
+    <string name="pref_camera_videoquality_entry_0">WVGA(800*480)</string>
+    <string name="pref_camera_videoquality_entry_1">VGA(640*480)</string>
+    <string name="pref_camera_videoquality_entry_2">CIF(352*288)</string>
+    <string name="pref_camera_videoquality_entry_3">QCIF(176*144)</string>
     
     <!-- Settings screen, Video Settings category title -->
     <string name="pref_camera_videosettings_category">Video Settings</string>
@@ -419,16 +420,17 @@
 
     <!-- Settings screen, Effect dialog radio button choices -->
     <string name="pref_camera_effect_entry_off">Off</string>
-    <string name="pref_camera_effect_entry_mono">Mono</string>
-    <string name="pref_camera_effect_entry_sepia">Sepia</string>
+    <string name="pref_camera_effect_entry_bw">B/W</string>
     <string name="pref_camera_effect_entry_negative">Negative</string>
     <string name="pref_camera_effect_entry_solarize">Solarize</string>
+    <string name="pref_camera_effect_entry_pastel">Pastel</string>
+    <string name="pref_camera_effect_entry_mosaic">Mosaic</string>
+    <string name="pref_camera_effect_entry_resize">Resize</string>
+    <string name="pref_camera_effect_entry_sepia">Sepia</string>
     <string name="pref_camera_effect_entry_posterize">Posterize</string>
     <string name="pref_camera_effect_entry_whiteboard">Whiteboard</string>
     <string name="pref_camera_effect_entry_blackboard">Blackboard</string>
     <string name="pref_camera_effect_entry_aqua">Aqua</string>
-    <string name="pref_camera_effect_entry_pastel">Pastel</string>
-    <string name="pref_camera_effect_entry_mosaic">Mosaic</string>
 
     <!-- Settings screen, effect dialog title -->
     <string name="pref_camera_effect_dialogtitle">Effect</string>

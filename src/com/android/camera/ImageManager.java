@@ -246,7 +246,7 @@ public class ImageManager {
                 }
                 runSubTask(image.saveImageContents(
                         mSource, mJpegData, mOrientation, true, filepath));
-
+                il.deactivate();
                 ContentValues values = new ContentValues();
                 values.put(ImageColumns.MINI_THUMB_MAGIC, 0);
                 mCr.update(mUri, values, null, null);
