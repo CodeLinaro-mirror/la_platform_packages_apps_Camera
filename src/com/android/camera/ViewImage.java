@@ -108,6 +108,7 @@ public class ViewImage extends Activity implements View.OnClickListener
 
     private int mSlideShowImageCurrent = 0;
     private ImageViewTouch [] mSlideShowImageViews = new ImageViewTouch[2];
+    private Bitmap [] mThumbBitmaps = new Bitmap[3];
 
     private GestureDetector mGestureDetector;
     private ZoomButtonsController mZoomButtonsController;
@@ -750,6 +751,7 @@ public class ViewImage extends Activity implements View.OnClickListener
                             int imageCount = mAllImages.getCount();
 
                             int [] order = mCB.loadOrder();
+                            int j = 0;
                             for (int i = 0; i < order.length; i++) {
                                 int offset = order[i];
                                 int imageNumber = lastPosition + offset;
@@ -761,8 +763,9 @@ public class ViewImage extends Activity implements View.OnClickListener
                                     if (mCB.wantsThumbnail(lastPosition, offset)) {
                                         if (Config.LOGV)
                                             Log.v(TAG, "starting THUMBNAIL load at offset " + offset);
-                                        Bitmap b = image.thumbBitmap();
-                                        mHandler.post(callback(lastPosition, offset, true, b));
+                                        mThumbBitmaps[j] = image.thumbBitmap();
+                                        mHandler.postGetterCallback(callback(lastPosition, offset, true, mThumbBitmaps[j]));
+                                        j++;
                                     }
                                 }
                             }
@@ -1449,6 +1452,12 @@ public class ViewImage extends Activity implements View.OnClickListener
         for (ImageViewTouch iv: mSlideShowImageViews) {
             iv.recycleBitmaps();
             iv.setImageBitmap(null, true);
+        }
+
+        for (Bitmap thumb: mThumbBitmaps) {
+            if (thumb != null)
+                thumb.recycle();
+            thumb = null;
         }
     }
 

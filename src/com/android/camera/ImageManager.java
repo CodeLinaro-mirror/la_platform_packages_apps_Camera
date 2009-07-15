@@ -2381,18 +2381,29 @@ public class ImageManager {
                 if (VERBOSE) {
                     Log.v(TAG, "A: got bitmap " + b + " with sampleSize " + options.inSampleSize + " took " + (t2-t1));
                 }
-                pfd.close();
-            } catch (IOException ex) {
-                if (VERBOSE) Log.v(TAG, "got io exception " + ex);
-                return null;
             } catch (OutOfMemoryError ex) {
                 Log.e(TAG, "failed to allocate memory for thumbnail in makebitmap function " + ex);
                 return null;
+            } finally {
+                closeSilently(pfd);
             }
             return b;
         }
 
-        private ParcelFileDescriptor makeInputStream(Uri uri) {
+       /*
+       * @hide
+       * */
+        private void closeSilently(ParcelFileDescriptor c) {
+               if (c != null) {
+                   try {
+                       c.close();
+                   } catch (IOException e) {
+                       // ignore
+                   }
+               }
+       }
+
+       private ParcelFileDescriptor makeInputStream(Uri uri) {
             try {
                 return mContentResolver.openFileDescriptor(uri, "r");
             } catch (IOException ex) {
