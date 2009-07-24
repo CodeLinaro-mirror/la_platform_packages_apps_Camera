@@ -43,6 +43,9 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
+    public static final String KEY_AUDIO_RECORD_FORMAT = "pref_camcorder_audioformat_key";
+    public static final String DEFAULT_AUDIO_RECORD_FORMAT_VALUE = "AMRNB";
+
     /* Uncomment to enable Auto Flash UI setting
     public static final String KEY_AUTO_FLASH = "pref_camera_autoflash_key";
     public static final String DEFAULT_AUTO_FLASH_VALUE = "Auto";
@@ -82,6 +85,7 @@ public class CameraSettings extends PreferenceActivity implements
 
 
     private CheckBoxPreference mVideoRecordFormat;
+    private ListPreference mAudioRecordFormat;
     private ListPreference mVideoQuality;
     /* Uncomment to enable Auto Flash UI setting
     private ListPreference mAutoFlash;
@@ -131,6 +135,7 @@ public class CameraSettings extends PreferenceActivity implements
         updateEffectSummary();
         //updateVideoFormat();
         changeVideoFormat();
+        updateAudioFormatSummary();
         updateJpegQuality();
         /* Uncomment to enable Auto Flash UI setting
         updateAutoFlash();
@@ -153,6 +158,7 @@ public class CameraSettings extends PreferenceActivity implements
     private void initUI() {
         mVideoQuality = (ListPreference) findPreference(KEY_VIDEO_QUALITY);
         mVideoRecordFormat = (CheckBoxPreference) findPreference(KEY_RECORD_FORMAT); 
+        mAudioRecordFormat = (ListPreference) findPreference(KEY_AUDIO_RECORD_FORMAT);
         /* Uncomment to enable Auto focus UI setting
         mAutoFocus = (CheckBoxPreference) findPreference(KEY_AUTO_FOCUS);
         */
@@ -207,6 +213,12 @@ public class CameraSettings extends PreferenceActivity implements
         createSettings(mIso, Camera.SUPPORTED_ISO,
                        R.array.pref_camera_iso_entries,
                        R.array.pref_camera_iso_entryvalues);
+
+        // Set default Audio Record Format value if it is empty.
+        if (mAudioRecordFormat.getValue() == null) {
+            mAudioRecordFormat.setValue(getString(
+                R.string.pref_camcorder_audioformat_default));
+        }
 
         // Set default JPEG quality value if it is empty.
         if (mJpegQuality.getValue() == null) {
@@ -327,6 +339,10 @@ public class CameraSettings extends PreferenceActivity implements
         mVideoQuality.setSummary(mVideoQuality.getEntry());
     }
 
+    private void updateAudioFormatSummary() {
+        mAudioRecordFormat.setSummary(mAudioRecordFormat.getEntry());
+    }
+
     private void updateWhiteBalanceSummary() {
         mWhiteBalance.setSummary(mWhiteBalance.getEntry());
     }
@@ -362,6 +378,9 @@ public class CameraSettings extends PreferenceActivity implements
         }
         else if (key.equals(KEY_RECORD_FORMAT)) {
             changeVideoFormat();
+        }
+        else if (key.equals(KEY_AUDIO_RECORD_FORMAT)) {
+            updateAudioFormatSummary();
         }
         /* Uncomment to enable Auto Flash UI setting
            else if (key.equals(KEY_AUTO_FLASH)) {

@@ -96,6 +96,10 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     private static final int STORAGE_STATUS_LOW = 1;
     private static final int STORAGE_STATUS_NONE = 2;
     
+    private static final int AUDIO_TYPE_AMRNB = 0;
+    private static final int AUDIO_TYPE_QCELP = 1;
+    private static final int AUDIO_TYPE_EVRC = 2;
+
     public static final int MENU_SETTINGS = 6;
     public static final int MENU_GALLERY_PHOTOS = 7;
     public static final int MENU_GALLERY_VIDEOS = 8;
@@ -119,6 +123,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     
     private static final int MAX_RECORDING_DURATION_MS = 10 * 60 * 1000;
     
+    private int audioFormat = AUDIO_TYPE_AMRNB;
+
     private int mStorageStatus = STORAGE_STATUS_OK;
     
     private MediaRecorder mMediaRecorder;
@@ -816,20 +822,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
 
         mMediaRecorder.setMaxDuration(MAX_RECORDING_DURATION_MS);
-        
-        if (mStorageStatus != STORAGE_STATUS_OK) {
-            mMediaRecorder.setOutputFile("/dev/null");
-        } else {
-            // We try Uri in intent first. If it doesn't work, use our own
-            // instead.
-            if (mCameraVideoFileDescriptor != null) {
-                mMediaRecorder.setOutputFile(mCameraVideoFileDescriptor);
-            } else {
-                createVideoPath();
-                mMediaRecorder.setOutputFile(mCameraVideoFilename);
-            }
-        }
-        
+
         boolean videoFormat = mPreferences.getBoolean(CameraSettings.KEY_RECORD_FORMAT,
                                                       CameraSettings.DEFAULT_VIDEO_RECORD_FORMAT);
         
@@ -850,10 +843,37 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             Log.v(TAG, "Recording in H263 Format");
             mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
         }
+
         if (!DEBUG_SUPPRESS_AUDIO_RECORDING) {
-            mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
+
+            String audioFmt = mPreferences.getString(CameraSettings.KEY_AUDIO_RECORD_FORMAT,
+                                                        CameraSettings.DEFAULT_AUDIO_RECORD_FORMAT_VALUE);
+
+            if (audioFmt.equals("AMRNB")) {
+                mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
+            }
+            else if (audioFmt.equals("EVRC")) {
+                audioFormat = AUDIO_TYPE_EVRC;
+                mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.EVRC);
+            }
+            else if (audioFmt.equals("QCELP")) {
+               audioFormat = AUDIO_TYPE_QCELP;
+               mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.QCELP);
+            }
         }
 
+        if (mStorageStatus != STORAGE_STATUS_OK) {
+            mMediaRecorder.setOutputFile("/dev/null");
+        } else {
+            // We try Uri in intent first. If it doesn't work, use our own
+            // instead.
+            if (mCameraVideoFileDescriptor != null) {
+                mMediaRecorder.setOutputFile(mCameraVideoFileDescriptor);
+            } else {
+                createVideoPath();
+                mMediaRecorder.setOutputFile(mCameraVideoFilename);
+            }
+        }
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
         
         long remaining = getAvailableStorage();
@@ -916,7 +936,15 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     private void createVideoPath() {
         long dateTaken = System.currentTimeMillis();
         String title = createName(dateTaken);
-        String displayName = title + ".3gp"; // Used when emailing.
+        String displayName = null; // Used when emailing.
+        if(audioFormat == AUDIO_TYPE_AMRNB)
+        {
+            displayName = title + ".3gp";
+        }
+        else if ((audioFormat == AUDIO_TYPE_QCELP) || (audioFormat == AUDIO_TYPE_EVRC))
+        {
+            displayName = title + ".3g2";
+        }
         String cameraDirPath = ImageManager.CAMERA_IMAGE_BUCKET_NAME;
         File cameraDir = new File(cameraDirPath);
         cameraDir.mkdirs();
@@ -924,12 +952,27 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                                                            getString(R.string.video_file_name_format));
         Date date = new Date(dateTaken);
         String filepart = dateFormat.format(date);
-        String filename = cameraDirPath + "/" + filepart + ".3gp";
+        String filename = null;
+        if(audioFormat == AUDIO_TYPE_AMRNB)
+        {
+            filename = cameraDirPath + "/" + filepart + ".3gp";
+        }
+        else if ((audioFormat == AUDIO_TYPE_QCELP) || (audioFormat == AUDIO_TYPE_EVRC))
+        {
+            filename = cameraDirPath + "/" + filepart + ".3g2";
+        }
         ContentValues values = new ContentValues(7);
         values.put(Video.Media.TITLE, title);
         values.put(Video.Media.DISPLAY_NAME, displayName);
         values.put(Video.Media.DATE_TAKEN, dateTaken);
-        values.put(Video.Media.MIME_TYPE, "video/3gpp");
+        if(audioFormat == AUDIO_TYPE_AMRNB)
+        {
+            values.put(Video.Media.MIME_TYPE, "video/3gpp");
+        }
+        else if ((audioFormat == AUDIO_TYPE_QCELP) || (audioFormat == AUDIO_TYPE_EVRC))
+        {
+            values.put(Video.Media.MIME_TYPE, "video/3gpp2");
+        }
         values.put(Video.Media.DATA, filename);
         mCameraVideoFilename = filename;
         Log.v(TAG, "Current camera video filename: " + mCameraVideoFilename);
