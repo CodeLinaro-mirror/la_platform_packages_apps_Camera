@@ -937,6 +937,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mSurfaceView = (VideoPreview) findViewById(R.id.camera_preview);
 
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
+        mSurfaceView.setAspectRatio(VideoPreview.DONT_CARE);
 
         // don't set mSurfaceHolder here. We have it set ONLY within
         // surfaceCreated / surfaceDestroyed, other parts of the code
