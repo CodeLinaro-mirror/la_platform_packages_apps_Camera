@@ -36,9 +36,10 @@
     <!-- Camera Preferences White Balance dialog box entries -->
     <string-array name="pref_camera_whitebalance_entries">
         <item>@string/pref_camera_whitebalance_entry_auto</item>
+        <item>@string/pref_camera_whitebalance_entry_custom</item>
         <item>@string/pref_camera_whitebalance_entry_incandescent</item>
-        <item>@string/pref_camera_whitebalance_entry_daylight</item>
         <item>@string/pref_camera_whitebalance_entry_fluorescent</item>
+        <item>@string/pref_camera_whitebalance_entry_daylight</item>
         <item>@string/pref_camera_whitebalance_entry_cloudy</item>
         <item>@string/pref_camera_whitebalance_entry_twilight</item>
         <item>@string/pref_camera_whitebalance_entry_shade</item>
@@ -47,9 +48,10 @@
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_whitebalance_entryvalues">
         <item>auto</item>
+        <item>custom</item>
         <item>incandescent</item>
-        <item>daylight</item>
         <item>fluorescent</item>
+        <item>daylight</item>
         <item>cloudy</item>
         <item>twilight</item>
         <item>shade</item>
