@@ -178,7 +178,7 @@ class UriImage implements IImage {
                     input.getFileDescriptor(), options);
             return options;
         } finally {
-            Util.closeSiliently(input);
+            Util.closeSilently(input);
         }
     }
 
@@ -219,10 +219,6 @@ class UriImage implements IImage {
 
     public boolean isDrm() {
         return false;
-    }
-
-    public void onRemove() {
-        throw new UnsupportedOperationException();
     }
 
     public boolean rotateImageBy(int degrees) {

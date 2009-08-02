@@ -26,6 +26,8 @@ import android.util.Log;
 import java.io.IOException;
 import java.util.ArrayList;
 
+import static com.android.camera.Util.Assert;
+
 /**
  * A dedicated decoding thread used by ImageGallery.
  */
@@ -39,7 +41,6 @@ public class ImageLoader {
     // the worker thread and a done flag so we know when to exit
     private boolean mDone;
     private Thread mDecodeThread;
-    private final Handler mHandler;
 
     // Thumbnail checking will be done when there is no getBitmap requests
     // need to be processed.
@@ -118,19 +119,29 @@ public class ImageLoader {
     }
 
     public ImageLoader(Handler handler) {
-        mHandler = handler;
         mThumbnailChecker = new ThumbnailChecker();
         start();
     }
 
     private class WorkerThread implements Runnable {
+
+        // IDLE_TIME is the time we wait before we start checking thumbnail.
+        // This gives the thumbnail generation work priority because there
+        // may be a short period of time when the queue is empty while
+        // ImageBlockManager is calculating what to load next.
+        private static final long IDLE_TIME = 1000000000;  // in nanoseconds.
+        private long mLastWorkTime = System.nanoTime();
+
         // Pick off items on the queue, one by one, and compute their bitmap.
         // Place the resulting bitmap in the cache, then call back by executing
         // the given runnable so things can get updated appropriately.
         public void run() {
-            while (!mDone) {
+            while (true) {
                 WorkItem workItem = null;
                 synchronized (mQueue) {
+                    if (mDone) {
+                        break;
+                    }
                     if (!mQueue.isEmpty()) {
                         workItem = mQueue.remove(0);
                     } else {
@@ -141,6 +152,20 @@ public class ImageLoader {
                                 // ignore the exception
                             }
                             continue;
+                        } else {
+                            // Calculate the time we need to be idle before we
+                            // start checking thumbnail.
+                            long t = IDLE_TIME -
+                                    (System.nanoTime() - mLastWorkTime);
+                            t = t / 1000000;  // convert to milliseconds.
+                            if (t > 0) {
+                                try {
+                                    mQueue.wait(t);
+                                } catch (InterruptedException ex) {
+                                    // ignore the exception
+                                }
+                                continue;
+                            }
                         }
                     }
                 }
@@ -158,11 +183,13 @@ public class ImageLoader {
                 if (workItem.mOnLoadedRunnable != null) {
                     workItem.mOnLoadedRunnable.run(b);
                 }
+
+                mLastWorkTime = System.nanoTime();
             }
         }
     }
 
-    private synchronized void start() {
+    private void start() {
         if (mDecodeThread != null) {
             return;
         }
@@ -174,9 +201,9 @@ public class ImageLoader {
         t.start();
     }
 
-    public synchronized void stop() {
-        mDone = true;
+    public void stop() {
         synchronized (mQueue) {
+            mDone = true;
             mQueue.notifyAll();
         }
         if (mDecodeThread != null) {
@@ -228,8 +255,8 @@ class ThumbnailChecker {
     // Both imageList and cb must be non-null.
     synchronized void startCheckingThumbnails(IImageList imageList,
             ImageLoader.ThumbCheckCallback cb) {
-        assert imageList != null;
-        assert cb != null;
+        Assert(imageList != null);
+        Assert(cb != null);
         mImageListToCheck = imageList;
         mTotalToCheck = imageList.getCount();
         mNextToCheck = 0;

@@ -17,10 +17,6 @@
 
 package com.android.camera;
 
-import com.android.camera.gallery.Cancelable;
-import com.android.camera.gallery.IImage;
-import com.android.camera.gallery.IImageList;
-
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -30,11 +26,11 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Matrix;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.Size;
 import android.location.Location;
@@ -53,12 +49,12 @@ import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.util.AttributeSet;
-import android.util.Config;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.SurfaceHolder;
 import android.view.View;
@@ -66,6 +62,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.MenuItem.OnMenuItemClickListener;
+
 import android.view.ViewGroup.LayoutParams;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
@@ -86,6 +83,14 @@ import android.view.MotionEvent;
 import android.content.res.AssetFileDescriptor;
 import android.media.MediaPlayer;
 
+import android.widget.ImageView;
+import android.widget.Toast;
+import android.widget.ZoomButtonsController;
+
+import com.android.camera.gallery.Cancelable;
+import com.android.camera.gallery.IImage;
+import com.android.camera.gallery.IImageList;
+
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
@@ -97,7 +102,8 @@ import java.util.ArrayList;
  * Activity of the Camera which used to see preview and take pictures.
  */
 public class Camera extends Activity implements View.OnClickListener,
-        ShutterButton.OnShutterButtonListener, SurfaceHolder.Callback {
+        ShutterButton.OnShutterButtonListener, SurfaceHolder.Callback,
+        Switcher.OnSwitchListener {
 
     private static final String TAG = "camera";
 
@@ -127,25 +133,22 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final int MENU_SAVE_CAMERA_DONE = 36;
     public static final int MENU_SAVE_CAMERA_VIDEO_DONE = 37;
 
+    public static final String PARM_WHITE_BALANCE = "whitebalance";
+    public static final String PARM_EFFECT = "effect";
+    public static final String PARM_ZOOM = "zoom";
+
     private android.hardware.Camera.Parameters mParameters;
 
     // The parameter strings to communicate with camera driver.
-    public static final String PARM_WHITE_BALANCE = "whitebalance";
-    public static final String PARM_EFFECT = "effect";
-    public static final String PARM_BRIGHTNESS = "exposure-offset";
     public static final String PARM_PICTURE_SIZE = "picture-size";
     public static final String PARM_JPEG_QUALITY = "jpeg-quality";
-    public static final String PARM_ISO = "iso";
     public static final String PARM_ROTATION = "rotation";
     public static final String PARM_GPS_LATITUDE = "gps-latitude";
     public static final String PARM_GPS_LONGITUDE = "gps-longitude";
     public static final String PARM_GPS_ALTITUDE = "gps-altitude";
     public static final String PARM_GPS_TIMESTAMP = "gps-timestamp";
-    public static final String SUPPORTED_WHITE_BALANCE = "whitebalance-values";
-    public static final String SUPPORTED_EFFECT = "effect-values";
-    public static final String SUPPORTED_BRIGHTNESS = "exposure-offset-values";
+    public static final String SUPPORTED_ZOOM = "zoom-values";
     public static final String SUPPORTED_PICTURE_SIZE = "picture-size-values";
-    public static final String SUPPORTED_ISO = "iso-values";
 
     private OrientationEventListener mOrientationListener;
     private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
@@ -155,15 +158,29 @@ public class Camera extends Activity implements View.OnClickListener,
     private static final int SNAPSHOT_IN_PROGRESS = 2;
     private static final int SNAPSHOT_COMPLETED = 3;
 
+    private static final boolean SWITCH_CAMERA = true;
+    private static final boolean SWITCH_VIDEO = false;
+
     private int mStatus = IDLE;
     private static final String sTempCropFilename = "crop-temp";
 
     private android.hardware.Camera mCameraDevice;
     private VideoPreview mSurfaceView;
     private SurfaceHolder mSurfaceHolder = null;
+    private ShutterButton mShutterButton;
+    private FocusRectangle mFocusRectangle;
+    private ImageView mGpsIndicator;
+    private ToneGenerator mFocusToneGenerator;
+    private ZoomButtonsController mZoomButtons;
+    private Switcher mSwitcher;
 
-    private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
+    // mPostCaptureAlert, mLastPictureButton, mThumbController
+    // are non-null only if isImageCaptureIntent() is true.
+    private ImageView mLastPictureButton;
+    private ThumbnailController mThumbController;
+    private boolean mKeepAndRestartPreview;
     private int mViewFinderWidth, mViewFinderHeight;
+    private int mOriginalViewFinderWidth, mOriginalViewFinderHeight;
     private boolean mPreviewing = false;
 
     private Capturer mCaptureObject;
@@ -190,6 +207,10 @@ public class Camera extends Activity implements View.OnClickListener,
     private static  int keypresscount = 0;
     private static  int keyup = 0;
     private boolean mFocusStatus = false;
+    
+    private boolean mIsImageCaptureIntent;
+    private boolean mRecordLocation;
+
     private static final int FOCUS_NOT_STARTED = 0;
     private static final int FOCUSING = 1;
     private static final int FOCUSING_SNAP_ON_FINISH = 2;
@@ -204,14 +225,6 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private LocationManager mLocationManager = null;
 
-    private ShutterButton mShutterButton;
-
-    private Animation mFocusBlinkAnimation;
-    private ImageView mFocusIndicator;
-    private FocusRectangle mFocusRectangle;
-    private ImageView mGpsIndicator;
-    private ToneGenerator mFocusToneGenerator;
-
     // Use OneShotPreviewCallback to measure the time between
     // JpegPictureCallback and preview.
     private final OneShotPreviewCallback mOneShotPreviewCallback =
@@ -221,6 +234,10 @@ public class Camera extends Activity implements View.OnClickListener,
             new RawPictureCallback();
     private final AutoFocusCallback mAutoFocusCallback =
             new AutoFocusCallback();
+    // Use the ErrorCallback to capture the crash count
+    // on the mediaserver
+    private final ErrorCallback mErrorCallback = new ErrorCallback();
+
     private long mFocusStartTime;
     private long mFocusCallbackTime;
     private long mCaptureStartTime;
@@ -228,27 +245,24 @@ public class Camera extends Activity implements View.OnClickListener,
     private long mRawPictureCallbackTime;
     private long mJpegPictureCallbackTime;
     private int mPicturesRemaining;
-    private boolean mRecordLocation;
 
+    // These latency time are for the CameraLatency test.
+    public long mAutoFocusTime;
+    public long mShutterLag;
+    public long mShutterAndRawPictureCallbackTime;
+    public long mJpegPictureCallbackTimeLag;
+    public long mRawPictureAndJpegPictureCallbackTime;
+
+    //Add the media server tag
+    public static boolean mMediaServerDied = false;
     // Focus mode. Options are pref_camera_focusmode_entryvalues.
     private String mFocusMode;
-
-    private boolean mKeepAndRestartPreview;
-
-    private boolean mIsImageCaptureIntent;
-
-    // mPostCaptureAlert, mLastPictureButton, mThumbController
-    // are non-null only if isImageCaptureIntent() is true.
-    private View mPostCaptureAlert;
-    private ImageView mLastPictureButton;
-    private ThumbnailController mThumbController;
 
     private final Handler mHandler = new MainHandler();
 
     private interface Capturer {
         Uri getLastCaptureUri();
         void onSnap();
-        void dismissFreezeFrame();
     }
 
     /**
@@ -260,15 +274,7 @@ public class Camera extends Activity implements View.OnClickListener,
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case RESTART_PREVIEW: {
-                    if (mStatus == SNAPSHOT_IN_PROGRESS) {
-                        // We are still in the processing of taking the picture,
-                        // wait. This is strange.  Why are we polling?
-                        // TODO: remove polling
-                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, 100);
-                    } else if (mStatus == SNAPSHOT_COMPLETED){
-                        mCaptureObject.dismissFreezeFrame();
-                        hidePostCaptureAlert();
-                    }
+                    restartPreview();
                     break;
                 }
 
@@ -286,10 +292,9 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
-    // This method will be called after surfaceChanged. Snapshots can only be
-    // taken after this is called. It should be called once only. We could have
-    // done these things in onCreate() but we want to make preview screen appear
-    // as soon as possible.
+    // Snapshots can only be taken after this is called. It should be called
+    // once only. We could have done these things in onCreate() but we want to
+    // make preview screen appear as soon as possible.
     void initializeFirstTime() {
         if (mFirstTimeInitialized) return;
 
@@ -318,52 +323,28 @@ public class Camera extends Activity implements View.OnClickListener,
         // Initialize last picture button.
         mContentResolver = getContentResolver();
         if (!mIsImageCaptureIntent)  {
-            mLastPictureButton = (ImageView)
-                    findViewById(R.id.last_picture_button);
-            mLastPictureButton.setOnClickListener(Camera.this);
-            Drawable frame =
-                    getResources().getDrawable(R.drawable.frame_thumbnail);
-            mThumbController = new ThumbnailController(mLastPictureButton,
-                    frame, mContentResolver);
+            findViewById(R.id.camera_switch).setOnClickListener(this);
+            mLastPictureButton =
+                    (ImageView) findViewById(R.id.review_thumbnail);
+            mLastPictureButton.setOnClickListener(this);
+            mThumbController = new ThumbnailController(
+                    mLastPictureButton, mContentResolver);
             mThumbController.loadData(ImageManager.getLastImageThumbPath());
-        } else {
-            ViewGroup cameraView = (ViewGroup) findViewById(R.id.camera);
-            getLayoutInflater().inflate(R.layout.post_picture_panel,
-                                        cameraView);
-            mPostCaptureAlert = findViewById(R.id.post_picture_panel);
-        }
-
-        // Update last image thumbnail.
-        if (!mIsImageCaptureIntent) {
-            if (!mThumbController.isUriValid()) {
-                updateLastImage();
-            }
-            mThumbController.updateDisplayIfNeeded();
+            // Update last image thumbnail.
+            updateThumbnailButton();
         }
 
         // Initialize shutter button.
         mShutterButton = (ShutterButton) findViewById(R.id.shutter_button);
-        mShutterButton.setImageResource(R.drawable.ic_camera_indicator_photo);
-        mShutterButton.setBackgroundResource(
-                R.drawable.ic_btn_camera_background);
-        mShutterButton.setOnShutterButtonListener(Camera.this);
+        mShutterButton.setOnShutterButtonListener(this);
         mShutterButton.setVisibility(View.VISIBLE);
 
-        // Initialize focus related resources.
-        mFocusBlinkAnimation =
-                AnimationUtils.loadAnimation(Camera.this,
-                                             R.anim.auto_focus_blink);
-        mFocusBlinkAnimation.setRepeatCount(Animation.INFINITE);
-        mFocusBlinkAnimation.setRepeatMode(Animation.REVERSE);
-        mFocusIndicator = (ImageView) findViewById(R.id.focus_indicator);
-        mFocusIndicator.setImageResource(
-                R.drawable.ic_camera_indicator_auto_focus_green);
         mFocusRectangle = (FocusRectangle) findViewById(R.id.focus_rectangle);
         updateFocusIndicator();
 
         // Initialize GPS indicator.
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
-        mGpsIndicator.setImageResource(R.drawable.ic_gps_active_camera);
+        mGpsIndicator.setImageResource(R.drawable.ic_camera_sym_gps);
 
         ImageManager.ensureOSXCompatibleFolder();
 
@@ -373,7 +354,18 @@ public class Camera extends Activity implements View.OnClickListener,
 
         initializeFocusTone();
 
+        // Disable zoom until driver is ready.
+        // TODO: enable this.
+        //initializeZoom();
+
         mFirstTimeInitialized = true;
+    }
+
+    private void updateThumbnailButton() {
+        if (!mThumbController.isUriValid()) {
+            updateLastImage();
+        }
+        mThumbController.updateDisplayIfNeeded();
     }
 
     // If the activity is paused and resumed, this method will be called in
@@ -390,13 +382,16 @@ public class Camera extends Activity implements View.OnClickListener,
         installIntentFilter();
 
         initializeFocusTone();
+
+        if (!mIsImageCaptureIntent) {
+            updateThumbnailButton();
+        }
     }
 
     LocationListener [] mLocationListeners = new LocationListener[] {
             new LocationListener(LocationManager.GPS_PROVIDER),
             new LocationListener(LocationManager.NETWORK_PROVIDER)
     };
-
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
@@ -473,18 +468,18 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
-    private boolean mImageSavingItem = false;
-
     private final class OneShotPreviewCallback
             implements android.hardware.Camera.PreviewCallback {
         public void onPreviewFrame(byte[] data,
                                    android.hardware.Camera camera) {
             long now = System.currentTimeMillis();
             if (mJpegPictureCallbackTime != 0) {
-                Log.v(TAG, (now - mJpegPictureCallbackTime)
-                        + "ms elapsed between JpegPictureCallback and preview "
-                        + "restarted.");
+                mJpegPictureCallbackTimeLag = now - mJpegPictureCallbackTime;
+                Log.v(TAG, "mJpegPictureCallbackTimeLag = "
+                        + mJpegPictureCallbackTimeLag + "ms");
                 mJpegPictureCallbackTime = 0;
+            } else {
+                Log.v(TAG, "Got first frame");
             }
         }
     }
@@ -493,19 +488,9 @@ public class Camera extends Activity implements View.OnClickListener,
             implements android.hardware.Camera.ShutterCallback {
         public void onShutter() {
             mShutterCallbackTime = System.currentTimeMillis();
-            Log.v(TAG, "Shutter lag was "
-                    + (mShutterCallbackTime - mCaptureStartTime) + " ms.");
-
+            mShutterLag = mShutterCallbackTime - mCaptureStartTime;
+            Log.v(TAG, "mShutterLag = " + mShutterLag + "ms");
             clearFocusState();
-            // We are going to change the size of surface view and show captured
-            // image. Set it to invisible now and set it back to visible in
-            // surfaceChanged() so that users won't see the image is resized on
-            // the screen.
-            mSurfaceView.setVisibility(View.INVISIBLE);
-            // Resize the SurfaceView to the aspect-ratio of the still image
-            // and so that we can see the full image that was taken.
-            Size pictureSize = mParameters.getPictureSize();
-            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
         }
     }
 
@@ -513,16 +498,10 @@ public class Camera extends Activity implements View.OnClickListener,
         public void onPictureTaken(
                 byte [] rawData, android.hardware.Camera camera) {
             mRawPictureCallbackTime = System.currentTimeMillis();
-            if (DEBUG_TIME_OPERATIONS) {
-                Log.v(TAG, (mRawPictureCallbackTime - mShutterCallbackTime) + "ms elapsed between" +
-                        " ShutterCallback and RawPictureCallback.");
-            }
-
-            mStatus = SNAPSHOT_COMPLETED;
-
-            if (mKeepAndRestartPreview) {
-                mHandler.sendEmptyMessage(RESTART_PREVIEW);
-            }
+            mShutterAndRawPictureCallbackTime =
+                mRawPictureCallbackTime - mShutterCallbackTime;
+            Log.v(TAG, "mShutterAndRawPictureCallbackTime = "
+                    + mShutterAndRawPictureCallbackTime + "ms");
         }
     }
 
@@ -534,15 +513,17 @@ public class Camera extends Activity implements View.OnClickListener,
         }
 
         public void onPictureTaken(
-                byte [] jpegData, android.hardware.Camera camera) {
+                final byte [] jpegData, final android.hardware.Camera camera) {
             if (mPausing) {
                 return;
             }
 
             mJpegPictureCallbackTime = System.currentTimeMillis();
-            Log.v(TAG, (mJpegPictureCallbackTime - mRawPictureCallbackTime)
-                    + "ms elapsed between"
-                    + " RawPictureCallback and JpegPictureCallback.");
+            mRawPictureAndJpegPictureCallbackTime =
+                mJpegPictureCallbackTime - mRawPictureCallbackTime;
+            Log.v(TAG, "mRawPictureAndJpegPictureCallbackTime = "
+                    + mRawPictureAndJpegPictureCallbackTime + "ms");
+            mImageCapture.storeImage(jpegData, camera, mLocation);
 
             decrementkeypress();
             if (jpegData != null) {
@@ -560,8 +541,8 @@ public class Camera extends Activity implements View.OnClickListener,
         public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
         }
         public void onStopTrackingTouch(SeekBar bar) {
-            if (mKeepAndRestartPreview) {
-                long delay = 1500 - (
+            if (!mIsImageCaptureIntent) {
+                long delay = 1200 - (
                         System.currentTimeMillis() - mRawPictureCallbackTime);
                 mHandler.sendEmptyMessageDelayed(
                         RESTART_PREVIEW, Math.max(delay, 0));
@@ -574,11 +555,9 @@ public class Camera extends Activity implements View.OnClickListener,
         public void onAutoFocus(
                 boolean focused, android.hardware.Camera camera) {
             mFocusCallbackTime = System.currentTimeMillis();
-            Log.v(TAG, "Auto focus took "
-                    + (mFocusCallbackTime - mFocusStartTime) + " ms.");
-
-            if (mFocusState == FOCUSING_SNAP_ON_FINISH
-                    && mCaptureObject != null) {
+            mAutoFocusTime = mFocusCallbackTime - mFocusStartTime;
+            Log.v(TAG, "mAutoFocusTime = " + mAutoFocusTime + "ms");
+            if (mFocusState == FOCUSING_SNAP_ON_FINISH) {
                 // Take the picture no matter focus succeeds or fails. No need
                 // to play the AF sound if we're about to play the shutter
                 // sound.
@@ -587,7 +566,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 } else {
                     mFocusState = FOCUS_FAIL;
                 }
-                mCaptureObject.onSnap();
+                mImageCapture.onSnap();
             } else if (mFocusState == FOCUSING) {
                 // User is half-pressing the focus key. Play the focus tone.
                 // Do not take the picture now.
@@ -608,6 +587,16 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
+    private final class ErrorCallback
+        implements android.hardware.Camera.ErrorCallback {
+        public void  onError(int error, android.hardware.Camera camera) {
+            if (error == android.hardware.Camera.CAMERA_ERROR_SERVER_DIED) {
+                 mMediaServerDied = true;
+                 Log.v(TAG, "media server died");
+            }
+        }
+    }
+
     private class ImageCapture implements Capturer {
 
         private boolean mCancel = false;
@@ -616,16 +605,6 @@ public class Camera extends Activity implements View.OnClickListener,
         private Cancelable<Void> mAddImageCancelable;
 
         Bitmap mCaptureOnlyBitmap;
-
-        public void dismissFreezeFrame() {
-            if (mStatus == SNAPSHOT_IN_PROGRESS) {
-                // If we are still in the process of taking a picture,
-                // then just post a message.
-                mHandler.sendEmptyMessage(RESTART_PREVIEW);
-            } else {
-                restartPreview();
-            }
-        }
 
         private void storeImage(byte[] data, Location loc) {
             try {
@@ -659,25 +638,20 @@ public class Camera extends Activity implements View.OnClickListener,
             }
         }
 
-        public void storeImage(
-                byte[] data, android.hardware.Camera camera, Location loc) {
-            boolean captureOnly = mIsImageCaptureIntent;
-
-            if (!captureOnly) {
+        public void storeImage(final byte[] data,
+                android.hardware.Camera camera, Location loc) {
+            if (!mIsImageCaptureIntent) {
                 storeImage(data, loc);
                 sendBroadcast(new Intent(
                         "com.android.camera.NEW_PICTURE", mLastContentUri));
-                setLastPictureThumb(data, mCaptureObject.getLastCaptureUri());
-                dismissFreezeFrame();
+                setLastPictureThumb(data, mImageCapture.getLastCaptureUri());
+                mThumbController.updateDisplayIfNeeded();
             } else {
                 BitmapFactory.Options options = new BitmapFactory.Options();
                 options.inSampleSize = 4;
-
                 mCaptureOnlyBitmap = BitmapFactory.decodeByteArray(
                         data, 0, data.length, options);
-
                 showPostCaptureAlert();
-                cancelAutomaticPreviewRestart();
             }
         }
 
@@ -703,12 +677,20 @@ public class Camera extends Activity implements View.OnClickListener,
         }
 
         private void capture() {
-            mPreviewing = false;
             mCaptureOnlyBitmap = null;
 
             final int latchedOrientation =
                     ImageManager.roundOrientation(mLastOrientation + 90);
-            mParameters.set(PARM_ROTATION, latchedOrientation);
+
+            int orientation = mLastOrientation;
+            if (orientation != OrientationEventListener.ORIENTATION_UNKNOWN) {
+                orientation += 90;
+            }
+            orientation = ImageManager.roundOrientation(orientation);
+            Log.v(TAG, "mLastOrientation = " + mLastOrientation
+                    + ", orientation = " + orientation);
+
+            mParameters.set(PARM_ROTATION, orientation);
 
             Boolean recordLocation = mPreferences.getBoolean("pref_camera_recordlocation_key", false);
             Location loc = recordLocation ? getCurrentLocation() : null;
@@ -809,52 +791,21 @@ public class Camera extends Activity implements View.OnClickListener,
             mCameraDevice.setParameters(mParameters);
             mCameraDevice.setParameters(parameters);
 
-            //Size pictureSize = parameters.getPictureSize();
+//            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
-            // resize the SurfaceView to the aspect-ratio of the still image
-            // and so that we can see the full image that was taken
-            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
+//            incrementkeypress();
 
-            /* Uncomment to enable Shutter Sound UI setting
-            if (shutterSound)
-            */
-            incrementkeypress();
-            mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback, new JpegPictureCallback(loc));
-
-            /* Uncomment to enable Shutter Sound UI setting
-            else 
-                mCameraDevice.takePicture(null, mRawPictureCallback, new JpegPictureCallback(loc));
-            */
-            
-            /*
-            mBlackout.setVisibility(View.VISIBLE);
-            // Comment this out for now until we can decode the preview frame. This currently
-            // just animates black-on-black because the surface flinger blacks out the surface
-            // when the camera driver detaches the buffers.
-            if (false) {
-                Animation a = new android.view.animation.TranslateAnimation(mBlackout.getWidth(), 0 , 0, 0);
-                a.setDuration(450);
-                a.startNow();
-                mBlackout.setAnimation(a);
-            }
-            */
+            mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
+                    new JpegPictureCallback(loc));
+            mPreviewing = false;
         }
 
         public void onSnap() {
-            if (mPausing) {
+            // If we are already in the middle of taking a snapshot then ignore.
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
-
-            // If we are already in the middle of taking a snapshot then we
-            // should just save
-            // the image after we have returned from the camera service.
-            if (mStatus == SNAPSHOT_IN_PROGRESS
-                    || mStatus == SNAPSHOT_COMPLETED) {
-                mKeepAndRestartPreview = true;
-                mHandler.sendEmptyMessage(RESTART_PREVIEW);
-                return;
-            }
 
             // Don't check the filesystem here, we can't afford the latency.
             // Instead, check the cached value which was calculated when the
@@ -865,8 +816,6 @@ public class Camera extends Activity implements View.OnClickListener,
             }
 
             mStatus = SNAPSHOT_IN_PROGRESS;
-
-            mKeepAndRestartPreview = true;
 
             mImageCapture.initiate();
         }
@@ -912,43 +861,56 @@ public class Camera extends Activity implements View.OnClickListener,
         return m;
     }
 
-    /** Called with the activity is first created. */
     @Override
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
-        /*
-         * To reduce startup time, we open camera device in another thread.
-         * We make sure the camera is opened at the end of onCreate.
-         */
-        Thread openCameraThread = new Thread(new Runnable() {
-            public void run() {
-                mCameraDevice = android.hardware.Camera.open();
-            }
-        });
-        openCameraThread.start();
-
-        mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-
         Window win = getWindow();
         win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.camera);
-
         mSurfaceView = (VideoPreview) findViewById(R.id.camera_preview);
+        mViewFinderWidth = mSurfaceView.getLayoutParams().width;
+        mViewFinderHeight = mSurfaceView.getLayoutParams().height;
+        mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+
+        /*
+         * To reduce startup time, we start the preview in another thread.
+         * We make sure the preview is started at the end of onCreate.
+         */
+        Thread startPreviewThread = new Thread(new Runnable() {
+            public void run() {
+                startPreview();
+            }
+        });
+        startPreviewThread.start();
 
         mGpsIndicator = (ImageView) findViewById(R.id.gps_indicator);
         mSurfaceView.setAspectRatio(VideoPreview.DONT_CARE);
 
         // don't set mSurfaceHolder here. We have it set ONLY within
-        // surfaceCreated / surfaceDestroyed, other parts of the code
+        // surfaceChanged / surfaceDestroyed, other parts of the code
         // assume that when it is set, the surface is also set.
         SurfaceHolder holder = mSurfaceView.getHolder();
         holder.addCallback(this);
         holder.setType(SurfaceHolder.SURFACE_TYPE_PUSH_BUFFERS);
 
         mIsImageCaptureIntent = isImageCaptureIntent();
+        LayoutInflater inflater = getLayoutInflater();
 
-        if (!mIsImageCaptureIntent)  {
+        ViewGroup rootView = (ViewGroup) findViewById(R.id.camera);
+        if (mIsImageCaptureIntent) {
+            View controlBar = inflater.inflate(
+                    R.layout.attach_camera_control, rootView);
+            controlBar.findViewById(R.id.btn_cancel).setOnClickListener(this);
+            controlBar.findViewById(R.id.btn_retake).setOnClickListener(this);
+            controlBar.findViewById(R.id.btn_done).setOnClickListener(this);
+        } else {
+            inflater.inflate(R.layout.camera_control, rootView);
+            mSwitcher = ((Switcher) findViewById(R.id.camera_switch));
+            mSwitcher.setOnSwitchListener(this);
+        }
+
+/*         if (!mIsImageCaptureIntent)  {
             mLastPictureButton = (ImageView)
                     findViewById(R.id.last_picture_button);
             mLastPictureButton.setOnClickListener(this);
@@ -989,17 +951,19 @@ public class Camera extends Activity implements View.OnClickListener,
 
         mFocusRectangle = (FocusRectangle) findViewById(R.id.focus_rectangle);
 
-        // We load the post_picture_panel layout only if it is needed.
+        // We load the post_picture_panel layout only if it is needed. 
+        ViewGroup rootView = (ViewGroup) findViewById(R.id.camera);
+ 
         if (mIsImageCaptureIntent) {
             ViewGroup cameraView = (ViewGroup) findViewById(R.id.camera);
             getLayoutInflater().inflate(R.layout.post_picture_panel,
                                         cameraView);
             mPostCaptureAlert = findViewById(R.id.post_picture_panel);
-        }
+        } */
 
         // Make sure the services are loaded.
         try {
-            openCameraThread.join();
+            startPreviewThread.join();
         } catch (InterruptedException ex) {
             // ignore
         }
@@ -1010,7 +974,9 @@ public class Camera extends Activity implements View.OnClickListener,
     @Override
     public void onStart() {
         super.onStart();
-
+        if (!mIsImageCaptureIntent) {
+            mSwitcher.setSwitch(SWITCH_CAMERA);
+        }
         Thread t = new Thread(new Runnable() {
             public void run() {
                 final boolean storageOK = calculatePicturesRemaining() > 0;
@@ -1028,16 +994,20 @@ public class Camera extends Activity implements View.OnClickListener,
 
     public void onClick(View v) {
         switch (v.getId()) {
-        case R.id.last_picture_button:
-            if (mStatus == IDLE && mFocusState == FOCUS_NOT_STARTED) {
-                viewLastImage();
-            }
-            break;
-        case R.id.attach:
-            doAttach();
-            break;
-        case R.id.cancel:
-            doCancel();
+            case R.id.btn_retake:
+                hidePostCaptureAlert();
+                restartPreview();
+                break;
+            case R.id.review_thumbnail:
+                if (isCameraIdle()) {
+                    viewLastImage();
+                }
+                break;
+            case R.id.btn_done:
+                doAttach();
+                break;
+            case R.id.btn_cancel:
+                doCancel();
         }
     }
 
@@ -1214,7 +1184,7 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void updateStorageHint() {
-      updateStorageHint(MenuHelper.calculatePicturesRemaining());
+        updateStorageHint(MenuHelper.calculatePicturesRemaining());
     }
 
     private OnScreenHint mStorageHint;
@@ -1264,9 +1234,8 @@ public class Camera extends Activity implements View.OnClickListener,
         try {
             mFocusToneGenerator = new ToneGenerator(
                     AudioManager.STREAM_SYSTEM, FOCUS_BEEP_VOLUME);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "Exception caught while creating local tone generator: "
-                    + e);
+        } catch (Throwable ex) {
+            Log.w(TAG, "Exception caught while creating tone generator: ", ex);
             mFocusToneGenerator = null;
         }
     }
@@ -1287,7 +1256,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mJpegPictureCallbackTime = 0;
         mImageCapture = new ImageCapture();
 
-        keypresscount = 0;
+/*        keypresscount = 0;
         mFocusStatus = true;
 
         // If first time initialization is pending, put it in the message queue.
@@ -1301,13 +1270,25 @@ public class Camera extends Activity implements View.OnClickListener,
             mSurfaceView.setAspectRatio(VideoPreview.DONT_CARE);
             setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight,
                           true);
-            mStatus = IDLE;
+            mStatus = IDLE; */
+        // Start the preview if it is not started.
+        if (!mPreviewing) {
+            startPreview();
+        }
 
-            initializeSecondTime();
+        if (mSurfaceHolder != null) {
+            // If first time initialization is not finished, put it in the
+            // message queue.
+            if (!mFirstTimeInitialized) {
+                mHandler.sendEmptyMessage(FIRST_TIME_INIT);
+            } else {
+                initializeSecondTime();
+            }
         }
 
         mHandler.sendEmptyMessageDelayed(CLEAR_SCREEN_DELAY, SCREEN_DELAY);
     }
+
 
     private static ImageManager.DataLocation dataLocation() {
         return ImageManager.DataLocation.EXTERNAL;
@@ -1315,8 +1296,6 @@ public class Camera extends Activity implements View.OnClickListener,
 
     @Override
     protected void onPause() {
-        keep();
-
         mPausing = true;
         stopPreview();
         // Close the camera now because other activities may need to use it.
@@ -1353,13 +1332,16 @@ public class Camera extends Activity implements View.OnClickListener,
         mImageCapture.clearLastBitmap();
         mImageCapture = null;
 
+        // This is necessary to make the ZoomButtonsController unregister
+        // its configuration change receiver.
+        if (mZoomButtons != null) {
+            mZoomButtons.setVisible(false);
+        }
+
         // Remove the messages in the event queue.
         mHandler.removeMessages(CLEAR_SCREEN_DELAY);
         mHandler.removeMessages(RESTART_PREVIEW);
-        if (mHandler.hasMessages(FIRST_TIME_INIT)) {
-            mHandler.removeMessages(FIRST_TIME_INIT);
-            mPendingFirstTimeInit = true;
-        }
+        mHandler.removeMessages(FIRST_TIME_INIT);
 
         super.onPause();
     }
@@ -1388,14 +1370,16 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void autoFocus() {
-        if (mFocusState != FOCUSING && mFocusState != FOCUSING_SNAP_ON_FINISH) {
-            if (mCameraDevice != null) {
-                mFocusStartTime = System.currentTimeMillis();
-                mFocusState = FOCUSING;
-                mCameraDevice.autoFocus(mAutoFocusCallback);
-            }
+        // Initiate autofocus only when preview is started and snapshot is not
+        // in progress.
+        if (isCameraIdle() && mPreviewing) {
+            Log.v(TAG, "Start autofocus.");
+            if (mZoomButtons != null) mZoomButtons.setVisible(false);
+            mFocusStartTime = System.currentTimeMillis();
+            mFocusState = FOCUSING;
+            updateFocusIndicator();
+            mCameraDevice.autoFocus(mAutoFocusCallback);
         }
-        updateFocusIndicator();
     }
 
     private void clearFocusState() {
@@ -1404,21 +1388,15 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void updateFocusIndicator() {
-        if (mFocusIndicator == null || mFocusRectangle == null) return;
+        if (mFocusRectangle == null) return;
 
         if (mFocusState == FOCUSING || mFocusState == FOCUSING_SNAP_ON_FINISH) {
             mFocusRectangle.showStart();
         } else if (mFocusState == FOCUS_SUCCESS) {
-            mFocusIndicator.setVisibility(View.VISIBLE);
-            mFocusIndicator.clearAnimation();
             mFocusRectangle.showSuccess();
         } else if (mFocusState == FOCUS_FAIL) {
-            mFocusIndicator.setVisibility(View.VISIBLE);
-            mFocusIndicator.startAnimation(mFocusBlinkAnimation);
             mFocusRectangle.showFail();
         } else {
-            mFocusIndicator.setVisibility(View.GONE);
-            mFocusIndicator.clearAnimation();
             mFocusRectangle.clear();
         }
     }
@@ -1430,7 +1408,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         switch (keyCode) {
             case KeyEvent.KEYCODE_BACK:
-                if (mStatus == SNAPSHOT_IN_PROGRESS) {
+                if (!isCameraIdle()) {
                     // ignore backs while we're taking a picture
                     return true;
                 }
@@ -1508,19 +1486,33 @@ public class Camera extends Activity implements View.OnClickListener,
         }
         return super.onKeyUp(keyCode, event);
     }
-    
+
+/*    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                // Show zoom buttons only when preview is started and snapshot
+                // is not in progress. mZoomButtons may be null if it is not
+                // initialized.
+                if (!mPausing && isCameraIdle() && mPreviewing
+                        && mZoomButtons != null) {
+                    mZoomButtons.setVisible(true);
+                }
+                return true;
+        }
+        return super.onTouchEvent(event);
+    } */
+
     private void doSnap() {
         // If the user has half-pressed the shutter and focus is completed, we
         // can take the photo right away. If the focus mode is infinity, we can
         // also take the photo.
         if (mFocusMode.equals(getString(
                 R.string.pref_camera_focusmode_value_infinity))
-                || (mFocusState == FOCUS_SUCCESS || mFocusState == FOCUS_FAIL)
-                || !mPreviewing) {
-            // doesn't get set until the idler runs
-            if (mCaptureObject != null) {
-                mCaptureObject.onSnap();
-            }
+                || (mFocusState == FOCUS_SUCCESS
+                || mFocusState == FOCUS_FAIL)) {
+            if (mZoomButtons != null) mZoomButtons.setVisible(false);
+            mImageCapture.onSnap();
         } else if (mFocusState == FOCUSING) {
             // Half pressing the shutter (i.e. the focus button event) will
             // already have requested AF for us, so just request capture on
@@ -1536,12 +1528,7 @@ public class Camera extends Activity implements View.OnClickListener,
         if (mFocusMode.equals(getString(
                 R.string.pref_camera_focusmode_value_auto))) {
             if (pressed) {  // Focus key down.
-                if (mPreviewing) {
-                    autoFocus();
-                } else if (mCaptureObject != null) {
-                    // Save and restart preview
-                    mCaptureObject.onSnap();
-                }
+                autoFocus();
             } else {  // Focus key up.
                 if (mFocusState != FOCUSING_SNAP_ON_FINISH) {
                     // User releases half-pressed focus key.
@@ -1552,18 +1539,57 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
-        mSurfaceView.setVisibility(View.VISIBLE);
-        // if we're creating the surface, start the preview as well.
-        boolean creating = holder.isCreating();
-        setViewFinder(w, h, creating);
-        mCaptureObject = mImageCapture;
-        // If the surface is creating, send a message to do first time
-        // initialization later. We want to finish surfaceChanged as soon as
-        // possible to let user see preview images first.
-        if (creating && !mFirstTimeInitialized) {
-            mHandler.sendEmptyMessage(FIRST_TIME_INIT);
+        // Make sure we have a surface in the holder before proceeding.
+        if (holder.getSurface() == null) {
+            Log.d(TAG, "holder.getSurface() == null");
+            return;
         }
-        boolean preview = holder.isCreating();
+
+        mSurfaceHolder = holder;
+        mViewFinderWidth = w;
+        mViewFinderHeight = h;
+
+        // Sometimes surfaceChanged is called after onPause. Ignore it.
+        if (mPausing) return;
+
+        // Set preview display if the surface is being created. Preview was
+        // already started.
+        if (holder.isCreating()) {
+            setPreviewDisplay(holder);
+        }
+
+        // If first time initialization is not finished, send a message to do
+        // it later. We want to finish surfaceChanged as soon as possible to let
+        // user see preview first.
+        if (!mFirstTimeInitialized) {
+            mHandler.sendEmptyMessage(FIRST_TIME_INIT);
+        } else {
+            initializeSecondTime();
+        }
+
+        mSurfaceHolder = holder;
+        mViewFinderWidth = w;
+        mViewFinderHeight = h;
+
+        // Sometimes surfaceChanged is called after onPause. Ignore it.
+        if (mPausing) return;
+
+        // Set preview display if the surface is being created. Preview was
+        // already started.
+        if (holder.isCreating()) {
+            setPreviewDisplay(holder);
+        }
+
+        // If first time initialization is not finished, send a message to do
+        // it later. We want to finish surfaceChanged as soon as possible to let
+        // user see preview first.
+        if (!mFirstTimeInitialized) {
+            mHandler.sendEmptyMessage(FIRST_TIME_INIT);
+        } else {
+            initializeSecondTime();
+        }
+
+//        boolean preview = holder.isCreating();
 
         /* These variables need to be initialised
          * to some default values. Otherwise we will end up
@@ -1571,15 +1597,14 @@ public class Camera extends Activity implements View.OnClickListener,
          * Better to initialize them with the values the
          * Surface Flinger has passed.
          */
-        if( mOriginalViewFinderWidth == 0 )
+/*        if( mOriginalViewFinderWidth == 0 )
         {
            mOriginalViewFinderWidth = w;
            mOriginalViewFinderHeight = h;
-        }
+        } */
     }
 
     public void surfaceCreated(SurfaceHolder holder) {
-        mSurfaceHolder = holder;
     }
 
     public void surfaceDestroyed(SurfaceHolder holder) {
@@ -1589,7 +1614,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private void closeCamera() {
         if (mCameraDevice != null) {
-            mCameraDevice.release();
+            CameraHolder.instance().release();
             mCameraDevice = null;
             mPreviewing = false;
         }
@@ -1597,7 +1622,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private boolean ensureCameraDevice() {
         if (mCameraDevice == null) {
-            mCameraDevice = android.hardware.Camera.open();
+            mCameraDevice = CameraHolder.instance().open();
         }
         return mCameraDevice != null;
     }
@@ -1636,72 +1661,46 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void restartPreview() {
-        VideoPreview surfaceView = mSurfaceView;
-
         // make sure the surfaceview fills the whole screen when previewing
-        surfaceView.setAspectRatio(VideoPreview.DONT_CARE);
-        setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
-        mStatus = IDLE;
+//        setViewFinder(mOriginalViewFinderWidth, mOriginalViewFinderHeight, true);
+//        mStatus = IDLE;
+        mSurfaceView.setAspectRatio(VideoPreview.DONT_CARE);
+        startPreview();
 
         // Calculate this in advance of each shot so we don't add to shutter
         // latency. It's true that someone else could write to the SD card in
         // the mean time and fill it, but that could have happened between the
         // shutter press and saving the JPEG too.
         calculatePicturesRemaining();
+    }
 
-        if (!mIsImageCaptureIntent && !mThumbController.isUriValid()) {
-            updateLastImage();
-        }
-
-        if (!mIsImageCaptureIntent) {
-            mThumbController.updateDisplayIfNeeded();
+    private void setPreviewDisplay(SurfaceHolder holder) {
+        try {
+            mCameraDevice.setPreviewDisplay(holder);
+        } catch (Throwable ex) {
+            closeCamera();
+            throw new RuntimeException("setPreviewDisplay failed", ex);
         }
     }
 
-    private void setViewFinder(int w, int h, boolean startPreview) {
+    private void startPreview() {
         if (mPausing) return;
-
-        if (mPreviewing && w == mViewFinderWidth && h == mViewFinderHeight) {
-            return;
-        }
 
         if (!ensureCameraDevice()) return;
 
-        if (mSurfaceHolder == null) return;
-
         if (isFinishing()) return;
 
-        if (mPausing) return;
-
-        // remember view finder size
-        mViewFinderWidth = w;
-        mViewFinderHeight = h;
-        if (mOriginalViewFinderHeight == 0) {
-            mOriginalViewFinderWidth = w;
-            mOriginalViewFinderHeight = h;
-        }
-
-        if (startPreview == false) return;
-
-        // start the preview if we're asked to...
-        //
-        // we want to start the preview and we're previewing already,
-        // stop the preview first (this will blank the screen).
+        // If we're previewing already, stop the preview first (this will blank
+        // the screen).
         if (mPreviewing) stopPreview();
 
-        // this blanks the screen if the surface changed, no-op otherwise
-        try {
-            mCameraDevice.setPreviewDisplay(mSurfaceHolder);
-        } catch (IOException exception) {
-            mCameraDevice.release();
-            mCameraDevice = null;
-            // TODO: add more exception handling logic here
-            return;
-        }
+        setPreviewDisplay(mSurfaceHolder);
+
+	setCameraParameter();
 
         // request the preview size, the hardware may not honor it,
         // if we depended on it we would have to query the size again
-        mParameters = mCameraDevice.getParameters();
+        //mParameters = mCameraDevice.getParameters();
 
         /* Always set preview resolution in Landscape Mode.
          * Currently Surface Flinger swaps the dimensions as if it
@@ -1709,7 +1708,7 @@ public class Camera extends Activity implements View.OnClickListener,
          * swap the dimensions in case width is less than height.
          * i.e Portrait Mode.
          */
-        if ( w < h )
+/*         if ( w < h )
         {
             int temp = w;
             w = h;
@@ -1737,28 +1736,28 @@ public class Camera extends Activity implements View.OnClickListener,
 
         String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
 
-        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase();
+        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase(); 
 
-        /* Uncomment to enable Auto Detection UI setting
-        Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
-        */
+//        Uncomment to enable Auto Detection UI setting
+       // Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
+        
 		mCameraEnabled = 1;
 
-        /* Uncomment to enable Auto Flash UI setting
-	String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
-        */
+        // Uncomment to enable Auto Flash UI setting
+	//String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
+        
 
         mParameters.set("zoom", String.valueOf(mZoom));
         p.set("whitebalance", white_balance_value);
         p.set("effect", color_effects_value);
-        p.set("antibanding", anti_banding_value);
+        p.set("antibanding", anti_banding_value); */
         /* Uncomment to enable Auto Detection UI setting
         p.set("autodetection", String.valueOf(auto_detection_value));
         */
         /* Uncomment to enable Auto Flash UI setting
         p.set("flash", autoFlash);
         */
-	p.set("luma-adaptation",  String.valueOf(mbrightness));
+/*	p.set("luma-adaptation",  String.valueOf(mbrightness));
 
         mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
 
@@ -1775,13 +1774,12 @@ public class Camera extends Activity implements View.OnClickListener,
         else if (picture_size.equals("QCIF"))
             mParameters.setPictureSize(176, 144);
         else
-            mParameters.setPictureSize(640, 480);   /* default dimensions : VGA */
-
+            mParameters.setPictureSize(640, 480);   // default dimensions : VGA 
         try {
             mCameraDevice.setParameters(mParameters);
         } catch (IllegalArgumentException e) {
             // Ignore this error, it happens in the simulator.
-        }
+        } */
 
 
         final long wallTimeStart = SystemClock.elapsedRealtime();
@@ -1789,15 +1787,17 @@ public class Camera extends Activity implements View.OnClickListener,
 
         // Set one shot preview callback for latency measurement.
         mCameraDevice.setOneShotPreviewCallback(mOneShotPreviewCallback);
+        mCameraDevice.setErrorCallback(mErrorCallback);
 
         try {
+            Log.v(TAG, "startPreview");
             mCameraDevice.startPreview();
-        } catch (Throwable e) {
-            // TODO: change Throwable to IOException once
-            //      android.hardware.Camera.startPreview properly declares
-            //      that it throws IOException.
+        } catch (Throwable ex) {
+            closeCamera();
+            throw new RuntimeException("startPreview failed", ex);
         }
         mPreviewing = true;
+        mStatus = IDLE;
 
         long threadTimeEnd = Debug.threadCpuTimeNanos();
         long wallTimeEnd = SystemClock.elapsedRealtime();
@@ -1808,23 +1808,21 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
+    private void stopPreview() {
+        if (mCameraDevice != null && mPreviewing) {
+            Log.v(TAG, "stopPreview");
+            mCameraDevice.stopPreview();
+        }
+        mPreviewing = false;
+        // If auto focus was in progress, it would have been canceled.
+        clearFocusState();
+    }
+
     private void setCameraParameter() {
         // request the preview size, the hardware may not honor it,
         // if we depended on it we would have to query the size again
         mParameters = mCameraDevice.getParameters();
         mParameters.setPreviewSize(mViewFinderWidth, mViewFinderHeight);
-
-        // Set white balance parameter.
-        String whiteBalance = mPreferences.getString(
-                CameraSettings.KEY_WHITE_BALANCE,
-                getString(R.string.pref_camera_whitebalance_default));
-        mParameters.set(PARM_WHITE_BALANCE, whiteBalance);
-
-        // Set effect parameter.
-        String effect = mPreferences.getString(
-                CameraSettings.KEY_EFFECT,
-                getString(R.string.pref_camera_effect_default));
-        mParameters.set(PARM_EFFECT, effect);
 
         // Set picture size parameter.
         String pictureSize = mPreferences.getString(
@@ -1838,22 +1836,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 getString(R.string.pref_camera_jpeg_quality_default));
         mParameters.set(PARM_JPEG_QUALITY, jpegQuality);
 
-        // Set ISO parameter.
-        String iso = mPreferences.getString(
-                CameraSettings.KEY_ISO,
-                getString(R.string.pref_camera_iso_default));
-        mParameters.set(PARM_ISO, iso);
-
         mCameraDevice.setParameters(mParameters);
-    }
-
-    private void stopPreview() {
-        if (mCameraDevice != null && mPreviewing) {
-            mCameraDevice.stopPreview();
-        }
-        mPreviewing = false;
-        // If auto focus was in progress, it would have been canceled.
-        clearFocusState();
     }
 
     void gotoGallery() {
@@ -1865,9 +1848,11 @@ public class Camera extends Activity implements View.OnClickListener,
             Uri targetUri = mThumbController.getUri();
             targetUri = targetUri.buildUpon().appendQueryParameter(
                     "bucketId", ImageManager.CAMERA_IMAGE_BUCKET_ID).build();
-            Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
-            intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
-                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            //Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
+            //intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
+                    //ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            Intent intent = new Intent(this, ReviewImage.class);
+            intent.setData(targetUri);
             intent.putExtra(MediaStore.EXTRA_FULL_SCREEN, true);
             intent.putExtra(MediaStore.EXTRA_SHOW_ACTION_ICONS, true);
             intent.putExtra("com.android.camera.ReviewMode", true);
@@ -1881,12 +1866,6 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
-    void keep() {
-        if (mCaptureObject != null) {
-            mCaptureObject.dismissFreezeFrame();
-        }
-    }
-
     private void startReceivingLocationUpdates() {
         if (mLocationManager != null) {
             try {
@@ -1896,11 +1875,9 @@ public class Camera extends Activity implements View.OnClickListener,
                         0F,
                         mLocationListeners[1]);
             } catch (java.lang.SecurityException ex) {
-                // ok
+                Log.i(TAG, "fail to request location update, ignore", ex);
             } catch (IllegalArgumentException ex) {
-                if (Config.LOGD) {
-                    Log.d(TAG, "provider does not exist " + ex.getMessage());
-                }
+                Log.d(TAG, "provider does not exist " + ex.getMessage());
             }
             try {
                 mLocationManager.requestLocationUpdates(
@@ -1909,11 +1886,9 @@ public class Camera extends Activity implements View.OnClickListener,
                         0F,
                         mLocationListeners[0]);
             } catch (java.lang.SecurityException ex) {
-                // ok
+                Log.i(TAG, "fail to request location update, ignore", ex);
             } catch (IllegalArgumentException ex) {
-                if (Config.LOGD) {
-                    Log.d(TAG, "provider does not exist " + ex.getMessage());
-                }
+                Log.d(TAG, "provider does not exist " + ex.getMessage());
             }
         }
     }
@@ -1924,7 +1899,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 try {
                     mLocationManager.removeUpdates(mLocationListeners[i]);
                 } catch (Exception ex) {
-                    // ok
+                    Log.i(TAG, "fail to remove location listners, ignore", ex);
                 }
             }
         }
@@ -1939,52 +1914,8 @@ public class Camera extends Activity implements View.OnClickListener,
         return null;
     }
 
-    @Override
-    public void onOptionsMenuClosed(Menu menu) {
-        super.onOptionsMenuClosed(menu);
-        if (mImageSavingItem) {
-            // save the image if we presented the "advanced" menu
-            // which happens if "menu" is pressed while in
-            // SNAPSHOT_IN_PROGRESS  or SNAPSHOT_COMPLETED modes
-            keep();
-            mHandler.sendEmptyMessage(RESTART_PREVIEW);
-        }
-    }
-
-    @Override
-    public boolean onMenuOpened(int featureId, Menu menu) {
-        if (featureId == Window.FEATURE_OPTIONS_PANEL) {
-            if (mStatus == SNAPSHOT_IN_PROGRESS) {
-                cancelAutomaticPreviewRestart();
-            }
-        }
-        return super.onMenuOpened(featureId, menu);
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        super.onPrepareOptionsMenu(menu);
-
-        for (int i = 1; i <= MenuHelper.MENU_ITEM_MAX; i++) {
-            if (i != MenuHelper.GENERIC_ITEM) {
-                menu.setGroupVisible(i, false);
-            }
-        }
-
-        if (mStatus == SNAPSHOT_IN_PROGRESS || mStatus == SNAPSHOT_COMPLETED) {
-            menu.setGroupVisible(MenuHelper.IMAGE_SAVING_ITEM, true);
-            mImageSavingItem = true;
-        } else {
-            menu.setGroupVisible(MenuHelper.IMAGE_MODE_ITEM, true);
-            mImageSavingItem = false;
-        }
-
-        return true;
-    }
-
-    private void cancelAutomaticPreviewRestart() {
-        mKeepAndRestartPreview = false;
-        mHandler.removeMessages(RESTART_PREVIEW);
+    private boolean isCameraIdle() {
+        return mStatus == IDLE && mFocusState == FOCUS_NOT_STARTED;
     }
 
     private boolean isImageCaptureIntent() {
@@ -1994,47 +1925,76 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private void showPostCaptureAlert() {
         if (mIsImageCaptureIntent) {
-            mPostCaptureAlert.setVisibility(View.VISIBLE);
-            int[] pickIds = {R.id.attach, R.id.cancel};
+            findViewById(R.id.shutter_button).setVisibility(View.INVISIBLE);
+            int[] pickIds = {R.id.btn_retake, R.id.btn_done};
             for (int id : pickIds) {
-                View view = mPostCaptureAlert.findViewById(id);
-                view.setOnClickListener(this);
-                Animation animation = new AlphaAnimation(0F, 1F);
-                animation.setDuration(500);
-                view.setAnimation(animation);
+                View button = findViewById(id);
+                ((View) button.getParent()).setVisibility(View.VISIBLE);
             }
         }
+    } 
+
+    private void hidePostCaptureAlert() {
+        if (mIsImageCaptureIntent) {
+            findViewById(R.id.shutter_button).setVisibility(View.VISIBLE);
+            int[] pickIds = {R.id.btn_retake, R.id.btn_done};
+            for (int id : pickIds) {
+                View button = findViewById(id);
+                ((View) button.getParent()).setVisibility(View.GONE);
+            }
+        }
+    } 
+
+    private int calculatePicturesRemaining() {
+        mPicturesRemaining = MenuHelper.calculatePicturesRemaining();
+        return mPicturesRemaining;
     }
 
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        super.onPrepareOptionsMenu(menu);
+
+        for (int i = 1; i <= MenuHelper.MENU_ITEM_MAX; i++) {
+            menu.setGroupVisible(i, false);
+        }
+
+        // Only show the menu when camera is idle.
+        if (isCameraIdle()) {
+            menu.setGroupVisible(MenuHelper.GENERIC_ITEM, true);
+            menu.setGroupVisible(MenuHelper.IMAGE_MODE_ITEM, true);
+        }
+
+        return true;
+    }
+
+    private void cancelAutomaticPreviewRestart() {
+        mKeepAndRestartPreview = false;
+        mHandler.removeMessages(RESTART_PREVIEW);
+    }
+ 
     private void zoomIn()
     {
-        /* Zoom in upto 4x in steps of 0.5 */
+        // Zoom in upto 4x in steps of 0.5 
         if (mPreviewing) {
             if (mZoom < 4) {
                 mZoom += 0.5;
 
-            /* Set the "zoom" parameter */
+            // Set the "zoom" parameter 
             mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
             }
-        }
-    }
-
-    private void hidePostCaptureAlert() {
-        if (mIsImageCaptureIntent) {
-            mPostCaptureAlert.setVisibility(View.INVISIBLE);
         }
     }
 
     private void zoomOut()
     {
-        /* Zoom out upto 1x in steps of 0.5 */
+        // Zoom out upto 1x in steps of 0.5 
         if (mPreviewing) {
             if (mZoom > 1) {
                 mZoom -= 0.5;
 
-            /* Set the "zoom" parameter */
+            // Set the "zoom" parameter 
             mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
@@ -2042,7 +2002,7 @@ public class Camera extends Activity implements View.OnClickListener,
         }
     }
 
-    @Override
+/*   @Override
     public boolean onTouchEvent(MotionEvent ev) {
         int action = ev.getAction();
         float x = ev.getX();
@@ -2057,7 +2017,7 @@ public class Camera extends Activity implements View.OnClickListener,
             break;
         }
         return true;
-    }
+    } */
 
     private ZoomControls createZoomControls() {
         if (mZoomControls == null) {
@@ -2102,11 +2062,6 @@ public class Camera extends Activity implements View.OnClickListener,
         return true;
     }
 
-    private int calculatePicturesRemaining() {
-        mPicturesRemaining = MenuHelper.calculatePicturesRemaining();
-        return mPicturesRemaining;
-    }
-
     private void addBaseMenuItems(Menu menu) {
         MenuHelper.addSwitchModeMenuItem(menu, this, true);
         {
@@ -2140,20 +2095,30 @@ public class Camera extends Activity implements View.OnClickListener,
                 0, R.string.settings)
                 .setOnMenuItemClickListener(new OnMenuItemClickListener() {
             public boolean onMenuItemClick(MenuItem item) {
-                // Do not go to camera settings during capture.
-                if (mStatus == IDLE && mFocusState == FOCUS_NOT_STARTED) {
-                    Intent intent = new Intent();
-                    intent.setClass(Camera.this, CameraSettings.class);
-                    startActivity(intent);
-                }
+                // Keep the camera instance for a while.
+                // This avoids re-opening the camera and saves time.
+                CameraHolder.instance().keep();
+
+                Intent intent = new Intent();
+                intent.setClass(Camera.this, CameraSettings.class);
+                startActivity(intent);
                 return true;
             }
         });
         item.setIcon(android.R.drawable.ic_menu_preferences);
     }
+
+    public void onSwitchChanged(Switcher source, boolean onOff) {
+        if (onOff == SWITCH_VIDEO && isCameraIdle()) {
+            MenuHelper.gotoVideoMode(this);
+            finish();
+        }
+    }
 }
 
 class FocusRectangle extends View {
+
+    @SuppressWarnings("unused")
     private static final String TAG = "FocusRectangle";
 
     public FocusRectangle(Context context, AttributeSet attrs) {
@@ -2161,22 +2126,19 @@ class FocusRectangle extends View {
     }
 
     private void setDrawable(int resid) {
-        BitmapDrawable d = (BitmapDrawable) getResources().getDrawable(resid);
-        // We do this because we don't want the bitmap to be scaled.
-        d.setGravity(Gravity.CENTER);
-        setBackgroundDrawable(d);
+        setBackgroundDrawable(getResources().getDrawable(resid));
     }
 
     public void showStart() {
-        setDrawable(R.drawable.frame_autofocus_rectangle);
+        setDrawable(R.drawable.focus_focusing);
     }
 
     public void showSuccess() {
-        setDrawable(R.drawable.frame_focused_rectangle);
+        setDrawable(R.drawable.focus_focused);
     }
 
     public void showFail() {
-        setDrawable(R.drawable.frame_nofocus_rectangle);
+        setDrawable(R.drawable.focus_focus_failed);
     }
 
     public void clear() {

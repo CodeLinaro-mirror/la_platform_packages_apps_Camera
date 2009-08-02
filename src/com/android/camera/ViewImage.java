@@ -20,6 +20,7 @@ package com.android.camera;
 import com.android.camera.gallery.Cancelable;
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
+import com.android.camera.gallery.VideoObject;
 
 import android.app.Activity;
 import android.content.Context;
@@ -59,31 +60,41 @@ import java.util.concurrent.ExecutionException;
 // button to see the previous or next image. In slide show mode it shows one
 // image after another, with some transition effect.
 public class ViewImage extends Activity implements View.OnClickListener {
+    private static final String PREF_SLIDESHOW_REPEAT =
+            "pref_gallery_slideshow_repeat_key";
+    private static final String PREF_SHUFFLE_SLIDESHOW =
+            "pref_gallery_slideshow_shuffle_key";
+    private static final String STATE_URI = "uri";
+    private static final String STATE_SLIDESHOW = "slideshow";
+    private static final String EXTRA_SLIDESHOW = "slideshow";
     private static final String TAG = "ViewImage";
+
+    private static final boolean AUTO_DISMISS = true;
+    private static final boolean NO_AUTO_DISMISS = false;
 
     private ImageGetter mGetter;
     private Uri mSavedUri;
+    private boolean mPaused = true;
 
     // Choices for what adjacents to load.
-    private static final int[] sOrder_adjacents = new int[] {0, 1, -1};
-    private static final int[] sOrder_slideshow = new int[] {0};
+    private static final int[] sOrderAdjacents = new int[] {0, 1, -1};
+    private static final int[] sOrderSlideshow = new int[] {0};
 
-    LocalHandler mHandler = new LocalHandler();
+    final LocalHandler mHandler = new LocalHandler();
 
     private final Random mRandom = new Random(System.currentTimeMillis());
-    private int [] mShuffleOrder;
+    private int [] mShuffleOrder = null;
     private boolean mUseShuffleOrder = false;
     private boolean mSlideShowLoop = false;
 
     static final int MODE_NORMAL = 1;
     static final int MODE_SLIDESHOW = 2;
     private int mMode = MODE_NORMAL;
+
     private boolean mFullScreenInNormalMode;
     private boolean mShowActionIcons;
     private View mActionIconPanel;
-    private View mShutterButton;
 
-    private boolean mSortAscending = false;
     private int mSlideShowInterval;
     private int mLastSlideShowImage;
     int mCurrentPosition = 0;
@@ -95,17 +106,28 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
     private SharedPreferences mPrefs;
 
-    private View mNextImageView, mPrevImageView;
-    private final Animation mHideNextImageViewAnimation = new AlphaAnimation(1F, 0F);
-    private final Animation mHidePrevImageViewAnimation = new AlphaAnimation(1F, 0F);
-    private final Animation mShowNextImageViewAnimation = new AlphaAnimation(0F, 1F);
-    private final Animation mShowPrevImageViewAnimation = new AlphaAnimation(0F, 1F);
+    private View mNextImageView;
+    private View mPrevImageView;
+    private final Animation mHideNextImageViewAnimation =
+            new AlphaAnimation(1F, 0F);
+    private final Animation mHidePrevImageViewAnimation =
+            new AlphaAnimation(1F, 0F);
+    private final Animation mShowNextImageViewAnimation =
+            new AlphaAnimation(0F, 1F);
+    private final Animation mShowPrevImageViewAnimation =
+            new AlphaAnimation(0F, 1F);
 
     static final int PADDING = 20;
     static final int HYSTERESIS = PADDING * 2;
     static final int BASE_SCROLL_DURATION = 1000; // ms
 
+    public static final String KEY_IMAGE_LIST = "image_list";
+
     IImageList mAllImages;
+
+    // this is used to store the state of the image list. Right now, it is the
+    // image list itself.
+    private IImageList mAllImagesState;
 
     private int mSlideShowImageCurrent = 0;
     private final ImageViewTouchBase [] mSlideShowImageViews =
@@ -121,7 +143,6 @@ public class ViewImage extends Activity implements View.OnClickListener {
     private MenuHelper.MenuItemsResult mImageMenuRunnable;
 
     private Runnable mDismissOnScreenControlsRunnable;
-    private boolean mCameraReviewMode;
 
     private void updateNextPrevControls() {
         boolean showPrev = mCurrentPosition > 0;
@@ -155,11 +176,38 @@ public class ViewImage extends Activity implements View.OnClickListener {
         }
     }
 
-    private void showOnScreenControls() {
+    private void showOnScreenControls(final boolean autoDismiss) {
+        if (mPaused) return;
+        // If the view has not been attached to the window yet, the
+        // zoomButtonControls will not able to show up. So delay it until the
+        // view has attached to window.
+        if (mActionIconPanel.getWindowToken() == null) {
+            mHandler.postGetterCallback(new Runnable() {
+                public void run() {
+                    showOnScreenControls(autoDismiss);
+                }
+            });
+            return;
+        }
         mHandler.removeCallbacks(mDismissOnScreenControlsRunnable);
         updateNextPrevControls();
-        updateZoomButtonsEnabled();
-        mZoomButtonsController.setVisible(true);
+
+        IImage image = mAllImages.getImageAt(mCurrentPosition);
+        if (image instanceof VideoObject) {
+            mZoomButtonsController.setVisible(false);
+        } else {
+            updateZoomButtonsEnabled();
+            mZoomButtonsController.setVisible(true);
+        }
+
+        if (mShowActionIcons
+                && mActionIconPanel.getVisibility() != View.VISIBLE) {
+            Animation animation = new AlphaAnimation(0, 1);
+            animation.setDuration(500);
+            mActionIconPanel.startAnimation(animation);
+            mActionIconPanel.setVisibility(View.VISIBLE);
+        }
+        if (autoDismiss) scheduleDismissOnScreenControls();
     }
 
     @Override
@@ -174,7 +222,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mMode == MODE_NORMAL) {
             switch (m.getAction()) {
                 case MotionEvent.ACTION_DOWN:
-                    showOnScreenControls();
+                    showOnScreenControls(NO_AUTO_DISMISS);
                     break;
                 case MotionEvent.ACTION_UP:
                     scheduleDismissOnScreenControls();
@@ -217,6 +265,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
         mGestureDetector = new GestureDetector(this, new MyGestureListener());
         mZoomButtonsController = new ZoomButtonsController(rootView);
         mZoomButtonsController.setAutoDismissed(false);
+        mZoomButtonsController.setZoomSpeed(100);
         mZoomButtonsController.setOnZoomListener(
                 new ZoomButtonsController.OnZoomListener() {
             public void onVisibilityChanged(boolean visible) {
@@ -259,21 +308,27 @@ public class ViewImage extends Activity implements View.OnClickListener {
     private void setupDismissOnScreenControlRunnable() {
         mDismissOnScreenControlsRunnable = new Runnable() {
             public void run() {
-                if (!mShowActionIcons) {
-                    if (mNextImageView.getVisibility() == View.VISIBLE) {
-                        Animation a = mHideNextImageViewAnimation;
-                        a.setDuration(500);
-                        mNextImageView.startAnimation(a);
-                        mNextImageView.setVisibility(View.INVISIBLE);
-                    }
+                if (mNextImageView.getVisibility() == View.VISIBLE) {
+                    Animation a = mHideNextImageViewAnimation;
+                    a.setDuration(500);
+                    mNextImageView.startAnimation(a);
+                    mNextImageView.setVisibility(View.INVISIBLE);
+                }
 
-                    if (mPrevImageView.getVisibility() == View.VISIBLE) {
-                        Animation a = mHidePrevImageViewAnimation;
-                        a.setDuration(500);
-                        mPrevImageView.startAnimation(a);
-                        mPrevImageView.setVisibility(View.INVISIBLE);
-                    }
-                    mZoomButtonsController.setVisible(false);
+                if (mPrevImageView.getVisibility() == View.VISIBLE) {
+                    Animation a = mHidePrevImageViewAnimation;
+                    a.setDuration(500);
+                    mPrevImageView.startAnimation(a);
+                    mPrevImageView.setVisibility(View.INVISIBLE);
+                }
+                mZoomButtonsController.setVisible(false);
+
+                if (mShowActionIcons
+                        && mActionIconPanel.getVisibility() == View.VISIBLE) {
+                    Animation animation = new AlphaAnimation(1, 0);
+                    animation.setDuration(500);
+                    mActionIconPanel.startAnimation(animation);
+                    mActionIconPanel.setVisibility(View.INVISIBLE);
                 }
             }
         };
@@ -289,75 +344,52 @@ public class ViewImage extends Activity implements View.OnClickListener {
     public boolean onCreateOptionsMenu(Menu menu) {
         super.onCreateOptionsMenu(menu);
 
-        if (!mCameraReviewMode) {
-            MenuItem item = menu.add(Menu.CATEGORY_SECONDARY, 203, 0,
-                                     R.string.slide_show);
-            item.setOnMenuItemClickListener(
-                    new MenuItem.OnMenuItemClickListener() {
-                public boolean onMenuItemClick(MenuItem item) {
-                    setMode(MODE_SLIDESHOW);
-                    mLastSlideShowImage = mCurrentPosition;
-                    loadNextImage(mCurrentPosition, 0, true);
-                    return true;
-                }
-            });
-            item.setIcon(android.R.drawable.ic_menu_slideshow);
-        }
-
-        final SelectedImageGetter selectedImageGetter =
-                new SelectedImageGetter() {
-            public IImage getCurrentImage() {
-                return mAllImages.getImageAt(mCurrentPosition);
+        MenuItem item = menu.add(Menu.CATEGORY_SECONDARY, 203, 0,
+                                 R.string.slide_show);
+        item.setOnMenuItemClickListener(
+                new MenuItem.OnMenuItemClickListener() {
+            public boolean onMenuItemClick(MenuItem item) {
+                setMode(MODE_SLIDESHOW);
+                mLastSlideShowImage = mCurrentPosition;
+                loadNextImage(mCurrentPosition, 0, true);
+                return true;
             }
-
-            public Uri getCurrentImageUri() {
-                return mAllImages.getImageAt(mCurrentPosition)
-                        .fullSizeImageUri();
-            }
-        };
+        });
+        item.setIcon(android.R.drawable.ic_menu_slideshow);
 
         mImageMenuRunnable = MenuHelper.addImageMenuItems(
                 menu,
                 MenuHelper.INCLUDE_ALL,
-                true,
                 ViewImage.this,
                 mHandler,
                 mDeletePhotoRunnable,
                 new MenuHelper.MenuInvoker() {
                     public void run(final MenuHelper.MenuCallback cb) {
+                        if (mPaused) return;
                         setMode(MODE_NORMAL);
-                        Thread t = new Thread() {
-                            @Override
-                            public void run() {
-                               cb.run(selectedImageGetter.getCurrentImageUri(),
-                                       selectedImageGetter.getCurrentImage());
-                               mHandler.post(new Runnable() {
-                                 public void run() {
-                                     mImageView.clear();
-                                     setImage(mCurrentPosition);
-                                 }
-                               });
-                            }
-                        };
-                        t.start();
+
+                        IImage image = mAllImages.getImageAt(mCurrentPosition);
+                        Uri uri = image.fullSizeImageUri();
+                        cb.run(uri, image);
+
+                        mImageView.clear();
+                        setImage(mCurrentPosition);
                     }
                 });
 
-        if (true) {
-            MenuItem item = menu.add(Menu.CATEGORY_SECONDARY, 203, 1000,
-                    R.string.camerasettings);
-            item.setOnMenuItemClickListener(
-                    new MenuItem.OnMenuItemClickListener() {
-                public boolean onMenuItemClick(MenuItem item) {
-                    Intent preferences = new Intent();
-                    preferences.setClass(ViewImage.this, GallerySettings.class);
-                    startActivity(preferences);
-                    return true;
-                }
-            });
-            item.setAlphabeticShortcut('p');
-            item.setIcon(android.R.drawable.ic_menu_preferences);
-        }
+        item = menu.add(Menu.CATEGORY_SECONDARY, 203, 1000,
+                R.string.camerasettings);
+        item.setOnMenuItemClickListener(
+                new MenuItem.OnMenuItemClickListener() {
+            public boolean onMenuItemClick(MenuItem item) {
+                Intent preferences = new Intent();
+                preferences.setClass(ViewImage.this, GallerySettings.class);
+                startActivity(preferences);
+                return true;
+            }
+        });
+        item.setAlphabeticShortcut('p');
+        item.setIcon(android.R.drawable.ic_menu_preferences);
 
         // Hidden menu just so the shortcut will bring up the zoom controls
         // the string resource is a placeholder
@@ -365,14 +397,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
                 .setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
             public boolean onMenuItemClick(MenuItem item) {
-                showOnScreenControls();
-                scheduleDismissOnScreenControls();
+                showOnScreenControls(AUTO_DISMISS);
                 return true;
             }
         })
         .setAlphabeticShortcut('z')
         .setVisible(false);
-
 
         return true;
     }
@@ -395,9 +425,11 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
-        super.onPrepareOptionsMenu(menu);
-        setMode(MODE_NORMAL);
 
+        super.onPrepareOptionsMenu(menu);
+        if (mPaused) return false;
+
+        setMode(MODE_NORMAL);
         if (mImageMenuRunnable != null) {
             mImageMenuRunnable.gettingReadyToOpen(menu,
                     mAllImages.getImageAt(mCurrentPosition));
@@ -441,7 +473,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
 
             public boolean wantsFullImage(int pos, int offset) {
-                return (offset == 0);
+                return offset == 0;
             }
 
             public int fullImageSizeToUse(int pos, int offset) {
@@ -455,12 +487,19 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
 
             public int [] loadOrder() {
-                return sOrder_adjacents;
+                return sOrderAdjacents;
             }
 
             public void imageLoaded(int pos, int offset, Bitmap bitmap,
                                     boolean isThumb) {
                 // shouldn't get here after onPause()
+
+                // We may get a result from a previous request. Ignore it.
+                if (pos != mCurrentPosition) {
+                    bitmap.recycle();
+                    return;
+                }
+
                 if (isThumb) {
                     mCache.put(pos + offset, bitmap);
                 }
@@ -478,17 +517,15 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mGetter != null) {
             mGetter.setPosition(pos, cb);
         }
-
-        showOnScreenControls();
-        scheduleDismissOnScreenControls();
+        updateActionIcons();
+        showOnScreenControls(AUTO_DISMISS);
     }
 
     @Override
     public void onCreate(Bundle instanceState) {
         super.onCreate(instanceState);
+
         Intent intent = getIntent();
-        mCameraReviewMode = intent.getBooleanExtra(
-                "com.android.camera.ReviewMode", false);
         mFullScreenInNormalMode = intent.getBooleanExtra(
                 MediaStore.EXTRA_FULL_SCREEN, true);
         mShowActionIcons = intent.getBooleanExtra(
@@ -531,49 +568,43 @@ public class ViewImage extends Activity implements View.OnClickListener {
         }
 
         mActionIconPanel = findViewById(R.id.action_icon_panel);
-        {
-            int[] pickIds = {R.id.attach, R.id.cancel};
-            int[] normalIds = {R.id.gallery, R.id.setas, R.id.share,
-                               R.id.discard};
-            int[] hideIds = pickIds;
-            int[] connectIds = normalIds;
-            if (isPickIntent()) {
-                hideIds = normalIds;
-                connectIds = pickIds;
-            }
-            for (int id : hideIds) {
-                mActionIconPanel.findViewById(id).setVisibility(View.GONE);
-            }
-            for (int id : connectIds) {
-                View view = mActionIconPanel.findViewById(id);
-                view.setOnClickListener(this);
-                Animation animation = new AlphaAnimation(0F, 1F);
-                animation.setDuration(500);
-                view.setAnimation(animation);
-            }
-        }
-        mShutterButton = findViewById(R.id.shutter_button);
-        mShutterButton.setOnClickListener(this);
 
         Uri uri = getIntent().getData();
+        IImageList imageList = getIntent().getParcelableExtra(KEY_IMAGE_LIST);
+        boolean slideshow = intent.getBooleanExtra(EXTRA_SLIDESHOW, false);
 
         if (instanceState != null) {
-            if (instanceState.containsKey("uri")) {
-                uri = Uri.parse(instanceState.getString("uri"));
-            }
+            uri = instanceState.getParcelable(STATE_URI);
+            slideshow = instanceState.getBoolean(STATE_SLIDESHOW, false);
         }
-        if (uri == null) {
+
+        if (!init(uri, imageList)) {
             finish();
             return;
         }
-        init(uri);
 
-        Bundle b = getIntent().getExtras();
+        // We don't show action icons for MMS uri because we don't have
+        // delete and share action icons for MMS. It is obvious that we don't
+        // need the "delete" action, but for the share part, although we get
+        // read permission (for the image) from the MMS application, we cannot
+        // pass the permission to other activities due to the current framework
+        // design.
+        if (MenuHelper.isMMSUri(uri)) {
+            mShowActionIcons = false;
+        }
 
-        boolean slideShow = (b != null)
-                ? b.getBoolean("slideshow", false)
-                : false;
-        if (slideShow) {
+        if (mShowActionIcons) {
+            int[] pickIds = {R.id.attach, R.id.cancel};
+            int[] normalIds = {R.id.setas, R.id.play, R.id.share, R.id.discard};
+            int[] connectIds = isPickIntent() ? pickIds : normalIds;
+            for (int id : connectIds) {
+                View view = mActionIconPanel.findViewById(id);
+                view.setVisibility(View.VISIBLE);
+                view.setOnClickListener(this);
+            }
+        }
+
+        if (slideshow) {
             setMode(MODE_SLIDESHOW);
         } else {
             if (mFullScreenInNormalMode) {
@@ -582,11 +613,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
             if (mShowActionIcons) {
                 mActionIconPanel.setVisibility(View.VISIBLE);
-                mShutterButton.setVisibility(View.VISIBLE);
             }
         }
 
-        setupZoomButtonController(findViewById(R.id.rootLayout));
+        setupZoomButtonController(findViewById(R.id.abs));
         setupDismissOnScreenControlRunnable();
 
         mNextImageView = findViewById(R.id.next_image);
@@ -597,6 +627,21 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mShowActionIcons) {
             mNextImageView.setFocusable(true);
             mPrevImageView.setFocusable(true);
+        }
+
+    }
+
+    private void updateActionIcons() {
+        if (isPickIntent()) return;
+
+        IImage image = mAllImages.getImageAt(mCurrentPosition);
+        View panel = mActionIconPanel;
+        if (image instanceof VideoObject) {
+            panel.findViewById(R.id.setas).setVisibility(View.GONE);
+            panel.findViewById(R.id.play).setVisibility(View.VISIBLE);
+        } else {
+            panel.findViewById(R.id.setas).setVisibility(View.VISIBLE);
+            panel.findViewById(R.id.play).setVisibility(View.GONE);
         }
     }
 
@@ -610,26 +655,37 @@ public class ViewImage extends Activity implements View.OnClickListener {
         return outAnimation;
     }
 
+    private static int getPreferencesInteger(
+            SharedPreferences prefs, String key, int defaultValue) {
+        String value = prefs.getString(key, null);
+        try {
+            return value == null ? defaultValue : Integer.parseInt(value);
+        } catch (NumberFormatException ex) {
+            Log.e(TAG, "couldn't parse preference: " + value, ex);
+            return defaultValue;
+        }
+    }
+
     void setMode(int mode) {
         if (mMode == mode) {
             return;
         }
-
-        findViewById(R.id.slideShowContainer).setVisibility(
-                mode == MODE_SLIDESHOW ? View.VISIBLE : View.GONE);
-        findViewById(R.id.abs).setVisibility(mode == MODE_NORMAL
-                ? View.VISIBLE : View.GONE);
+        View slideshowPanel = findViewById(R.id.slideShowContainer);
+        View normalPanel = findViewById(R.id.abs);
 
         Window win = getWindow();
         mMode = mode;
         if (mode == MODE_SLIDESHOW) {
+            slideshowPanel.setVisibility(View.VISIBLE);
+            normalPanel.setVisibility(View.GONE);
+
             win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN
                     | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
             mImageView.clear();
             mActionIconPanel.setVisibility(View.GONE);
-            mShutterButton.setVisibility(View.GONE);
 
-            findViewById(R.id.slideShowContainer).getRootView().requestLayout();
+            slideshowPanel.getRootView().requestLayout();
 
             // The preferences we want to read:
             //   mUseShuffleOrder
@@ -637,30 +693,19 @@ public class ViewImage extends Activity implements View.OnClickListener {
             //   mAnimationIndex
             //   mSlideShowInterval
 
-            mUseShuffleOrder   = mPrefs.getBoolean(
-                    "pref_gallery_slideshow_shuffle_key", false);
-            mSlideShowLoop     = mPrefs.getBoolean(
-                    "pref_gallery_slideshow_repeat_key", false);
-            try {
-                mAnimationIndex = Integer.parseInt(mPrefs.getString(
-                        "pref_gallery_slideshow_transition_key", "0"));
-            } catch (NumberFormatException ex) {
-                Log.e(TAG, "couldn't parse preference: " + ex.toString());
-                mAnimationIndex = 0;
-            }
-            try {
-                mSlideShowInterval = Integer.parseInt(mPrefs.getString(
-                        "pref_gallery_slideshow_interval_key", "3")) * 1000;
-            } catch (NumberFormatException ex) {
-                Log.e(TAG, "couldn't parse preference: " + ex.toString());
-                mSlideShowInterval = 3000;
-            }
-
-
+            mUseShuffleOrder = mPrefs.getBoolean(PREF_SHUFFLE_SLIDESHOW, false);
+            mSlideShowLoop = mPrefs.getBoolean(PREF_SLIDESHOW_REPEAT, false);
+            mAnimationIndex = getPreferencesInteger(
+                    mPrefs, "pref_gallery_slideshow_transition_key", 0);
+            mSlideShowInterval = getPreferencesInteger(
+                    mPrefs, "pref_gallery_slideshow_interval_key", 3) * 1000;
             if (mUseShuffleOrder) {
                 generateShuffleOrder();
             }
         } else {
+            slideshowPanel.setVisibility(View.GONE);
+            normalPanel.setVisibility(View.VISIBLE);
+
             win.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             if (mFullScreenInNormalMode) {
                 win.addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
@@ -673,8 +718,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
 
             if (mShowActionIcons) {
+                Animation animation = new AlphaAnimation(0F, 1F);
+                animation.setDuration(500);
+                mActionIconPanel.setAnimation(animation);
                 mActionIconPanel.setVisibility(View.VISIBLE);
-                mShutterButton.setVisibility(View.VISIBLE);
             }
 
             ImageViewTouchBase dst = mImageView;
@@ -698,17 +745,18 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mShuffleOrder == null
                 || mShuffleOrder.length != mAllImages.getCount()) {
             mShuffleOrder = new int[mAllImages.getCount()];
+            for (int i = 0, n = mShuffleOrder.length; i < n; i++) {
+                mShuffleOrder[i] = i;
+            }
         }
 
-        for (int i = 0; i < mShuffleOrder.length; i++) {
-            mShuffleOrder[i] = i;
-        }
-
-        for (int i = mShuffleOrder.length - 1; i > 0; i--) {
-            int r = mRandom.nextInt(i);
-            int tmp = mShuffleOrder[r];
-            mShuffleOrder[r] = mShuffleOrder[i];
-            mShuffleOrder[i] = tmp;
+        for (int i = mShuffleOrder.length - 1; i >= 0; i--) {
+            int r = mRandom.nextInt(i + 1);
+            if (r != i) {
+                int tmp = mShuffleOrder[r];
+                mShuffleOrder[r] = mShuffleOrder[i];
+                mShuffleOrder[i] = tmp;
+            }
         }
     }
 
@@ -733,7 +781,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
 
             public int [] loadOrder() {
-                return sOrder_slideshow;
+                return sOrderSlideshow;
             }
 
             public int fullImageSizeToUse(int pos, int offset) {
@@ -817,77 +865,49 @@ public class ViewImage extends Activity implements View.OnClickListener {
         mGetter = new ImageGetter(this);
     }
 
-    private boolean desiredSortOrder() {
-        String sortOrder = mPrefs.getString("pref_gallery_sort_key", null);
-        boolean sortAscending = false;
-        if (sortOrder != null) {
-            sortAscending = sortOrder.equals("ascending");
-        }
-        if (mCameraReviewMode) {
-            // Force left-arrow older pictures, right-arrow newer pictures.
-            sortAscending = true;
-        }
-        return sortAscending;
-    }
-
-    private void init(Uri uri) {
-        if (uri == null) {
-            return;
-        }
-
-        mSortAscending = desiredSortOrder();
-        int sort = mSortAscending
+    private IImageList buildImageListFromUri(Uri uri) {
+        String sortOrder = mPrefs.getString(
+                "pref_gallery_sort_key", "descending");
+        int sort = sortOrder.equals("ascending")
                 ? ImageManager.SORT_ASCENDING
                 : ImageManager.SORT_DESCENDING;
-        mAllImages = ImageManager.makeImageList(uri, getContentResolver(),
-                sort);
+        return ImageManager.makeImageList(uri, getContentResolver(), sort);
+    }
 
-        uri = uri.buildUpon().query(null).build();
-
+    private boolean init(Uri uri, IImageList imageList) {
+        if (uri == null) return false;
+        mAllImagesState = (imageList == null)
+                ? buildImageListFromUri(uri)
+                : imageList;
+        mAllImages = mAllImagesState;
+        mAllImages.open(getContentResolver());
         IImage image = mAllImages.getImageForUri(uri);
-        if (image != null) {
-            mCurrentPosition = image.getRow();
-            mLastSlideShowImage = mCurrentPosition;
-        }
+        if (image == null) return false;
+        mCurrentPosition = mAllImages.getImageIndex(image);
+        mLastSlideShowImage = mCurrentPosition;
+        return true;
     }
 
     private Uri getCurrentUri() {
+        if (mAllImages.getCount() == 0) return null;
         IImage image = mAllImages.getImageAt(mCurrentPosition);
-        Uri uri = null;
-        if (image != null){
-            String bucket = null;
-            uri = image.fullSizeImageUri();
-            if (getIntent() != null && getIntent().getData() != null) {
-                bucket = getIntent().getData().getQueryParameter("bucketId");
-            }
-
-            if (bucket != null) {
-                uri = uri.buildUpon().appendQueryParameter("bucketId", bucket)
-                        .build();
-            }
-        }
-        return uri;
+        return image.fullSizeImageUri();
     }
 
     @Override
     public void onSaveInstanceState(Bundle b) {
         super.onSaveInstanceState(b);
-
-        Uri uri = getCurrentUri();
-        if (uri != null) {
-            b.putString("uri", uri.toString());
-        }
-
-        if (mMode == MODE_SLIDESHOW) {
-            b.putBoolean("slideshow", true);
-        }
+        b.putParcelable(STATE_URI,
+                mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri());
+        b.putBoolean(STATE_SLIDESHOW, mMode == MODE_SLIDESHOW);
     }
 
     @Override
     public void onStart() {
         super.onStart();
+        mPaused = false;
 
-        init(mSavedUri);
+        init(mSavedUri, mAllImagesState);
 
         // normally this will never be zero but if one "backs" into this
         // activity after removing the sdcard it could be zero.
@@ -915,6 +935,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
     @Override
     public void onStop() {
         super.onStop();
+        mPaused = true;
 
         mGetter.cancelCurrent();
         mGetter.stop();
@@ -927,6 +948,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
         mSavedUri = getCurrentUri();
 
         mAllImages.deactivate();
+        mAllImages.close();
+        mAllImages = null;
+
         mDismissOnScreenControlsRunnable.run();
         if (mDismissOnScreenControlsRunnable != null) {
             mHandler.removeCallbacks(mDismissOnScreenControlsRunnable);
@@ -940,69 +964,68 @@ public class ViewImage extends Activity implements View.OnClickListener {
         }
     }
 
+    private void startShareMediaActivity(IImage image) {
+        boolean isVideo = image instanceof VideoObject;
+        Intent intent = new Intent();
+        intent.setAction(Intent.ACTION_SEND);
+        intent.setType(image.getMimeType());
+        intent.putExtra(Intent.EXTRA_STREAM, image.fullSizeImageUri());
+        try {
+            startActivity(Intent.createChooser(intent, getText(
+                    isVideo ? R.string.sendVideo : R.string.sendImage)));
+        } catch (android.content.ActivityNotFoundException ex) {
+            Toast.makeText(this, isVideo
+                    ? R.string.no_way_to_share_image
+                    : R.string.no_way_to_share_video,
+                    Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void startPlayVideoActivity() {
+        IImage image = mAllImages.getImageAt(mCurrentPosition);
+        Intent intent = new Intent(
+                Intent.ACTION_VIEW, image.fullSizeImageUri());
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException ex) {
+            Log.e(TAG, "Couldn't view video " + image.fullSizeImageUri(), ex);
+        }
+    }
+
     public void onClick(View v) {
         switch (v.getId()) {
-
-        case R.id.shutter_button: {
-            if (mCameraReviewMode) {
-                finish();
-            } else {
-                MenuHelper.gotoStillImageCapture(this);
+            case R.id.discard:
+                MenuHelper.deletePhoto(this, mDeletePhotoRunnable);
+                break;
+            case R.id.play:
+                startPlayVideoActivity();
+                break;
+            case R.id.share: {
+                IImage image = mAllImages.getImageAt(mCurrentPosition);
+                if (MenuHelper.isMMSUri(image.fullSizeImageUri())) {
+                    return;
+                }
+                startShareMediaActivity(image);
+                break;
             }
-        }
-        break;
-
-        case R.id.gallery: {
-            MenuHelper.gotoCameraImageGallery(this);
-        }
-        break;
-
-        case R.id.discard: {
-            MenuHelper.deletePhoto(this, mDeletePhotoRunnable);
-        }
-        break;
-
-        case R.id.share: {
-            Uri u = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
-            if (MenuHelper.isMMSUri(u)) {
-                return;
+            case R.id.setas: {
+                IImage image = mAllImages.getImageAt(mCurrentPosition);
+                Intent intent = Util.createSetAsIntent(image);                
+                try {
+                    startActivity(Intent.createChooser(
+                            intent, getText(R.string.setImage)));
+                } catch (android.content.ActivityNotFoundException ex) {
+                    Toast.makeText(this, R.string.no_way_to_share_video,
+                            Toast.LENGTH_SHORT).show();
+                }
+                break;
             }
-            Intent intent = new Intent();
-            intent.setAction(Intent.ACTION_SEND);
-            intent.setType("image/jpeg");
-            intent.putExtra(Intent.EXTRA_STREAM, u);
-            try {
-                startActivity(Intent.createChooser(
-                        intent, getText(R.string.sendImage)));
-            } catch (android.content.ActivityNotFoundException ex) {
-                Toast.makeText(this, R.string.no_way_to_share_image,
-                        Toast.LENGTH_SHORT).show();
-            }
-        }
-        break;
-
-        case R.id.setas: {
-            Uri u = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
-            Intent intent = new Intent(Intent.ACTION_ATTACH_DATA, u);
-            try {
-                startActivity(Intent.createChooser(
-                        intent, getText(R.string.setImage)));
-            } catch (android.content.ActivityNotFoundException ex) {
-                Toast.makeText(this, R.string.no_way_to_share_video,
-                        Toast.LENGTH_SHORT).show();
-            }
-        }
-        break;
-
-        case R.id.next_image: {
-            moveNextOrPrevious(1);
-        }
-        break;
-
-        case R.id.prev_image: {
-            moveNextOrPrevious(-1);
-        }
-        break;
+            case R.id.next_image:
+                moveNextOrPrevious(1);
+                break;
+            case R.id.prev_image:
+                moveNextOrPrevious(-1);
+                break;
         }
     }
 
@@ -1022,6 +1045,14 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     // The CropImage activity passes back the Uri of the
                     // cropped image as the Action rather than the Data.
                     mSavedUri = Uri.parse(data.getAction());
+
+                    // if onStart() runs before, then set the returned
+                    // image as currentImage.
+                    if (mAllImages != null) {
+                        IImage image = mAllImages.getImageForUri(mSavedUri);
+                        mCurrentPosition = mAllImages.getImageIndex(image);
+                        setImage(mCurrentPosition);
+                    }
                 }
                 break;
         }
@@ -1330,7 +1361,8 @@ class ImageGetter {
                         if (imageNumber >= 0 && imageNumber < imageCount) {
                             IImage image = mViewImage.mAllImages
                                     .getImageAt(lastPosition + offset);
-                            if (mCB.wantsFullImage(lastPosition, offset)) {
+                            if (mCB.wantsFullImage(lastPosition, offset)
+                                    && !(image instanceof VideoObject)) {
                                 int sizeToUse = mCB.fullImageSizeToUse(
                                         lastPosition, offset);
                                 if (image != null && !isCanceled()) {

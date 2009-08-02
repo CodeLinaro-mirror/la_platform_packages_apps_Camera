@@ -19,58 +19,36 @@ package com.android.camera;
 
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.ContentValues;
-import android.content.DialogInterface;
-import android.content.DialogInterface.OnCancelListener;
-import android.content.DialogInterface.OnClickListener;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteException;
-import android.media.MediaPlayer;
-import android.net.Uri;
 import android.os.Bundle;
-import android.os.Handler;
 import android.provider.MediaStore;
-import android.provider.MediaStore.Video;
 import android.view.View;
-import android.widget.MediaController;
-import android.widget.VideoView;
 
 /**
  * This activity plays a video from a specified URI.
  */
-public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
-        MediaPlayer.OnCompletionListener {
+public class MovieView extends Activity  {
     @SuppressWarnings("unused")
     private static final String TAG = "MovieView";
 
-    // Copied from MediaPlaybackService in the Music Player app. Should be
-    // public, but isn't.
-    private static final String SERVICECMD =
-            "com.android.music.musicservicecommand";
-    private static final String CMDNAME = "command";
-    private static final String CMDPAUSE = "pause";
-
-    private VideoView mVideoView;
-    private View mProgressView;
+    private MovieViewControl mControl;
     private boolean mFinishOnCompletion;
-    private Uri mUri;
-
-    // State maintained for proper onPause/OnResume behaviour.
-    private int mPositionWhenPaused = -1;
-    private boolean mWasPlayingWhenPaused = false;
 
     @Override
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
-
         setContentView(R.layout.movie_view);
-
-        mVideoView = (VideoView) findViewById(R.id.surface_view);
-        mProgressView = findViewById(R.id.progress_indicator);
+        View rootView = findViewById(R.id.root);
         Intent intent = getIntent();
+        mControl = new MovieViewControl(rootView, this, intent.getData()) {
+            @Override
+            public void onCompletion() {
+                if (mFinishOnCompletion) {
+                    finish();
+                }
+            }
+        };
         if (intent.hasExtra(MediaStore.EXTRA_SCREEN_ORIENTATION)) {
             int orientation = intent.getIntExtra(
                     MediaStore.EXTRA_SCREEN_ORIENTATION,
@@ -81,7 +59,8 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
         }
         mFinishOnCompletion = intent.getBooleanExtra(
                 MediaStore.EXTRA_FINISH_ON_COMPLETION, true);
-        mUri = intent.getData();
+
+/*        mUri = intent.getData();
 
         // For streams that we expect to be slow to start up, show a
         // progress spinner until playback starts.
@@ -210,55 +189,18 @@ public class MovieView extends Activity implements MediaPlayer.OnErrorListener,
             } catch (SQLiteException e) {
                 // ignore. can happen if the content doesn't support a bookmark column.
             }
-       }
+       } */
     }
 
     @Override
     public void onPause() {
-        mHandler.removeCallbacksAndMessages(null);
-        setBookmark(mVideoView.getCurrentPosition());
-
-        mPositionWhenPaused = mVideoView.getCurrentPosition();
-        mWasPlayingWhenPaused = mVideoView.isPlaying();
-        mVideoView.stopPlayback();
-
+        mControl.onPause();
         super.onPause();
     }
 
     @Override
     public void onResume() {
-        if (mPositionWhenPaused >= 0) {
-            mVideoView.setVideoURI(mUri);
-            mVideoView.seekTo(mPositionWhenPaused);
-            if (mWasPlayingWhenPaused) {
-                mVideoView.start();
-            }
-        }
-
+        mControl.onResume();
         super.onResume();
-    }
-
-    Handler mHandler = new Handler();
-
-    Runnable mPlayingChecker = new Runnable() {
-        public void run() {
-            if (mVideoView.isPlaying()) {
-                mProgressView.setVisibility(View.GONE);
-            } else {
-                mHandler.postDelayed(mPlayingChecker, 250);
-            }
-        }
-    };
-
-    public boolean onError(MediaPlayer player, int arg1, int arg2) {
-        mHandler.removeCallbacksAndMessages(null);
-        mProgressView.setVisibility(View.GONE);
-        return false;
-    }
-
-    public void onCompletion(MediaPlayer mp) {
-        if (mFinishOnCompletion) {
-            finish();
-        }
     }
 }

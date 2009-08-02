@@ -16,29 +16,26 @@
 -->
 
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+        android:background="@drawable/camera_background"
         android:id="@+id/camera"
         android:layout_width="fill_parent"
-        android:layout_height="fill_parent"
-        android:orientation="horizontal">
+        android:layout_height="fill_parent">
 
-    <com.android.camera.VideoPreview
-            android:id="@+id/camera_preview"
-            android:layout_width="fill_parent"
-            android:layout_height="fill_parent"
-            android:layout_centerInParent="true" />
-
-    <com.android.camera.ShutterButton
-            android:id="@+id/shutter_button"
-            android:layout_width="wrap_content"
+    <FrameLayout android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:visibility="invisible"
-            android:clickable="true"
-            android:focusable="true"
-            android:layout_alignParentRight="true"
-            android:layout_alignParentTop="true"
-            android:layout_marginRight="5dip"
-            android:layout_marginTop="5dip"
-            android:scaleType="center" />
+            android:layout_alignParentLeft="true"
+            android:layout_centerVertical="true"
+            android:layout_marginLeft="13dp"
+            android:background="@drawable/border_view_finder">
+        <com.android.camera.VideoPreview
+                android:id="@+id/camera_preview"
+                android:layout_width="384dp"
+                android:layout_height="288dp"/>
+        <com.android.camera.FocusRectangle
+                android:id="@+id/focus_rectangle"
+                android:layout_width="384dp"
+                android:layout_height="288dp"/>
+    </FrameLayout>
 
     <ImageView
             android:id="@+id/gps_indicator"
@@ -46,29 +43,6 @@
             android:layout_height="wrap_content"
             android:visibility="invisible"
             android:clickable="false"
-            android:focusable="false"
-            android:layout_alignParentRight="true"
-            android:layout_alignParentTop="true"
-            android:layout_marginRight="18dip"
-            android:layout_marginTop="18dip"/>
-
-    <ImageView
-            android:id="@+id/focus_indicator"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_alignLeft="@id/shutter_button"
-            android:layout_alignTop="@id/shutter_button"
-            android:layout_marginLeft="39dip"
-            android:layout_marginTop="16dip"
-            android:scaleType="center"
-            android:visibility="gone" />
-
-    <ImageView
-            android:visibility="gone"
-            android:id="@+id/last_picture_button"
-            android:layout_width="72dip"
-            android:layout_height="72dip"
-            android:clickable="true"
             android:focusable="false"
             android:layout_alignParentLeft="true"
             android:layout_alignParentTop="true"
@@ -94,10 +68,4 @@
         android:layout_marginBottom="14dip"
         android:layout_marginLeft="30dip"
         android:layout_marginRight="30dip" />
-
-    <com.android.camera.FocusRectangle
-            android:id="@+id/focus_rectangle"
-            android:layout_width="276dip"
-            android:layout_height="168dip"
-            android:layout_centerInParent="true"/>
 </RelativeLayout>

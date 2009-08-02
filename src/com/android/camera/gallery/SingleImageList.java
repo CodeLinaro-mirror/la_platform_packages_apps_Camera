@@ -19,6 +19,7 @@ package com.android.camera.gallery;
 import com.android.camera.ImageManager;
 
 import android.content.ContentResolver;
+import android.database.Cursor;
 import android.net.Uri;
 
 import java.util.HashMap;
@@ -27,16 +28,22 @@ import java.util.HashMap;
  * An implementation of interface <code>IImageList</code> which contains only
  * one image.
  */
-public class SingleImageList extends BaseImageList implements IImageList {
+// TODO: consider implements not extends
+public class SingleImageList extends BaseImageList {
 
     @SuppressWarnings("unused")
     private static final String TAG = "BaseImageList";
 
-    private final IImage mSingleImage;
+    private IImage mSingleImage;
 
-    public SingleImageList(ContentResolver cr, Uri uri) {
-        super(cr, uri, ImageManager.SORT_ASCENDING, null);
-        mSingleImage = new UriImage(this, cr, uri);
+    public SingleImageList(Uri uri) {
+        super(uri, ImageManager.SORT_ASCENDING, null);
+    }
+
+    @Override
+    public void open(ContentResolver resolver) {
+        mContentResolver = resolver;
+        mSingleImage = new UriImage(this, resolver, mBaseUri);
     }
 
     public HashMap<String, String> getBucketIds() {
@@ -59,8 +66,27 @@ public class SingleImageList extends BaseImageList implements IImageList {
     }
 
     @Override
+    protected long getImageId(Cursor cursor) {
+        throw new UnsupportedOperationException();
+    }
+
+    @Override
+    public int getImageIndex(IImage image) {
+        return image == mSingleImage ? 0 : -1;
+    }
+
+    @Override
     public IImage getImageAt(int i) {
         return i == 0 ? mSingleImage : null;
+    }
+
+    @Override
+    public boolean removeImage(IImage image) {
+        if (mContentResolver.delete(image.fullSizeImageUri(), null, null) > 0) {
+            return true;
+        } else {
+            return false;
+        }
     }
 
     @Override
@@ -69,42 +95,12 @@ public class SingleImageList extends BaseImageList implements IImageList {
     }
 
     @Override
-    protected int indexId() {
-        return -1;
+    protected Cursor createCursor() {
+        throw new UnsupportedOperationException();
     }
 
     @Override
-    protected int indexData() {
-        return -1;
-    }
-
-    @Override
-    protected int indexMimeType() {
-        return -1;
-    }
-
-    @Override
-    protected int indexDateTaken() {
-        return -1;
-    }
-
-    @Override
-    protected int indexMiniThumbMagic() {
-        return -1;
-    }
-
-    @Override
-    protected int indexOrientation() {
-        return -1;
-    }
-
-    @Override
-    protected int indexTitle() {
-        return -1;
-    }
-
-    @Override
-    protected int indexDisplayName() {
-        return -1;
+    protected BaseImage loadImageFromCursor(Cursor cursor) {
+        throw new UnsupportedOperationException();
     }
 }

@@ -38,6 +38,10 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_EFFECT = "pref_camera_effect_key";
     public static final String KEY_RECORD_FORMAT = "pref_camera_videoformat_key";
     public static final String KEY_BRIGHTNESS = "pref_camera_brightness_key";
+    public static final String KEY_VIDEO_DURATION =
+            "pref_camera_video_duration_key";
+    public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
+    public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
     public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
@@ -56,14 +60,14 @@ public class CameraSettings extends PreferenceActivity implements
     public static final boolean DEFAULT_AUTO_FOCUS_VALUE = false;
     */
 
-    public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
+    //public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
     public static final String DEFAULT_JPEG_QUALITY_VALUE = "85";
    
     /* Uncomment to enable Auto Detection UI setting
     public static final String KEY_AUTO_DETECTION = "pref_camera_autodetection_key";
     public static final boolean DEFAULT_AUTO_DETECTION_VALUE = false;
     */
- 
+    public static final int DEFAULT_VIDEO_DURATION_VALUE = 1;  
     public static final String KEY_WHITE_BALANCE = "pref_camera_whitebalance_key";
     public static final String DEFAULT_WHITE_BALANCE_VALUE = "Auto";
 
@@ -78,7 +82,6 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_ANTI_BANDING = "pref_camera_antibanding_key";
     public static final String DEFAULT_ANTI_BANDING_VALUE = "off";
 
-    public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
     public static final String DEFAULT_PICTURE_SIZE_VALUE = "VGA";
 
     public static final int DEFAULT_VIDEO_FRAME_RATE = 30;
@@ -107,10 +110,12 @@ public class CameraSettings extends PreferenceActivity implements
     private ListPreference mWhiteBalance;
     private ListPreference mEffect;
     private ListPreference mBrightness;
+    private ListPreference mVideoDuration;
     private ListPreference mPictureSize;
     private ListPreference mJpegQuality;
     private ListPreference mFocusMode;
     private ListPreference mIso;
+
     private Parameters mParameters;
 
     public CameraSettings()
@@ -149,10 +154,10 @@ public class CameraSettings extends PreferenceActivity implements
         updateAntiBanding();
         updatePictureSize();
         updateBrightnessSummary();
+        updateVideoDurationSummary();
         updatePictureSizeSummary();
         updateJpegQualitySummary();
         updateFocusModeSummary();
-        updateIsoSummary();
     }
 
     private void initUI() {
@@ -178,47 +183,24 @@ public class CameraSettings extends PreferenceActivity implements
         mEffect = (ListPreference) findPreference(KEY_EFFECT);
 
         mBrightness = (ListPreference) findPreference(KEY_BRIGHTNESS);
+        mVideoDuration = (ListPreference) findPreference(KEY_VIDEO_DURATION);
 
         getPreferenceScreen().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
 
         mFocusMode = (ListPreference) findPreference(KEY_FOCUS_MODE);
         mIso = (ListPreference) findPreference(KEY_ISO);
+        getPreferenceScreen().getSharedPreferences().
+                registerOnSharedPreferenceChangeListener(this);
 
         // Get parameters.
-        android.hardware.Camera device = android.hardware.Camera.open();
+        android.hardware.Camera device = CameraHolder.instance().open();
         mParameters = device.getParameters();
-        device.release();
-
-        // Create white balance settings.
-        createSettings(mWhiteBalance, Camera.SUPPORTED_WHITE_BALANCE,
-                       R.array.pref_camera_whitebalance_entries,
-                       R.array.pref_camera_whitebalance_entryvalues);
-
-        // Create effect settings.
-        createSettings(mEffect, Camera.SUPPORTED_EFFECT,
-                       R.array.pref_camera_effect_entries,
-                       R.array.pref_camera_effect_entryvalues);
-
-        // Create brightness settings.
-        createSettings(mBrightness, Camera.SUPPORTED_BRIGHTNESS,
-                       R.array.pref_camera_brightness_entries,
-                       R.array.pref_camera_brightness_entryvalues);
+        CameraHolder.instance().release();
 
         // Create picture size settings.
         createSettings(mPictureSize, Camera.SUPPORTED_PICTURE_SIZE,
                        R.array.pref_camera_picturesize_entries,
                        R.array.pref_camera_picturesize_entryvalues);
-
-        // Create iso settings.
-        createSettings(mIso, Camera.SUPPORTED_ISO,
-                       R.array.pref_camera_iso_entries,
-                       R.array.pref_camera_iso_entryvalues);
-
-        // Set default Audio Record Format value if it is empty.
-        if (mAudioRecordFormat.getValue() == null) {
-            mAudioRecordFormat.setValue(getString(
-                R.string.pref_camcorder_audioformat_default));
-        }
 
         // Set default JPEG quality value if it is empty.
         if (mJpegQuality.getValue() == null) {
@@ -339,20 +321,24 @@ public class CameraSettings extends PreferenceActivity implements
         mVideoQuality.setSummary(mVideoQuality.getEntry());
     }
 
-    private void updateAudioFormatSummary() {
-        mAudioRecordFormat.setSummary(mAudioRecordFormat.getEntry());
+    private void updateEffectSummary() {
+        mEffect.setSummary(mEffect.getEntry());
     }
 
     private void updateWhiteBalanceSummary() {
         mWhiteBalance.setSummary(mWhiteBalance.getEntry());
     }
 
-    private void updateEffectSummary() {
-        mEffect.setSummary(mEffect.getEntry());
+    private void updateAudioFormatSummary() {
+        mAudioRecordFormat.setSummary(mAudioRecordFormat.getEntry());
     }
 
     private void updateBrightnessSummary() {
-        mBrightness.setSummary(mBrightness.getEntry());
+        mBrightness.setSummary(mBrightness.getEntry()); 
+    }
+
+    private void updateVideoDurationSummary() {
+        mVideoDuration.setSummary(mVideoDuration.getEntry());
     }
 
     private void updatePictureSizeSummary() {
@@ -365,10 +351,6 @@ public class CameraSettings extends PreferenceActivity implements
 
     private void updateFocusModeSummary() {
         mFocusMode.setSummary(mFocusMode.getEntry());
-    }
-
-    private void updateIsoSummary() {
-        mIso.setSummary(mIso.getEntry());
     }
 
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
@@ -409,16 +391,14 @@ public class CameraSettings extends PreferenceActivity implements
         }
         else if (key.equals(KEY_EFFECT)) {
             updateEffectSummary();
+        } else if (key.equals(KEY_VIDEO_DURATION)) {
+            updateVideoDurationSummary();
         } else if (key.equals(KEY_PICTURE_SIZE)) {
             updatePictureSizeSummary();
         } else if (key.equals(KEY_JPEG_QUALITY)) {
             updateJpegQualitySummary();
         } else if (key.equals(KEY_FOCUS_MODE)) {
             updateFocusModeSummary();
-        } else if (key.equals(KEY_BRIGHTNESS)) {
-            updateBrightnessSummary();
-        } else if (key.equals(KEY_ISO)) {
-            updateIsoSummary();
         }
         /* Uncomment to enable Picture Size UI setting */
         else if (key.equals(KEY_PICTURE_SIZE)) {

@@ -16,8 +16,6 @@
 
 package com.android.camera;
 
-import com.android.camera.gallery.BaseCancelable;
-import com.android.camera.gallery.Cancelable;
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
 import com.android.camera.gallery.VideoObject;
@@ -26,6 +24,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.app.ProgressDialog;
+import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -61,6 +60,7 @@ import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 
 public class ImageGallery extends Activity implements
@@ -77,7 +77,6 @@ public class ImageGallery extends Activity implements
     public static final int CROP_MSG = 2;
 
     private Dialog mMediaScanningDialog;
-
     private MenuItem mSlideShowItem;
     private SharedPreferences mPrefs;
     private long mVideoSizeLimit = Long.MAX_VALUE;
@@ -88,11 +87,10 @@ public class ImageGallery extends Activity implements
     private final Handler mHandler = new Handler();
     private boolean mLayoutComplete;
     private boolean mPausing = true;
-    ImageLoader mLoader;
+    private ImageLoader mLoader;
+    private GridViewSpecial mGvs;
 
-    GridViewSpecial mGvs;
-
-    private final PriorityTaskQueue mPriorityQueue = new PriorityTaskQueue(1);
+    private Uri mCropResultUri;
 
     // The index of the first picture in GridViewSpecial.
     private int mSelectedIndex = GridViewSpecial.SELECT_NONE;
@@ -115,6 +113,8 @@ public class ImageGallery extends Activity implements
         getWindow().setFeatureInt(Window.FEATURE_CUSTOM_TITLE,
                 R.layout.custom_gallery_title);
 
+        mNoImagesView = findViewById(R.id.no_images);
+
         mGvs = (GridViewSpecial) findViewById(R.id.grid);
         mGvs.setListener(this);
 
@@ -133,6 +133,8 @@ public class ImageGallery extends Activity implements
                     new CreateContextMenuListener());
         }
 
+        setupInclusion();
+
         mLoader = new ImageLoader(mHandler);
     }
 
@@ -140,12 +142,12 @@ public class ImageGallery extends Activity implements
         Button deleteButton = (Button) findViewById(R.id.button_delete);
         deleteButton.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
-                onDeleteClicked();
+                onDeleteMultipleClicked();
             }
         });
 
         Button closeButton = (Button) findViewById(R.id.button_close);
-        closeButton.setOnClickListener( new OnClickListener() {
+        closeButton.setOnClickListener(new OnClickListener() {
             public void onClick(View v) {
                 closeMultiSelectMode();
             }
@@ -163,6 +165,9 @@ public class ImageGallery extends Activity implements
     }
 
     public boolean onSlideShowClicked() {
+        if (!canHandleEvent()) {
+            return false;
+        }
         IImage img = getCurrentImage();
         if (img == null) {
             img = mAllImages.getImageAt(0);
@@ -188,6 +193,9 @@ public class ImageGallery extends Activity implements
 
     private final Runnable mDeletePhotoRunnable = new Runnable() {
         public void run() {
+            if (!canHandleEvent()) return;
+            stopCheckingThumbnails();
+
             mGvs.stop();
             IImage currentImage = getCurrentImage();
             if (currentImage != null) {
@@ -195,6 +203,8 @@ public class ImageGallery extends Activity implements
             }
             mGvs.setImageList(mAllImages);
             mGvs.start();
+
+            checkThumbnails();
             mNoImagesView.setVisibility(mAllImages.isEmpty()
                     ? View.VISIBLE
                     : View.GONE);
@@ -236,8 +246,11 @@ public class ImageGallery extends Activity implements
         if (!canHandleEvent()) return false;
         switch (keyCode) {
             case KeyEvent.KEYCODE_DEL:
-                MenuHelper.deleteImage(
-                        this, mDeletePhotoRunnable, getCurrentImage());
+                IImage image = getCurrentImage();
+                if (image != null) {
+                    MenuHelper.deleteImage(
+                            this, mDeletePhotoRunnable, getCurrentImage());
+                }
                 return true;
         }
         return super.onKeyDown(keyCode, event);
@@ -312,13 +325,9 @@ public class ImageGallery extends Activity implements
 
                     // The CropImage activity passes back the Uri of the cropped
                     // image as the Action rather than the Data.
-                    Uri dataUri = Uri.parse(data.getAction());
-                    rebake(false, false);
-                    IImage image = mAllImages.getImageForUri(dataUri);
-                    if (image != null) {
-                        int rowId = image.getRow();
-                        mGvs.select(rowId, false);
-                    }
+                    // We store this URI so we can move the selection box to it
+                    // later.
+                    mCropResultUri = Uri.parse(data.getAction());
                 }
                 break;
             }
@@ -349,6 +358,7 @@ public class ImageGallery extends Activity implements
         // Now that we've paused the threads that are using the cursor it is
         // safe to deactivate it.
         mAllImages.deactivate();
+        mAllImages = null;
     }
 
     private void rebake(boolean unmounted, boolean scanning) {
@@ -358,10 +368,12 @@ public class ImageGallery extends Activity implements
             mAllImages.deactivate();
             mAllImages = null;
         }
+
         if (mMediaScanningDialog != null) {
             mMediaScanningDialog.cancel();
             mMediaScanningDialog = null;
         }
+
         if (scanning) {
             mMediaScanningDialog = ProgressDialog.show(
                     this,
@@ -369,15 +381,18 @@ public class ImageGallery extends Activity implements
                     getResources().getString(R.string.wait),
                     true,
                     true);
-            mAllImages = ImageManager.emptyImageList();
-        } else {
-            mAllImages = allImages(!unmounted);
-            mGvs.setImageList(mAllImages);
-            mGvs.setDrawAdapter(this);
-            mGvs.setLoader(mLoader);
-            mGvs.start();
-            checkThumbnails();
         }
+
+        mAllImages = allImages(!unmounted && !scanning);
+
+        mGvs.setImageList(mAllImages);
+        mGvs.setDrawAdapter(this);
+        mGvs.setLoader(mLoader);
+        mGvs.start();
+        checkThumbnails();
+        mNoImagesView.setVisibility(mAllImages.getCount() > 0
+                ? View.GONE
+                : View.VISIBLE);
     }
 
     @Override
@@ -429,12 +444,8 @@ public class ImageGallery extends Activity implements
                     // TODO also listen for the media scanner finished message
                 } else if (action.equals(Intent.ACTION_MEDIA_UNMOUNTED)) {
                     // SD card unavailable
-                    Toast.makeText(ImageGallery.this,
-                            getResources().getString(R.string.wait), 5000);
                     rebake(true, false);
                 } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
-                    Toast.makeText(ImageGallery.this,
-                            getResources().getString(R.string.wait), 5000);
                     rebake(false, true);
                 } else if (action.equals(
                         Intent.ACTION_MEDIA_SCANNER_FINISHED)) {
@@ -455,11 +466,7 @@ public class ImageGallery extends Activity implements
 
     private void checkThumbnails() {
        ImageLoader.ThumbCheckCallback cb = new MyThumbCheckCallback();
-       IImageList imageList = allImages(true);
-       mLoader.startCheckingThumbnails(imageList, cb);
-       mNoImagesView.setVisibility(imageList.getCount() > 0
-                ? View.GONE
-                : View.VISIBLE);
+       mLoader.startCheckingThumbnails(mAllImages, cb);
     }
 
     @Override
@@ -493,7 +500,6 @@ public class ImageGallery extends Activity implements
             item.setAlphabeticShortcut('p');
             item.setIcon(android.R.drawable.ic_menu_preferences);
 
-            /* Disable multiselect
             item = menu.add(0, 0, 900, R.string.multiselect);
             item.setOnMenuItemClickListener(
                     new MenuItem.OnMenuItemClickListener() {
@@ -507,13 +513,13 @@ public class ImageGallery extends Activity implements
                 }
             });
             item.setIcon(R.drawable.ic_menu_multiselect_gallery);
-            */
         }
         return true;
     }
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
+        if (!canHandleEvent()) return false;
         if ((mInclusion & ImageManager.INCLUDE_IMAGES) != 0) {
             boolean videoSelected = isVideoSelected();
             // TODO: Only enable slide show if there is at least one image in
@@ -541,73 +547,73 @@ public class ImageGallery extends Activity implements
                 || type.equals("video/*");
     }
 
-    private synchronized IImageList allImages(boolean assumeMounted) {
-        if (mAllImages == null) {
-            mNoImagesView = findViewById(R.id.no_images);
+    // According to the intent, setup what we include (image/video) in the
+    // gallery and the title of the gallery.
+    private void setupInclusion() {
+        mInclusion = ImageManager.INCLUDE_IMAGES | ImageManager.INCLUDE_VIDEOS;
 
-            mInclusion = ImageManager.INCLUDE_IMAGES
-                    | ImageManager.INCLUDE_VIDEOS;
-
-            Intent intent = getIntent();
-            if (intent != null) {
-                String type = intent.resolveType(this);
-                TextView leftText = (TextView) findViewById(R.id.left_text);
-                if (type != null) {
-                    if (isImageType(type)) {
-                        mInclusion = ImageManager.INCLUDE_IMAGES;
-                        if (isPickIntent()) {
-                            leftText.setText(
-                                    R.string.pick_photos_gallery_title);
-                        } else {
-                            leftText.setText(R.string.photos_gallery_title);
-                        }
-                    }
-                    if (isVideoType(type)) {
-                        mInclusion = ImageManager.INCLUDE_VIDEOS;
-                        if (isPickIntent()) {
-                            leftText.setText(
-                                    R.string.pick_videos_gallery_title);
-                        } else {
-                            leftText.setText(R.string.videos_gallery_title);
-                        }
+        Intent intent = getIntent();
+        if (intent != null) {
+            String type = intent.resolveType(this);
+            TextView leftText = (TextView) findViewById(R.id.left_text);
+            if (type != null) {
+                if (isImageType(type)) {
+                    mInclusion = ImageManager.INCLUDE_IMAGES;
+                    if (isPickIntent()) {
+                        leftText.setText(R.string.pick_photos_gallery_title);
+                    } else {
+                        leftText.setText(R.string.photos_gallery_title);
                     }
                 }
-                Bundle extras = intent.getExtras();
-                String title = (extras != null)
-                        ? extras.getString("windowTitle")
-                        : null;
-                if (title != null && title.length() > 0) {
-                    leftText.setText(title);
-                }
-
-                if (extras != null) {
-                    mInclusion = (ImageManager.INCLUDE_IMAGES
-                            | ImageManager.INCLUDE_VIDEOS)
-                            & extras.getInt("mediaTypes", mInclusion);
-                }
-
-                if (extras != null && extras.getBoolean("pick-drm")) {
-                    Log.d(TAG, "pick-drm is true");
-                    mInclusion = ImageManager.INCLUDE_DRM_IMAGES;
+                if (isVideoType(type)) {
+                    mInclusion = ImageManager.INCLUDE_VIDEOS;
+                    if (isPickIntent()) {
+                        leftText.setText(R.string.pick_videos_gallery_title);
+                    } else {
+                        leftText.setText(R.string.videos_gallery_title);
+                    }
                 }
             }
-            Uri uri = getIntent().getData();
-            if (!assumeMounted) {
-                mAllImages = ImageManager.emptyImageList();
-            } else {
-                mAllImages = ImageManager.allImages(
-                        getContentResolver(),
-                        ImageManager.DataLocation.NONE,
-                        mInclusion,
-                        mSortAscending
-                        ? ImageManager.SORT_ASCENDING
-                        : ImageManager.SORT_DESCENDING,
-                        (uri != null)
-                        ? uri.getQueryParameter("bucketId")
-                        : null);
+            Bundle extras = intent.getExtras();
+            String title = (extras != null)
+                    ? extras.getString("windowTitle")
+                    : null;
+            if (title != null && title.length() > 0) {
+                leftText.setText(title);
+            }
+
+            if (extras != null) {
+                mInclusion = (ImageManager.INCLUDE_IMAGES
+                        | ImageManager.INCLUDE_VIDEOS)
+                        & extras.getInt("mediaTypes", mInclusion);
+            }
+
+            if (extras != null && extras.getBoolean("pick-drm")) {
+                Log.d(TAG, "pick-drm is true");
+                mInclusion = ImageManager.INCLUDE_DRM_IMAGES;
             }
         }
-        return mAllImages;
+    }
+
+    // Returns the image list which contains the subset of image/video we want.
+    private IImageList allImages(boolean storageAvailable) {
+        Uri uri = getIntent().getData();
+        IImageList imageList;
+        if (!storageAvailable) {
+            imageList = ImageManager.emptyImageList();
+        } else {
+            imageList = ImageManager.allImages(
+                    getContentResolver(),
+                    ImageManager.DataLocation.EXTERNAL,
+                    mInclusion,
+                    mSortAscending
+                    ? ImageManager.SORT_ASCENDING
+                    : ImageManager.SORT_DESCENDING,
+                    (uri != null)
+                    ? uri.getQueryParameter("bucketId")
+                    : null);
+        }
+        return imageList;
     }
 
     public void onImageSelected(int index) {
@@ -624,7 +630,7 @@ public class ImageGallery extends Activity implements
             if (mMultiSelected != null) {
                 int original = mMultiSelected.size();
                 if (!mMultiSelected.add(img)) mMultiSelected.remove(img);
-                mGvs.invalidateImage(index);
+                mGvs.invalidate();
                 if (original == 0) showFooter();
                 if (mMultiSelected.size() == 0) hideFooter();
                 return;
@@ -633,28 +639,18 @@ public class ImageGallery extends Activity implements
             if (isPickIntent()) {
                 launchCropperOrFinish(img);
             } else {
-                Uri targetUri = img.fullSizeImageUri();
-                Uri thisUri = getIntent().getData();
-                if (thisUri != null) {
-                    String bucket = thisUri.getQueryParameter("bucketId");
-                    if (bucket != null) {
-                        targetUri = targetUri.buildUpon()
-                                .appendQueryParameter("bucketId", bucket)
-                                .build();
-                    }
-                }
-                Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
-
+                Intent intent;
                 if (img instanceof VideoObject) {
+                    intent = new Intent(
+                            Intent.ACTION_VIEW, img.fullSizeImageUri());
                     intent.putExtra(MediaStore.EXTRA_SCREEN_ORIENTATION,
-                            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                            ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+                } else {
+                    intent = new Intent(this, ViewImage.class);
+                    intent.putExtra(ViewImage.KEY_IMAGE_LIST, mAllImages);
+                    intent.setData(img.fullSizeImageUri());
                 }
-
-                try {
-                    startActivity(intent);
-                } catch (Exception ex) {
-                    // sdcard removal??
-                }
+                startActivity(intent);
             }
         }
     }
@@ -734,6 +730,8 @@ public class ImageGallery extends Activity implements
             View.OnCreateContextMenuListener {
         public void onCreateContextMenu(ContextMenu menu, View v,
                 ContextMenu.ContextMenuInfo menuInfo) {
+            if (!canHandleEvent()) return;
+
             if (getCurrentImage() == null) {
                 return;
             }
@@ -743,6 +741,7 @@ public class ImageGallery extends Activity implements
                 menu.add(0, 0, 0, R.string.view).setOnMenuItemClickListener(
                         new MenuItem.OnMenuItemClickListener() {
                             public boolean onMenuItemClick(MenuItem item) {
+                                if (!canHandleEvent()) return false;
                                 onImageClicked(mGvs.getCurrentSelection());
                                 return true;
                             }
@@ -757,20 +756,15 @@ public class ImageGallery extends Activity implements
                 MenuHelper.MenuItemsResult r = MenuHelper.addImageMenuItems(
                         menu,
                         MenuHelper.INCLUDE_ALL,
-                        isImage,
                         ImageGallery.this,
                         mHandler,
                         mDeletePhotoRunnable,
                         new MenuHelper.MenuInvoker() {
                             public void run(MenuHelper.MenuCallback cb) {
+                                if (!canHandleEvent()) {
+                                    return;
+                                }
                                 cb.run(getCurrentImageUri(), getCurrentImage());
-                                mGvs.stop();
-                                mGvs.setImageList(mAllImages);
-                                mGvs.start();
-                                mNoImagesView.setVisibility(
-                                        mAllImages.getCount() > 0
-                                        ? View.GONE
-                                        : View.VISIBLE);
                             }
                         });
                 if (r != null) {
@@ -786,6 +780,13 @@ public class ImageGallery extends Activity implements
 
     public void onLayoutComplete(boolean changed) {
         mLayoutComplete = true;
+        if (mCropResultUri != null) {
+            IImage image = mAllImages.getImageForUri(mCropResultUri);
+            mCropResultUri = null;
+            if (image != null) {
+                mSelectedIndex = mAllImages.getImageIndex(image);
+            }
+        }
         mGvs.select(mSelectedIndex, false);
         if (mScrollPosition == INVALID_POSITION) {
             if (mSortAscending) {
@@ -816,8 +817,8 @@ public class ImageGallery extends Activity implements
     // mSrcRect and mDstRect are only used in drawImage, but we put them as
     // instance variables to reduce the memory allocation overhead because
     // drawImage() is called a lot.
-    private Rect mSrcRect = new Rect();
-    private Rect mDstRect = new Rect();
+    private final Rect mSrcRect = new Rect();
+    private final Rect mDstRect = new Rect();
 
     public void drawImage(Canvas canvas, IImage image,
             Bitmap b, int xPos, int yPos, int w, int h) {
@@ -884,7 +885,14 @@ public class ImageGallery extends Activity implements
             overlay.setBounds(mSrcRect);
             overlay.draw(canvas);
         }
+    }
 
+    public boolean needsDecoration() {
+        return (mMultiSelected != null);
+    }
+    
+    public void drawDecoration(Canvas canvas, IImage image,
+            int xPos, int yPos, int w, int h) {
         if (mMultiSelected != null) {
             initializeMultiSelectDrawables();
 
@@ -957,36 +965,25 @@ public class ImageGallery extends Activity implements
         }
     }
 
-    private void onDeleteClicked() {
-        Cancelable<Void> task = new BaseCancelable<Void>() {
-
-            @Override
-            public boolean requestCancel() {
-                return false;
-            }
-
-            @Override
-            protected Void execute() {
-                try {
-                    Thread.sleep(3000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
+    private void onDeleteMultipleClicked() {
+        Runnable action = new Runnable() {
+            public void run() {
+                ArrayList<Uri> uriList = new ArrayList<Uri>();
+                for (IImage image : mMultiSelected) {
+                    uriList.add(image.fullSizeImageUri());
                 }
-                return null;
+                closeMultiSelectMode();
+                Intent intent = new Intent(ImageGallery.this,
+                        DeleteImage.class);
+                intent.putExtra("delete-uris", uriList);
+                try {
+                    startActivity(intent);
+                } catch (ActivityNotFoundException ex) {
+                    Log.e(TAG, "Delete images fail", ex);
+                }
             }
-
         };
-        postBackgroundTask(
-                getResources().getString(R.string.delete_images_message),
-                task);
-
-    }
-
-    private <T> void postBackgroundTask(String message, Cancelable<T> task) {
-        String title = getResources().getString(R.string.progress_dialog_title);
-        PriorityTask<T> pTask = PriorityTask.wrap(task);
-        Util.showProgressDialog(this, title, message, pTask);
-        mPriorityQueue.add(pTask);
+        MenuHelper.deleteMultiple(this, action);
     }
 
     private boolean isInMultiSelectMode() {
@@ -996,13 +993,13 @@ public class ImageGallery extends Activity implements
     private void closeMultiSelectMode() {
         if (mMultiSelected == null) return;
         mMultiSelected = null;
-        mGvs.invalidateAllImages();
+        mGvs.invalidate();
         hideFooter();
     }
 
     private void openMultiSelectMode() {
         if (mMultiSelected != null) return;
         mMultiSelected = new HashSet<IImage>();
-        mGvs.invalidateAllImages();
+        mGvs.invalidate();
     }
 }

@@ -16,6 +16,8 @@
 
 package com.android.camera;
 
+import static com.android.camera.Util.Assert;
+
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
 
@@ -37,9 +39,8 @@ import android.widget.Scroller;
 
 import java.util.HashMap;
 
-import static com.android.camera.Util.Assert;
-
 class GridViewSpecial extends View {
+    @SuppressWarnings("unused")
     private static final String TAG = "GridViewSpecial";
 
     public static interface Listener {
@@ -51,7 +52,7 @@ class GridViewSpecial extends View {
          * Invoked when the <code>GridViewSpecial</code> scrolls.
          *
          * @param scrollPosition the position of the scroller in the range
-         *         [0, 1], when 0 means on the top and 1 means on the button
+         *         [0, 1], when 0 means on the top and 1 means on the buttom
          */
         public void onScroll(float scrollPosition);
     }
@@ -59,6 +60,9 @@ class GridViewSpecial extends View {
     public static interface DrawAdapter {
         public void drawImage(Canvas canvas, IImage image,
                 Bitmap b, int xPos, int yPos, int w, int h);
+        public void drawDecoration(Canvas canvas, IImage image,
+                int xPos, int yPos, int w, int h);
+        public boolean needsDecoration();
     }
 
     public static final int ORIGINAL_SELECT = -2;
@@ -261,30 +265,29 @@ class GridViewSpecial extends View {
         cellOutline.draw(canvas);
     }
 
-    private void clearOutlineBitmap() {
-        for (int i = 0; i < mOutline.length; i++) {
-            if (mOutline[i] != null) {
-                mOutline[i].recycle();
-                mOutline[i] = null;
-            }
-        }
-    }
-
     private void moveDataWindow() {
         // Calculate visible region according to scroll position.
         int startRow = (mScrollY - mSpec.mCellSpacing) / mBlockHeight;
         int endRow = (mScrollY + getHeight() - mSpec.mCellSpacing - 1)
-                / mBlockHeight;
+                / mBlockHeight + 1;
 
         // Limit startRow and endRow to the valid range.
-        startRow = Math.min(Math.max(startRow, 0), mRows - 1);
+/*        startRow = Math.min(Math.max(startRow, 0), mRows - 1);
         endRow = Math.min(Math.max(endRow, 0), mRows - 1);
-        mImageBlockManager.setVisibleRows(startRow + 1, endRow + 1);
+        mImageBlockManager.setVisibleRows(startRow + 1, endRow + 1); */
+        // Make sure we handle the mRows == 0 case right.
+        startRow = Math.max(Math.min(startRow, mRows - 1), 0);
+        endRow = Math.max(Math.min(endRow, mRows), 0);
+        mImageBlockManager.setVisibleRows(startRow, endRow);
     }
 
+    // In MyGestureDetector we have to check canHandleEvent() because
+    // GestureDetector could queue events and fire them later. At that time
+    // stop() may have already been called and we can't handle the events.
     private class MyGestureDetector extends SimpleOnGestureListener {
         @Override
         public boolean onDown(MotionEvent e) {
+            if (!canHandleEvent()) return false;
             if (mScroller != null && !mScroller.isFinished()) {
                 mScroller.forceFinished(true);
                 return false;
@@ -302,6 +305,7 @@ class GridViewSpecial extends View {
         @Override
         public boolean onFling(MotionEvent e1, MotionEvent e2,
                 float velocityX, float velocityY) {
+            if (!canHandleEvent()) return false;
             final float maxVelocity = 2500;
             if (velocityY > maxVelocity) {
                 velocityY = maxVelocity;
@@ -327,6 +331,7 @@ class GridViewSpecial extends View {
         @Override
         public boolean onScroll(MotionEvent e1, MotionEvent e2,
                                 float distanceX, float distanceY) {
+            if (!canHandleEvent()) return false;
             select(SELECT_NONE, false);
             scrollBy(0, (int) distanceY);
             invalidate();
@@ -335,6 +340,7 @@ class GridViewSpecial extends View {
 
         @Override
         public boolean onSingleTapConfirmed(MotionEvent e) {
+            if (!canHandleEvent()) return false;
             select(mCurrentSelection, false);
             int index = computeSelectedIndex(e.getX(), e.getY());
             if (index >= 0 && index < mCount) {
@@ -349,19 +355,10 @@ class GridViewSpecial extends View {
         return mCurrentSelection;
     }
 
-    public void invalidateImage(int index) {
-        if (!canHandleEvent()) return;
-        mImageBlockManager.invalidateImage(index);
-    }
-
-    public void invalidateAllImages() {
-        if (!canHandleEvent()) return;
-        mImageBlockManager.invalidateAllImages();
-    }
-
     /**
      *
-     * @param newSel -2 means use old selection, -1 means remove selection
+     * @param newSel ORIGINAL_SELECT (-2) means use old selection,
+     *               SELECT_NONE (-1) means remove selection.
      * @param newPressed
      */
     public void select(int newSel, boolean newPressed) {
@@ -373,9 +370,11 @@ class GridViewSpecial extends View {
             return;
         }
 
+        // This happens when the last picture is deleted.
         if (newSel > mCount - 1) {
-            newSel = mCount - 1;  // This happens when the last picture is deleted.
+            newSel = mCount - 1;
         }
+
         mShowSelection = (newSel != SELECT_NONE);
         mCurrentSelection = newSel;
         mCurrentSelectionPressed = newPressed;
@@ -447,6 +446,7 @@ class GridViewSpecial extends View {
             mImageBlockManager = null;
         }
         mRunning = false;
+        mCurrentSelection = SELECT_NONE;
     }
 
     @Override
@@ -454,6 +454,7 @@ class GridViewSpecial extends View {
         super.onDraw(canvas);
         if (!canHandleEvent()) return;
         mImageBlockManager.doDraw(canvas, getWidth(), getHeight(), mScrollY);
+        paintDecoration(canvas);
         paintSelection(canvas);
         moveDataWindow();
     }
@@ -623,6 +624,43 @@ class GridViewSpecial extends View {
         return super.onKeyUp(keyCode, event);
     }
 
+    private void paintDecoration(Canvas canvas) {
+        if (!mDrawAdapter.needsDecoration()) return;
+
+        // Calculate visible region according to scroll position.
+        int startRow = (mScrollY - mSpec.mCellSpacing) / mBlockHeight;
+        int endRow = (mScrollY + getHeight() - mSpec.mCellSpacing - 1)
+                / mBlockHeight + 1;
+
+        // Limit startRow and endRow to the valid range.
+        // Make sure we handle the mRows == 0 case right.
+        startRow = Math.max(Math.min(startRow, mRows - 1), 0);
+        endRow = Math.max(Math.min(endRow, mRows), 0);
+
+        int startIndex = startRow * mColumns;
+        int endIndex = Math.min(endRow * mColumns, mCount);
+
+        int xPos = mSpec.mLeftEdgePadding;
+        int yPos = mSpec.mCellSpacing + startRow * mBlockHeight;
+        int off = 0;
+        for (int i = startIndex; i < endIndex; i++) {
+            IImage image = mAllImages.getImageAt(i);
+
+            mDrawAdapter.drawDecoration(canvas, image, xPos, yPos,
+                    mSpec.mCellWidth, mSpec.mCellHeight);
+
+            // Calculate next position
+            off += 1;
+            if (off == mColumns) {
+                xPos = mSpec.mLeftEdgePadding;
+                yPos += mBlockHeight;
+                off = 0;
+            } else {
+                xPos += mSpec.mCellWidth + mSpec.mCellSpacing;
+            }
+        }
+    }
+
     private void paintSelection(Canvas canvas) {
         if (mCurrentSelection == SELECT_NONE) return;
 
@@ -644,6 +682,7 @@ class GridViewSpecial extends View {
 }
 
 class ImageBlockManager {
+    @SuppressWarnings("unused")
     private static final String TAG = "ImageBlockManager";
 
     // Number of rows we want to cache.
@@ -707,7 +746,7 @@ class ImageBlockManager {
     }
 
     int mPendingRequest;  // Number of pending requests (sent to ImageLoader).
-    // We want to keep enough requests in ImageLoader's queue so, but not too
+    // We want to keep enough requests in ImageLoader's queue, but not too
     // many.
     static final int REQUESTS_LOW = 3;
     static final int REQUESTS_HIGH = 6;
@@ -807,26 +846,6 @@ class ImageBlockManager {
             }
         }
         return mCache.remove(bestIndex);
-    }
-
-    // invalidateAllImages and invalidateImage causes bitmaps in the blocks
-    // to be re-drawn. This is used to draw the check mark for multiselect.
-    public void invalidateAllImages() {
-        for (ImageBlock blk : mCache.values()) {
-            blk.invalidate();
-        }
-        startLoading();
-    }
-
-    public void invalidateImage(int index) {
-        int row = index / mColumns;
-        int col = index - (row * mColumns);
-        ImageBlock blk = mCache.get(row);
-        if (blk == null) return;
-        if ((blk.mCompletedMask & (1 << col)) != 0) {
-            blk.mCompletedMask &= ~(1 << col);
-        }
-        startLoading();
     }
 
     // After calling recycle(), the instance should not be used anymore.
@@ -1095,8 +1114,8 @@ class ImageBlockManager {
 
         // Try to cancel all pending requests for this block. After this
         // completes there could still be requests not cancelled (because it is
-        // already in progress). We deal with that situation by setting mBitmap to
-        // null in recycle() and check this in loadImageDone().
+        // already in progress). We deal with that situation by setting mBitmap
+        // to null in recycle() and check this in loadImageDone().
         private void cancelAllRequests() {
             for (int i = 0; i < mColumns; i++) {
                 int mask = (1 << i);

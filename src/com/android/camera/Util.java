@@ -21,6 +21,7 @@ import com.android.camera.gallery.IImage;
 import android.app.ProgressDialog;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
@@ -28,6 +29,7 @@ import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Handler;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
 import android.view.View;
@@ -240,13 +242,6 @@ public class Util {
     }
 
     /**
-     * @return true if the mimetype is a video mimetype.
-     */
-    public static boolean isVideoMimeType(String mimeType) {
-        return mimeType.startsWith("video/");
-    }
-
-    /**
      * Create a video thumbnail for a video. May return null if the video is
      * corrupt.
      *
@@ -273,7 +268,7 @@ public class Util {
         return bitmap;
     }
 
-    public static int indexOf(String [] array, String s) {
+    public static <T>  int indexOf(T [] array, T s) {
         for (int i = 0; i < array.length; i++) {
             if (array[i].equals(s)) {
                 return i;
@@ -282,7 +277,7 @@ public class Util {
         return -1;
     }
 
-    public static void closeSiliently(Closeable c) {
+    public static void closeSilently(Closeable c) {
         if (c == null) return;
         try {
             c.close();
@@ -291,7 +286,7 @@ public class Util {
         }
     }
 
-    public static void closeSiliently(ParcelFileDescriptor c) {
+    public static void closeSilently(ParcelFileDescriptor c) {
         if (c == null) return;
         try {
             c.close();
@@ -314,7 +309,7 @@ public class Util {
         } catch (IOException ex) {
             return null;
         } finally {
-            closeSiliently(input);
+            closeSilently(input);
         }
     }
 
@@ -348,7 +343,7 @@ public class Util {
             Log.e(TAG, "Got oom exception ", ex);
             return null;
         } finally {
-            closeSiliently(pfd);
+            closeSilently(pfd);
         }
         return b;
     }
@@ -397,7 +392,7 @@ public class Util {
         });
     }
 
-    public synchronized static OnClickListener getNullOnClickListener() {
+    public static synchronized OnClickListener getNullOnClickListener() {
         if (sNullOnClickListener == null) {
             sNullOnClickListener = new OnClickListener() {
                 public void onClick(View v) {
@@ -411,5 +406,69 @@ public class Util {
         if (!cond) {
             throw new AssertionError();
         }
+    }
+
+    public static boolean equals(String a, String b) {
+        // return true if both string are null or the content equals
+        return a == b || a.equals(b);
+    }
+
+    private static class BackgroundJob
+            extends MonitoredActivity.LifeCycleAdapter implements Runnable {
+
+        private final MonitoredActivity mActivity;
+        private final ProgressDialog mDialog;
+        private final Runnable mJob;
+        private final Handler mHandler;
+
+        public BackgroundJob(MonitoredActivity activity, Runnable job,
+                ProgressDialog dialog, Handler handler) {
+            mActivity = activity;
+            mDialog = dialog;
+            mJob = job;
+            mActivity.addLifeCycleListener(this);
+            mHandler = handler;
+        }
+
+        public void run() {
+            try {
+                mJob.run();
+            } finally {
+                mHandler.post(new Runnable() {
+                    public void run() {
+                        mActivity.removeLifeCycleListener(BackgroundJob.this);
+                        mDialog.dismiss();
+                    }
+                });
+            }
+        }
+
+        @Override
+        public void onActivityStopped(MonitoredActivity activity) {
+            mDialog.hide();
+        }
+
+        @Override
+        public void onActivityStarted(MonitoredActivity activity) {
+            mDialog.show();
+        }
+    }
+
+    public static void startBackgroundJob(MonitoredActivity activity,
+            String title, String message, Runnable job, Handler handler) {
+        // Make the progress dialog uncancelable, so that we can gurantee
+        // the thread will be done before the activity getting destroyed.
+        ProgressDialog dialog = ProgressDialog.show(
+                activity, title, message, true, false);
+        new Thread(new BackgroundJob(activity, job, dialog, handler)).start();
+    }
+
+    // Returns an intent which is used for "set as" menu items.
+    public static Intent createSetAsIntent(IImage image) {
+        Uri u = image.fullSizeImageUri();
+        Intent intent = new Intent(Intent.ACTION_ATTACH_DATA);
+        intent.setDataAndType(u, image.getMimeType());
+        intent.putExtra("mimeType", image.getMimeType());
+        return intent;
     }
 }

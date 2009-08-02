@@ -22,8 +22,10 @@ import com.android.camera.gallery.IImage;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.DialogInterface.OnClickListener;
 import android.location.Address;
 import android.location.Geocoder;
 import android.media.MediaMetadataRetriever;
@@ -31,15 +33,16 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.StatFs;
+import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Images;
 import android.text.format.Formatter;
 import android.util.Log;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.view.MenuItem.OnMenuItemClickListener;
 import android.view.SubMenu;
 import android.view.View;
+import android.view.MenuItem.OnMenuItemClickListener;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -50,7 +53,6 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -89,8 +91,6 @@ public class MenuHelper {
     public static final int MENU_IMAGE_TOSS = 22;
     public static final int MENU_VIDEO_PLAY = 23;
     public static final int MENU_VIDEO_SHARE = 24;
-
-    private static final long SHARE_FILE_LENGTH_LIMIT = 3L * 1024L * 1024L;
 
     public static final int NO_STORAGE_ERROR = -1;
     public static final int CANNOT_STAT_ERROR = -2;
@@ -213,16 +213,13 @@ public class MenuHelper {
 
         try {
             Geocoder geocoder = new Geocoder(context);
-            List<Address> address = geocoder.getFromLocation(
-                    lat, lng, 1);
-            Iterator<Address> iterator = address.iterator();
-
-            while (iterator.hasNext()) {
-                Address addr = iterator.next();
-                value += addr.getAddressLine(
-                        addr.getMaxAddressLineIndex());
-                Log.v(TAG, addr.toString());
+            List<Address> address = geocoder.getFromLocation(lat, lng, 1);
+            StringBuilder sb = new StringBuilder();
+            for (Address addr : address) {
+                int index = addr.getMaxAddressLineIndex();
+                sb.append(addr.getAddressLine(index));
             }
+            value = sb.toString();
         } catch (IOException ex) {
             // Ignore this exception.
             value = EMPTY_STRING;
@@ -297,7 +294,8 @@ public class MenuHelper {
         hideDetailsRow(d, R.id.details_location_row);
     }
 
-    private static void showExifInformation(IImage image, View d, Activity activity) {
+    private static void showExifInformation(IImage image, View d,
+            Activity activity) {
         HashMap<String, String> exifData = getExifData(image);
         if (exifData == null) {
             hideExifInformation(d);
@@ -336,8 +334,7 @@ public class MenuHelper {
     // Displays detailed information about the image/video.
     private static boolean onDetailsClicked(MenuInvoker onInvoke,
                                             final Handler handler,
-                                            final Activity activity,
-                                            final boolean isImage) {
+                                            final Activity activity) {
         onInvoke.run(new MenuCallback() {
             public void run(Uri u, IImage image) {
                 if (image == null) {
@@ -368,7 +365,7 @@ public class MenuHelper {
 
                 int dimensionWidth = 0;
                 int dimensionHeight = 0;
-                if (isImage) {
+                if (ImageManager.isImage(image)) {
                     // getWidth is much slower than reading from EXIF
                     dimensionWidth = image.getWidth();
                     dimensionHeight = image.getHeight();
@@ -584,9 +581,7 @@ public class MenuHelper {
                     return;
                 }
 
-                Intent intent = new Intent(Intent.ACTION_ATTACH_DATA);
-                intent.setDataAndType(u, image.getMimeType());
-                intent.putExtra("mimeType", image.getMimeType());
+                Intent intent = Util.createSetAsIntent(image);
                 activity.startActivity(Intent.createChooser(intent,
                         activity.getText(R.string.setImage)));
             }
@@ -596,24 +591,17 @@ public class MenuHelper {
 
     // Called when "Share" is clicked.
     private static boolean onImageShareClicked(MenuInvoker onInvoke,
-            final Activity activity, final boolean isImage) {
+            final Activity activity) {
         onInvoke.run(new MenuCallback() {
             public void run(Uri u, IImage image) {
                 if (image == null) return;
-                if (!isImage && getImageFileSize(image)
-                        > SHARE_FILE_LENGTH_LIMIT) {
-                    Toast.makeText(activity,
-                            R.string.too_large_to_attach,
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
 
                 Intent intent = new Intent();
                 intent.setAction(Intent.ACTION_SEND);
                 String mimeType = image.getMimeType();
                 intent.setType(mimeType);
                 intent.putExtra(Intent.EXTRA_STREAM, u);
-                boolean isImage = ImageManager.isImageMimeType(mimeType);
+                boolean isImage = ImageManager.isImage(image);
                 try {
                     activity.startActivity(Intent.createChooser(intent,
                             activity.getText(isImage
@@ -644,10 +632,21 @@ public class MenuHelper {
         return true;
     }
 
+    // Called when "Delete" is clicked.
+    private static boolean onDeleteClicked(MenuInvoker onInvoke,
+            final Activity activity, final Runnable onDelete) {
+        onInvoke.run(new MenuCallback() {
+            public void run(Uri uri, IImage image) {
+                if (image != null) {
+                    deleteImage(activity, onDelete, image);
+                }
+            }});
+        return true;
+    }
+
     static MenuItemsResult addImageMenuItems(
             Menu menu,
             int inclusions,
-            final boolean isImage,
             final Activity activity,
             final Handler handler,
             final Runnable onDelete,
@@ -656,8 +655,12 @@ public class MenuHelper {
                 new ArrayList<MenuItem>();
         final ArrayList<MenuItem> requiresNoDrmAccessItems =
                 new ArrayList<MenuItem>();
+        final ArrayList<MenuItem> requiresImageItems =
+                new ArrayList<MenuItem>();
+        final ArrayList<MenuItem> requiresVideoItems =
+                new ArrayList<MenuItem>();
 
-        if (isImage && ((inclusions & INCLUDE_ROTATE_MENU) != 0)) {
+        if ((inclusions & INCLUDE_ROTATE_MENU) != 0) {
             SubMenu rotateSubmenu = menu.addSubMenu(IMAGE_SAVING_ITEM,
                     MENU_IMAGE_ROTATE, 40, R.string.rotate)
                     .setIcon(android.R.drawable.ic_menu_rotate);
@@ -665,30 +668,34 @@ public class MenuHelper {
             // since the items within the submenu won't be shown anyway. This
             // is really a framework bug in that it shouldn't show the submenu
             // if the submenu has no visible items.
+            MenuItem rotateLeft = rotateSubmenu.add(0, MENU_IMAGE_ROTATE_LEFT,
+                    50, R.string.rotate_left)
+                    .setOnMenuItemClickListener(
+                    new MenuItem.OnMenuItemClickListener() {
+                        public boolean onMenuItemClick(MenuItem item) {
+                            return onRotateClicked(onInvoke, -90);
+                        }
+                    }).setAlphabeticShortcut('l');
+
+            MenuItem rotateRight = rotateSubmenu.add(0, MENU_IMAGE_ROTATE_RIGHT,
+                    60, R.string.rotate_right)
+                    .setOnMenuItemClickListener(
+                    new MenuItem.OnMenuItemClickListener() {
+                        public boolean onMenuItemClick(MenuItem item) {
+                            return onRotateClicked(onInvoke, 90);
+                        }
+                    }).setAlphabeticShortcut('r');
+
             requiresWriteAccessItems.add(rotateSubmenu.getItem());
-            if (rotateSubmenu != null) {
-                requiresWriteAccessItems.add(
-                        rotateSubmenu.add(0, MENU_IMAGE_ROTATE_LEFT, 50,
-                        R.string.rotate_left)
-                        .setOnMenuItemClickListener(
-                        new MenuItem.OnMenuItemClickListener() {
-                            public boolean onMenuItemClick(MenuItem item) {
-                                return onRotateClicked(onInvoke, -90);
-                            }
-                        }).setAlphabeticShortcut('l'));
-                requiresWriteAccessItems.add(
-                        rotateSubmenu.add(0, MENU_IMAGE_ROTATE_RIGHT, 60,
-                        R.string.rotate_right)
-                        .setOnMenuItemClickListener(
-                        new MenuItem.OnMenuItemClickListener() {
-                            public boolean onMenuItemClick(MenuItem item) {
-                                return onRotateClicked(onInvoke, 90);
-                            }
-                        }).setAlphabeticShortcut('r'));
-            }
+            requiresWriteAccessItems.add(rotateLeft);
+            requiresWriteAccessItems.add(rotateRight);
+
+            requiresImageItems.add(rotateSubmenu.getItem());
+            requiresImageItems.add(rotateLeft);
+            requiresImageItems.add(rotateRight);
         }
 
-        if (isImage && ((inclusions & INCLUDE_CROP_MENU) != 0)) {
+        if ((inclusions & INCLUDE_CROP_MENU) != 0) {
             MenuItem autoCrop = menu.add(IMAGE_SAVING_ITEM, MENU_IMAGE_CROP, 73,
                     R.string.camera_crop);
             autoCrop.setIcon(android.R.drawable.ic_menu_crop);
@@ -699,9 +706,10 @@ public class MenuHelper {
                         }
                     });
             requiresWriteAccessItems.add(autoCrop);
+            requiresImageItems.add(autoCrop);
         }
 
-        if (isImage && ((inclusions & INCLUDE_SET_MENU) != 0)) {
+        if ((inclusions & INCLUDE_SET_MENU) != 0) {
             MenuItem setMenu = menu.add(IMAGE_SAVING_ITEM, MENU_IMAGE_SET, 75,
                     R.string.camera_set);
             setMenu.setIcon(android.R.drawable.ic_menu_set_as);
@@ -711,6 +719,7 @@ public class MenuHelper {
                             return onSetAsClicked(onInvoke, activity);
                         }
                     });
+            requiresImageItems.add(setMenu);
         }
 
         if ((inclusions & INCLUDE_SHARE_MENU) != 0) {
@@ -718,8 +727,7 @@ public class MenuHelper {
                     R.string.camera_share).setOnMenuItemClickListener(
                     new MenuItem.OnMenuItemClickListener() {
                         public boolean onMenuItemClick(MenuItem item) {
-                            return onImageShareClicked(onInvoke, activity,
-                                    isImage);
+                            return onImageShareClicked(onInvoke, activity);
                         }
                     });
             item1.setIcon(android.R.drawable.ic_menu_share);
@@ -734,8 +742,8 @@ public class MenuHelper {
             deleteItem.setOnMenuItemClickListener(
                     new MenuItem.OnMenuItemClickListener() {
                         public boolean onMenuItemClick(MenuItem item) {
-                            deleteImpl(activity, onDelete, isImage);
-                            return true;
+                            return onDeleteClicked(onInvoke, activity,
+                                    onDelete);
                         }
                     })
                     .setAlphabeticShortcut('d')
@@ -746,15 +754,14 @@ public class MenuHelper {
             MenuItem detailsMenu = menu.add(0, 0, 80, R.string.details)
             .setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
                 public boolean onMenuItemClick(MenuItem item) {
-                    return onDetailsClicked(onInvoke, handler, activity,
-                            isImage);
+                    return onDetailsClicked(onInvoke, handler, activity);
                 }
             });
             detailsMenu.setIcon(R.drawable.ic_menu_view_details);
         }
 
-        if ((isImage) && ((inclusions & INCLUDE_SHOWMAP_MENU) != 0)) {
-            menu.add(0, 0, 80, R.string.show_on_map)
+        if ((inclusions & INCLUDE_SHOWMAP_MENU) != 0) {
+            MenuItem showOnMapItem = menu.add(0, 0, 80, R.string.show_on_map)
                 .setOnMenuItemClickListener(
                         new MenuItem.OnMenuItemClickListener() {
                             public boolean onMenuItemClick(MenuItem item) {
@@ -762,10 +769,12 @@ public class MenuHelper {
                                         handler, activity);
                             }
                         }).setIcon(R.drawable.ic_menu_3d_globe);
+            requiresImageItems.add(showOnMapItem);
         }
 
-        if ((!isImage) && ((inclusions & INCLUDE_VIEWPLAY_MENU) != 0)) {
-            menu.add(VIDEO_SAVING_ITEM, MENU_VIDEO_PLAY, 0, R.string.video_play)
+        if ((inclusions & INCLUDE_VIEWPLAY_MENU) != 0) {
+            MenuItem videoPlayItem = menu.add(VIDEO_SAVING_ITEM,
+                MENU_VIDEO_PLAY, 0, R.string.video_play)
                 .setOnMenuItemClickListener(
                 new MenuItem.OnMenuItemClickListener() {
                 public boolean onMenuItemClick(MenuItem item) {
@@ -778,6 +787,9 @@ public class MenuHelper {
                     return true;
                 }
             });
+            videoPlayItem.setIcon(
+                    com.android.internal.R.drawable.ic_menu_play_clip);
+            requiresVideoItems.add(videoPlayItem);
         }
 
         return new MenuItemsResult() {
@@ -788,16 +800,31 @@ public class MenuHelper {
                 if (image == null) {
                     return;
                 }
-                boolean readOnly = image.isReadonly();
-                boolean isDrm = image.isDrm();
 
-                for (MenuItem item : requiresWriteAccessItems) {
-                    item.setVisible(!readOnly);
-                    item.setEnabled(!readOnly);
+                ArrayList<MenuItem> enableList = new ArrayList<MenuItem>();
+                ArrayList<MenuItem> disableList = new ArrayList<MenuItem>();
+                ArrayList<MenuItem> list;
+
+                list = image.isReadonly() ? disableList : enableList;
+                list.addAll(requiresWriteAccessItems);
+
+                list = image.isDrm() ? disableList : enableList;
+                list.addAll(requiresNoDrmAccessItems);
+
+                list = ImageManager.isImage(image) ? enableList : disableList;
+                list.addAll(requiresImageItems);
+
+                list = ImageManager.isVideo(image) ? enableList : disableList;
+                list.addAll(requiresVideoItems);
+                
+                for (MenuItem item : enableList) {
+                    item.setVisible(true);
+                    item.setEnabled(true);
                 }
-                for (MenuItem item : requiresNoDrmAccessItems) {
-                    item.setVisible(!isDrm);
-                    item.setEnabled(!isDrm);
+
+                for (MenuItem item : disableList) {
+                    item.setVisible(false);
+                    item.setEnabled(false);
                 }
             }
 
@@ -815,56 +842,63 @@ public class MenuHelper {
         deleteImpl(activity, onDelete, false);
     }
 
-    static void deleteImage(Activity activity, Runnable onDelete,
-            IImage image) {
-        if (image != null) {
-            deleteImpl(activity, onDelete, ImageManager.isImage(image));
-        }
+    static void deleteImage(
+            Activity activity, Runnable onDelete, IImage image) {
+        deleteImpl(activity, onDelete, ImageManager.isImage(image));
     }
 
-    private static void deleteImpl(Activity activity, final Runnable onDelete,
-            boolean isPhoto) {
-        boolean confirm = android.preference.PreferenceManager
-                .getDefaultSharedPreferences(activity)
-                .getBoolean("pref_gallery_confirm_delete_key", true);
-        if (!confirm) {
-            if (onDelete != null) {
-                onDelete.run();
-            }
+    static void deleteImpl(
+            Activity activity, Runnable onDelete, boolean isImage) {
+        boolean needConfirm = PreferenceManager
+                 .getDefaultSharedPreferences(activity)
+                 .getBoolean("pref_gallery_confirm_delete_key", true);
+        if (!needConfirm) {
+            if (onDelete != null) onDelete.run();
         } else {
-            displayDeleteDialog(activity, onDelete, isPhoto);
+            String title = activity.getString(R.string.confirm_delete_title);
+            String message = activity.getString(isImage
+                    ? R.string.confirm_delete_message
+                    : R.string.confirm_delete_video_message);
+            confirmAction(activity, title, message, onDelete);
         }
     }
 
-    private static void displayDeleteDialog(Activity activity,
-            final Runnable onDelete, boolean isPhoto) {
-        android.app.AlertDialog.Builder b =
-                new android.app.AlertDialog.Builder(activity);
-        b.setIcon(android.R.drawable.ic_dialog_alert);
-        b.setTitle(R.string.confirm_delete_title);
-        b.setMessage(isPhoto
-                ? R.string.confirm_delete_message
-                : R.string.confirm_delete_video_message);
-        b.setPositiveButton(android.R.string.ok,
-                new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface v,
-                                        int x) {
-                        if (onDelete != null) {
-                            onDelete.run();
-                        }
-                    }
-                });
-        b.setNegativeButton(android.R.string.cancel,
-                new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface v,
-                                        int x) {
-                    }
-                });
-        b.create().show();
+    public static void deleteMultiple(Context context, Runnable action) {
+        boolean needConfirm = PreferenceManager
+            .getDefaultSharedPreferences(context)
+            .getBoolean("pref_gallery_confirm_delete_key", true);
+        if (!needConfirm) {
+            if (action != null) action.run();
+        } else {
+            String title = context.getString(R.string.confirm_delete_title);
+            String message = context.getString(
+                    R.string.confirm_delete_multiple_message);
+            confirmAction(context, title, message, action);
+        }
     }
 
-    static void addSwitchModeMenuItem(Menu menu, final Activity activity,
-            final boolean switchToVideo) {
+    public static void confirmAction(Context context, String title,
+            String message, final Runnable action) {
+        OnClickListener listener = new OnClickListener() {
+            public void onClick(DialogInterface dialog, int which) {
+                switch (which) {
+                    case DialogInterface.BUTTON_POSITIVE:
+                        if (action != null) action.run();
+                }
+            }
+        };
+        new AlertDialog.Builder(context)
+            .setIcon(android.R.drawable.ic_dialog_alert)
+            .setTitle(title)
+            .setMessage(message)
+            .setPositiveButton(android.R.string.ok, listener)
+            .setNegativeButton(android.R.string.cancel, listener)
+            .create()
+            .show();
+    }
+
+    static void addSwitchModeMenuItem(
+            Menu menu, final Activity activity, boolean switchToVideo) {
         int group = switchToVideo
                 ? MenuHelper.IMAGE_MODE_ITEM
                 : MenuHelper.VIDEO_MODE_ITEM;
@@ -874,43 +908,46 @@ public class MenuHelper {
         int iconId = switchToVideo
                 ? R.drawable.ic_menu_camera_video_view
                 : android.R.drawable.ic_menu_camera;
+        final String action = switchToVideo
+                ? MediaStore.INTENT_ACTION_VIDEO_CAMERA
+                : MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA;
         MenuItem item = menu.add(group, MENU_SWITCH_CAMERA_MODE, 0, labelId)
                 .setOnMenuItemClickListener(new OnMenuItemClickListener() {
-                    public boolean onMenuItemClick(MenuItem item) {
-                        return onSwitchModeClicked(activity, switchToVideo);
-                    }
-                });
+            public boolean onMenuItemClick(MenuItem item) {
+                startCameraActivity(activity, action);
+                return true;
+            }
+        });
         item.setIcon(iconId);
     }
 
-    private static boolean onSwitchModeClicked(Activity activity,
-                boolean switchToVideo) {
-        String action = switchToVideo
-                ? MediaStore.INTENT_ACTION_VIDEO_CAMERA
-                : MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA;
+    private static void startCameraActivity(Activity activity, String action) {
         Intent intent = new Intent(action);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+
+        // Keep the camera instance for a while.
+        // This avoids re-opening the camera and saves time.
+        CameraHolder.instance().keep();
+
         activity.startActivity(intent);
-        return true;
     }
 
-    static void gotoStillImageCapture(Activity activity) {
-        Intent intent = new Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
-        intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        try {
-            activity.startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            Log.e(TAG, "Could not start still image capture activity", e);
-        }
+    public static void gotoVideoMode(Activity activity) {
+        startCameraActivity(activity, MediaStore.INTENT_ACTION_VIDEO_CAMERA);
     }
 
-    static void gotoCameraImageGallery(Activity activity) {
+    public static void gotoCameraMode(Activity activity) {
+        startCameraActivity(
+                activity, MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA);
+    }
+
+    public static void gotoCameraImageGallery(Activity activity) {
         gotoGallery(activity, R.string.gallery_camera_bucket_name,
                 ImageManager.INCLUDE_IMAGES);
     }
 
-    static void gotoCameraVideoGallery(Activity activity) {
+    public static void gotoCameraVideoGallery(Activity activity) {
         gotoGallery(activity, R.string.gallery_camera_videos_bucket_name,
                 ImageManager.INCLUDE_VIDEOS);
     }
@@ -979,7 +1016,7 @@ public class MenuHelper {
         addCaptureVideoMenuItems(menu, activity);
     }
 
-    public static String formatDuration(final Activity activity,
+    public static String formatDuration(final Context context,
             int durationMs) {
         int duration = durationMs / 1000;
         int h = duration / 3600;
@@ -988,10 +1025,10 @@ public class MenuHelper {
         String durationValue;
         if (h == 0) {
             durationValue = String.format(
-                    activity.getString(R.string.details_ms), m, s);
+                    context.getString(R.string.details_ms), m, s);
         } else {
             durationValue = String.format(
-                    activity.getString(R.string.details_hms), h, m, s);
+                    context.getString(R.string.details_hms), h, m, s);
         }
         return durationValue;
     }
