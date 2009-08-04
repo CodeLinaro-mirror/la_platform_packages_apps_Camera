@@ -563,7 +563,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         super.onResume();
 
         //setScreenTimeoutLong();
-        //mPausing = false;
+        mPausing = false;
         
         readVideoSizePreference();
         if (!mPreviewing) {
@@ -1010,14 +1010,6 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             }
         }
         
-        // Use the same frame rate for both, since internally
-        // if the frame rate is too large, it can cause camera to become
-        // unstable. We need to fix the MediaRecorder to disable the support
-        // of setting frame rate for now.
-        mMediaRecorder.setVideoFrameRate(20);
-        mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
-        mMediaRecorder.setVideoEncoder(MediaRecorder.VideoEncoder.H263);
-        mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
 
         // Set maximum file size.

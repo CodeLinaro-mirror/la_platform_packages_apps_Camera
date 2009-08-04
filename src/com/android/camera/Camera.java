@@ -502,6 +502,12 @@ public class Camera extends Activity implements View.OnClickListener,
                 mRawPictureCallbackTime - mShutterCallbackTime;
             Log.v(TAG, "mShutterAndRawPictureCallbackTime = "
                     + mShutterAndRawPictureCallbackTime + "ms");
+
+            mStatus = SNAPSHOT_COMPLETED;
+
+            if (mKeepAndRestartPreview) {
+                mHandler.sendEmptyMessage(RESTART_PREVIEW);
+            }
         }
     }
 
@@ -793,7 +799,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
 //            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
-//            incrementkeypress();
+            incrementkeypress();
 
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     new JpegPictureCallback(loc));
@@ -816,6 +822,8 @@ public class Camera extends Activity implements View.OnClickListener,
             }
 
             mStatus = SNAPSHOT_IN_PROGRESS;
+
+            mKeepAndRestartPreview = true;
 
             mImageCapture.initiate();
         }
@@ -1567,28 +1575,6 @@ public class Camera extends Activity implements View.OnClickListener,
             initializeSecondTime();
         }
 
-        mSurfaceHolder = holder;
-        mViewFinderWidth = w;
-        mViewFinderHeight = h;
-
-        // Sometimes surfaceChanged is called after onPause. Ignore it.
-        if (mPausing) return;
-
-        // Set preview display if the surface is being created. Preview was
-        // already started.
-        if (holder.isCreating()) {
-            setPreviewDisplay(holder);
-        }
-
-        // If first time initialization is not finished, send a message to do
-        // it later. We want to finish surfaceChanged as soon as possible to let
-        // user see preview first.
-        if (!mFirstTimeInitialized) {
-            mHandler.sendEmptyMessage(FIRST_TIME_INIT);
-        } else {
-            initializeSecondTime();
-        }
-
 //        boolean preview = holder.isCreating();
 
         /* These variables need to be initialised
@@ -1696,91 +1682,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         setPreviewDisplay(mSurfaceHolder);
 
-	setCameraParameter();
-
-        // request the preview size, the hardware may not honor it,
-        // if we depended on it we would have to query the size again
-        //mParameters = mCameraDevice.getParameters();
-
-        /* Always set preview resolution in Landscape Mode.
-         * Currently Surface Flinger swaps the dimensions as if it
-         * runs in Portrait Mode(onSurfaceChanged). To overcome this, we need to
-         * swap the dimensions in case width is less than height.
-         * i.e Portrait Mode.
-         */
-/*         if ( w < h )
-        {
-            int temp = w;
-            w = h;
-            h = temp;
-            Log.i(TAG, "Swapped dimensions W = " + w + " H = " + h);
-        }
-        mParameters.setPreviewSize(w, h);
-
-        // Set white balance parameter.
-        String whiteBalance = mPreferences.getString(
-                CameraSettings.KEY_WHITE_BALANCE,
-                getString(R.string.pref_camera_whitebalance_default));
-        mParameters.set(PARM_WHITE_BALANCE, whiteBalance);
-
-        // Set effect parameter.
-        String effect = mPreferences.getString(
-                CameraSettings.KEY_EFFECT,
-                getString(R.string.pref_camera_effect_default));
-        mParameters.set(PARM_EFFECT, effect);
-
-        android.hardware.Camera.Parameters p = mCameraDevice.getParameters();
-        p.setPreviewSize(w, h);
-
-        String white_balance_value = mPreferences.getString(CameraSettings.KEY_WHITE_BALANCE, CameraSettings.DEFAULT_WHITE_BALANCE_VALUE).toLowerCase();
-
-        String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
-
-        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase(); 
-
-//        Uncomment to enable Auto Detection UI setting
-       // Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
-        
-		mCameraEnabled = 1;
-
-        // Uncomment to enable Auto Flash UI setting
-	//String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
-        
-
-        mParameters.set("zoom", String.valueOf(mZoom));
-        p.set("whitebalance", white_balance_value);
-        p.set("effect", color_effects_value);
-        p.set("antibanding", anti_banding_value); */
-        /* Uncomment to enable Auto Detection UI setting
-        p.set("autodetection", String.valueOf(auto_detection_value));
-        */
-        /* Uncomment to enable Auto Flash UI setting
-        p.set("flash", autoFlash);
-        */
-/*	p.set("luma-adaptation",  String.valueOf(mbrightness));
-
-        mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
-
-        String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE,getString(R.string.pref_camera_picturesize_default) );
-
-        if (picture_size.equals("XGA"))
-            mParameters.setPictureSize(1024, 768);
-        else if (picture_size.equals("SVGA"))
-            mParameters.setPictureSize(800, 600);
-        else if (picture_size.equals("VGA"))
-            mParameters.setPictureSize(640, 480);
-        else if (picture_size.equals("QVGA"))
-            mParameters.setPictureSize(320, 240);
-        else if (picture_size.equals("QCIF"))
-            mParameters.setPictureSize(176, 144);
-        else
-            mParameters.setPictureSize(640, 480);   // default dimensions : VGA 
-        try {
-            mCameraDevice.setParameters(mParameters);
-        } catch (IllegalArgumentException e) {
-            // Ignore this error, it happens in the simulator.
-        } */
-
+        setCameraParameter();
 
         final long wallTimeStart = SystemClock.elapsedRealtime();
         final long threadTimeStart = Debug.threadCpuTimeNanos();
@@ -1835,8 +1737,67 @@ public class Camera extends Activity implements View.OnClickListener,
                 CameraSettings.KEY_JPEG_QUALITY,
                 getString(R.string.pref_camera_jpeg_quality_default));
         mParameters.set(PARM_JPEG_QUALITY, jpegQuality);
+        // Set white balance parameter.
+        String whiteBalance = mPreferences.getString(
+                CameraSettings.KEY_WHITE_BALANCE,
+                getString(R.string.pref_camera_whitebalance_default));
+        mParameters.set(PARM_WHITE_BALANCE, whiteBalance);
 
+        // Set effect parameter.
+        String effect = mPreferences.getString(
+                CameraSettings.KEY_EFFECT,
+                getString(R.string.pref_camera_effect_default));
+        mParameters.set(PARM_EFFECT, effect);
+
+        String white_balance_value = mPreferences.getString(CameraSettings.KEY_WHITE_BALANCE, CameraSettings.DEFAULT_WHITE_BALANCE_VALUE).toLowerCase();
+
+        String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
+
+        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase();
+
+        //Uncomment to enable Auto Detection UI setting
+        // Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
+
+        mCameraEnabled = 1;
+
+        // Uncomment to enable Auto Flash UI setting
+        //String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
+
+        mParameters.set("zoom", String.valueOf(mZoom));
+        mParameters.set("whitebalance", white_balance_value);
+        mParameters.set("effect", color_effects_value);
+        mParameters.set("antibanding", anti_banding_value);
+
+        /* Uncomment to enable Auto Detection UI setting
+          p.set("autodetection", String.valueOf(auto_detection_value));
+        */
+
+        /* Uncomment to enable Auto Flash UI setting
+          p.set("flash", autoFlash);
+         */
+
+        mParameters.set("luma-adaptation",  String.valueOf(mbrightness));
+        mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
+
+        String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE,getString(R.string.pref_camera_picturesize_default) );
+
+        if (picture_size.equals("XGA"))
+            mParameters.setPictureSize(1024, 768);
+        else if (picture_size.equals("SVGA"))
+            mParameters.setPictureSize(800, 600);
+        else if (picture_size.equals("VGA"))
+            mParameters.setPictureSize(640, 480);
+        else if (picture_size.equals("QVGA"))
+            mParameters.setPictureSize(320, 240);
+        else if (picture_size.equals("QCIF"))
+            mParameters.setPictureSize(176, 144);
+        else
+            mParameters.setPictureSize(640, 480);   // default dimensions : VGA
+        try {
         mCameraDevice.setParameters(mParameters);
+        } catch (IllegalArgumentException e) {
+            // Ignore this error, it happens in the simulator.
+        }
     }
 
     void gotoGallery() {

@@ -41,7 +41,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_VIDEO_DURATION =
             "pref_camera_video_duration_key";
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
-    public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
+    //public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
     public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
@@ -60,9 +60,10 @@ public class CameraSettings extends PreferenceActivity implements
     public static final boolean DEFAULT_AUTO_FOCUS_VALUE = false;
     */
 
-    //public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
+    public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
     public static final String DEFAULT_JPEG_QUALITY_VALUE = "85";
-   
+    public static final String TAG = "CameraSettings";
+
     /* Uncomment to enable Auto Detection UI setting
     public static final String KEY_AUTO_DETECTION = "pref_camera_autodetection_key";
     public static final boolean DEFAULT_AUTO_DETECTION_VALUE = false;
