@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Needed by the ZoomRingController to set the bit saying we've already shown the
          tutorial toast. -->
@@ -205,6 +207,11 @@
                 <action android:name="android.intent.action.SET_WALLPAPER" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+        </activity>
+
+        <activity android:name=".bluetooth.BluetoothDevicePicker"
+                  android:label="@string/bluetooth_device_picker_title"
+                  android:theme="@android:style/Theme.NoTitleBar">
         </activity>
 
         <receiver android:name="PhotoAppWidgetProvider" android:label="@string/gadget_title">

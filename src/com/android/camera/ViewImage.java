@@ -17,13 +17,18 @@
 
 package com.android.camera;
 
+import com.android.camera.bluetooth.BluetoothObexTransfer;
+import com.android.camera.bluetooth.BluetoothDevicePicker;
 import com.android.camera.gallery.Cancelable;
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
 import com.android.camera.gallery.VideoObject;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.app.ProgressDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -32,6 +37,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
+import android.os.SystemProperties;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.util.AttributeSet;
@@ -143,6 +149,11 @@ public class ViewImage extends Activity implements View.OnClickListener {
     private MenuHelper.MenuItemsResult mImageMenuRunnable;
 
     private Runnable mDismissOnScreenControlsRunnable;
+
+    /* For Sending file over Bluetooth */
+    public static BluetoothObexTransfer mBluetoothObexTransfer = null;
+    public static final int DIALOG_BT_PROGRESS = 1;
+    public static final int DIALOG_BT_PROGRESS_INDETERMINATE = 2;
 
     private void updateNextPrevControls() {
         boolean showPrev = mCurrentPosition > 0;
@@ -257,7 +268,9 @@ public class ViewImage extends Activity implements View.OnClickListener {
         if (mZoomButtonsController != null) {
             mZoomButtonsController.setVisible(false);
         }
-
+        if(mBluetoothObexTransfer != null) {
+            mBluetoothObexTransfer.onDestroy();
+        }
         super.onDestroy();
     }
 
@@ -437,6 +450,14 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         Uri uri = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
         MenuHelper.enableShareMenuItem(menu, !MenuHelper.isMMSUri(uri));
+
+        boolean bluetoothObexEnabled = false;
+        if (mBluetoothObexTransfer != null) {
+           if (mBluetoothObexTransfer.isBluetoothEnabled()) {
+              bluetoothObexEnabled = true;
+           }
+        }
+        MenuHelper.enableShareBluetoothMenuItem(menu, bluetoothObexEnabled);
 
         return true;
     }
@@ -628,7 +649,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
             mNextImageView.setFocusable(true);
             mPrevImageView.setFocusable(true);
         }
-
+        /* For Sending Media File over Bluetooth */
+        if (SystemProperties.getBoolean("ro.qualcomm.proprietary_obex", false)) {
+          mBluetoothObexTransfer = new BluetoothObexTransfer(ViewImage.this, mTransferProgressCallback);
+        }
     }
 
     private void updateActionIcons() {
@@ -1010,7 +1034,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
             }
             case R.id.setas: {
                 IImage image = mAllImages.getImageAt(mCurrentPosition);
-                Intent intent = Util.createSetAsIntent(image);                
+                Intent intent = Util.createSetAsIntent(image);
                 try {
                     startActivity(Intent.createChooser(
                             intent, getText(R.string.setImage)));
@@ -1055,7 +1079,30 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     }
                 }
                 break;
+
+            case MenuHelper.SUBACTIVITY_PICK_BT_DEVICE:
+                if (resultCode == RESULT_OK && data != null) {
+                   /* Initiate the transfer */
+                   if( mBluetoothObexTransfer != null) {
+                      // obtain the Server name and Address
+                      Uri uri = data.getData();
+                      String devAddress = data.getStringExtra(BluetoothDevicePicker.ADDRESS);
+                      String devName = data.getStringExtra(BluetoothDevicePicker.NAME);
+                      mBluetoothObexTransfer.sendMedia(uri, devAddress, this);
+                    }
+                }//if(result Ok)
+                break;
         }
+    }
+
+    @Override
+    protected Dialog onCreateDialog(int id) {
+        switch (id) {
+        case DIALOG_BT_PROGRESS:
+        case DIALOG_BT_PROGRESS_INDETERMINATE:
+            return createBluetoothProgressDialog(id);
+        }
+        return null;
     }
 
     static class LocalHandler extends Handler {
@@ -1088,6 +1135,120 @@ public class ViewImage extends Activity implements View.OnClickListener {
             removeMessages(IMAGE_GETTER_CALLBACK);
         }
     }
+
+    /*************************************
+      Bluetooth transfer related UI - Start
+      ************************************ */
+    /** Dialog that displays the progress of the Put/Get */
+    private ProgressDialog mProgressDialog=null;
+    private int mProgressDlgId ;
+    private BluetoothObexTransfer.TransferProgressCallback mTransferProgressCallback = new BluetoothObexTransfer.TransferProgressCallback () {
+
+       public void onStart(boolean showCancelProgress) {
+          if(mBluetoothObexTransfer != null)
+          {
+             if (showCancelProgress) {
+                showDialog(DIALOG_BT_PROGRESS);
+             }
+             else
+             {
+                showDialog(DIALOG_BT_PROGRESS_INDETERMINATE);
+             }
+             if(mProgressHandler != null) {
+                mProgressHandler.sendEmptyMessage(0);
+             }
+          }
+       }
+
+       public void onUpdate() {
+           if(mProgressHandler != null) {
+              mProgressHandler.sendEmptyMessage(0);
+           }
+       }
+
+       public void onComplete() {
+           if(mProgressHandler != null) {
+              mProgressHandler.sendEmptyMessage(0);
+           }
+       }
+    };
+
+    private Handler mProgressHandler = new Handler() {
+        @Override
+        public void handleMessage(Message msg) {
+            super.handleMessage(msg);
+            if (mProgressDialog != null) {
+               if(mBluetoothObexTransfer.isTransferinProgress()) {
+                  mProgressDialog.setTitle(mBluetoothObexTransfer.getActiveRemoteOPPServerName());
+                  mProgressDialog.setMessage(mBluetoothObexTransfer.getTransferFileMessage());
+                  if (! mProgressDialog.isIndeterminate()) {
+                     mProgressDialog.setMax((int)mBluetoothObexTransfer.getTotalBytes());
+                     mProgressDialog.setProgress((int)mBluetoothObexTransfer.getDoneBytes());
+                  }
+                  mProgressHandler.sendEmptyMessageDelayed(0, 200);
+               }
+               else
+               {
+                  removeDialog(mProgressDlgId);
+                  mProgressDialog=null;
+               }
+            }
+        }
+    };
+
+    private Dialog createBluetoothProgressDialog(int id) {
+       Dialog dlg = null;
+       if(mBluetoothObexTransfer != null)
+       {
+           mProgressDlgId = id;
+          /* If the transfer completed even before the progress dialog is launched,
+             no need to open the transfer progress
+             */
+          if(mBluetoothObexTransfer.isTransferinProgress()) {
+             mProgressDialog = new ProgressDialog(ViewImage.this);
+
+             mProgressDialog.setTitle(mBluetoothObexTransfer.getActiveRemoteOPPServerName());
+             mProgressDialog.setMessage(mBluetoothObexTransfer.getTransferFileMessage());
+             mProgressDialog.setIcon(R.drawable.ic_bluetooth);
+             if(mProgressDlgId == DIALOG_BT_PROGRESS)
+             {
+                mProgressDialog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+
+                mProgressDialog.setMax((int)mBluetoothObexTransfer.getTotalBytes());
+                mProgressDialog.setProgress((int)mBluetoothObexTransfer.getDoneBytes());
+                mProgressDialog.setButton(DialogInterface.BUTTON_POSITIVE,
+                                          getText(R.string.cancel_transfer),
+                    new DialogInterface.OnClickListener() {
+                   @Override
+                    public void onClick(DialogInterface dialog, int whichButton) {
+                      if(mBluetoothObexTransfer != null)
+                      {
+                         mBluetoothObexTransfer.progressCanceled();
+                      }
+                    }
+                }
+                );
+                mProgressDialog.setOnCancelListener(new DialogInterface.OnCancelListener() {
+                   @Override
+                   public void onCancel(DialogInterface dialog) {
+                      if(mBluetoothObexTransfer != null)
+                      {
+                         mBluetoothObexTransfer.progressCanceled();
+                      }
+                   }
+                }
+                );
+             }
+             else {
+                mProgressDialog.setProgressStyle(ProgressDialog.STYLE_SPINNER);
+             }
+          }
+       }
+       return mProgressDialog;
+    }
+    /*************************************
+      Bluetooth transfer related UI - End
+      ************************************ */
 }
 
 class ImageViewTouch extends ImageViewTouchBase {

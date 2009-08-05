@@ -17,8 +17,6 @@
 
 package com.android.camera;
 
-import com.android.camera.gallery.IImage;
-
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -33,6 +31,7 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.StatFs;
+import android.os.SystemProperties;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Images;
@@ -54,6 +53,10 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
+
+/** Bluetooth Send related */
+import com.android.camera.bluetooth.BluetoothDevicePicker;
+import com.android.camera.gallery.IImage;
 
 /**
  * A utility class to handle various kinds of menu operations.
@@ -91,6 +94,7 @@ public class MenuHelper {
     public static final int MENU_IMAGE_TOSS = 22;
     public static final int MENU_VIDEO_PLAY = 23;
     public static final int MENU_VIDEO_SHARE = 24;
+    public static final int MENU_BLUETOOTH_SHARE = 25;
 
     public static final int NO_STORAGE_ERROR = -1;
     public static final int CANNOT_STAT_ERROR = -2;
@@ -102,6 +106,9 @@ public class MenuHelper {
     /** Activity result code used to report crop results.
      */
     public static final int RESULT_COMMON_MENU_CROP = 490;
+
+    /* For Sending Music file over Bluetooth */
+    public static final int SUBACTIVITY_PICK_BT_DEVICE = 1;
 
     public interface MenuItemsResult {
         public void gettingReadyToOpen(Menu menu, IImage image);
@@ -149,6 +156,14 @@ public class MenuHelper {
 
     public static void enableShareMenuItem(Menu menu, boolean enabled) {
         MenuItem item = menu.findItem(MENU_IMAGE_SHARE);
+        if (item != null) {
+            item.setVisible(enabled);
+            item.setEnabled(enabled);
+        }
+    }
+
+    public static void enableShareBluetoothMenuItem(Menu menu, boolean enabled) {
+        MenuItem item = menu.findItem(MENU_BLUETOOTH_SHARE);
         if (item != null) {
             item.setVisible(enabled);
             item.setEnabled(enabled);
@@ -723,15 +738,77 @@ public class MenuHelper {
         }
 
         if ((inclusions & INCLUDE_SHARE_MENU) != 0) {
-            MenuItem item1 = menu.add(IMAGE_SAVING_ITEM, MENU_IMAGE_SHARE, 10,
-                    R.string.camera_share).setOnMenuItemClickListener(
+
+            Log.v(TAG, ">>>>> add share");
+
+            // Create a SubMenu for share options
+            SubMenu sub = menu.addSubMenu(IMAGE_SAVING_ITEM, MENU_IMAGE_SHARE, 10,
+                    R.string.menu_share);
+            sub.setIcon(android.R.drawable.ic_menu_share);
+
+            // Options for sharing: MMS
+            MenuItem mms = sub.add(0,0,0, R.string.menu_send_mms);
+
+            // Set listeners for MMS.
+            mms.setOnMenuItemClickListener(
                     new MenuItem.OnMenuItemClickListener() {
-                        public boolean onMenuItemClick(MenuItem item) {
-                            return onImageShareClicked(onInvoke, activity);
+                    public boolean onMenuItemClick(MenuItem item)
+                    {
+                    onInvoke.run(new MenuCallback() {
+                        public void run(Uri u, IImage image) {
+                                if (image == null)
+                                return;
+                            Intent intent = new Intent();
+                            intent.setAction(Intent.ACTION_SEND);
+                            String mimeType = image.getMimeType();
+                            intent.setType(mimeType);
+                            intent.putExtra(Intent.EXTRA_STREAM, u);
+                            boolean isImage = ImageManager.isImageMimeType(mimeType);
+                            try {
+                                activity.startActivity(Intent.createChooser(intent,
+                                        activity.getText(
+                                                isImage ? R.string.sendImage : R.string.sendVideo)));
+                            } catch (android.content.ActivityNotFoundException ex) {
+                                Toast.makeText(activity,
+                                        isImage ? R.string.no_way_to_share_image
+                                                : R.string.no_way_to_share_video,
+                                                Toast.LENGTH_SHORT).show();
+                            }
                         }
                     });
-            item1.setIcon(android.R.drawable.ic_menu_share);
-            MenuItem item = item1;
+                    return true;
+                }
+            });
+
+            // Options for sharing: Bluetooth
+            MenuItem bluetooth = sub.add(0,MENU_BLUETOOTH_SHARE,0, R.string.menu_send_bt);
+
+            // Set listeners for Bluetooth.
+            bluetooth.setOnMenuItemClickListener(
+                    new MenuItem.OnMenuItemClickListener() {
+                        public boolean onMenuItemClick(MenuItem item) {
+                        onInvoke.run(new MenuCallback() {
+                            public void run(Uri u, IImage image) {
+                                if (image == null) {
+                                    return;
+                                }
+                                else {
+                                    Intent intent = new Intent(activity, BluetoothDevicePicker.class);
+                                    intent.setAction(BluetoothDevicePicker.ACTION_SELECT_BLUETOOTH_DEVICE);
+                                    intent.setData(u);
+                                    try {
+                                        activity.startActivityForResult(intent, SUBACTIVITY_PICK_BT_DEVICE);
+                                    } catch (ActivityNotFoundException e) {
+                                        Log.e(TAG, "No Activity for : " + BluetoothDevicePicker.ACTION_SELECT_BLUETOOTH_DEVICE, e);
+                                    }
+                                }
+                        }
+                    });
+                    return true;
+                }
+            });
+            mms.setIcon(android.R.drawable.ic_menu_share);
+            MenuItem item = mms;
             requiresNoDrmAccessItems.add(item);
         }
 
@@ -816,7 +893,7 @@ public class MenuHelper {
 
                 list = ImageManager.isVideo(image) ? enableList : disableList;
                 list.addAll(requiresVideoItems);
-                
+
                 for (MenuItem item : enableList) {
                     item.setVisible(true);
                     item.setEnabled(true);
