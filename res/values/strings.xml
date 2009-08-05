@@ -183,7 +183,6 @@
     <!-- button indicating that the picture just taken should be cropped -->
     <string name="camera_crop">Crop</string>
 
-    <string name="pref_camera_iso_entry_auto">Auto</string>
 
     <!-- Toast after trying to share a picture indicating that there are no applications which are capable of so doing. -->
     <string name="no_way_to_share_image">This picture cannot be shared.</string>
@@ -333,31 +332,27 @@
     <!-- Settings screen, setting title text -->
     <!-- <string name="pref_camera_autodetection_title">Auto Detection</string> -->
 
-    <string name="pref_camera_iso_entry_high">High ISO</string>
-   
-    <string name="pref_camera_iso_value_auto">auto</string>
-
-    <string name="pref_camera_iso_value_high">high</string>
 
     <!-- Settings screen, White Balance/Lighting title -->
     <string name="pref_camera_whitebalance_title">White Balance/Lighting</string>
 
-    <!-- Default effect setting. Do not translate. -->
-    <string name="pref_camera_effect_default">off</string>
 
     <!-- Default White Balance/Lighting setting. -->
-<!--
     <string name="pref_camera_whitebalance_default">Auto</string>
--->
+
     <!-- Settings screen, White balance dialog radio button choices -->
+    <!-- custom twilight and shade are not yet supported -->
     <string name="pref_camera_whitebalance_entry_auto">Auto</string>
-    <string name="pref_camera_whitebalance_entry_custom">Custom</string>
+    <!-- <string name="pref_camera_whitebalance_entry_custom">Custom</string>-->
     <string name="pref_camera_whitebalance_entry_incandescent">Incandescent</string>
     <string name="pref_camera_whitebalance_entry_fluorescent">Fluorescent</string>
     <string name="pref_camera_whitebalance_entry_daylight">Daylight</string>
     <string name="pref_camera_whitebalance_entry_cloudy">Cloudy</string>
-    <string name="pref_camera_whitebalance_entry_twilight">Twilight</string>
-    <string name="pref_camera_whitebalance_entry_shade">Shade</string>
+    <!-- <string name="pref_camera_whitebalance_entry_twilight">Twilight</string>
+	 <string name="pref_camera_whitebalance_entry_shade">Shade</string> -->
+
+    <!-- Settings screen, white balance dialog title -->
+    <string name="pref_camera_whitebalance_dialogtitle">White balance</string>
 
     <!-- Settings screen, Color Effects title -->
     <string name="pref_camera_coloreffects_title">Color Effects</string>
@@ -388,8 +383,7 @@
     <string name="pref_camera_antibanding_entry_0">Off</string>
     <string name="pref_camera_antibanding_entry_1">50 Hz</string>
     <string name="pref_camera_antibanding_entry_2">60 Hz</string>
-    <!-- Keeping the "auto" entry commented -->
-    <!-- <string name="pref_camera_antibanding_entry_3">Auto</string> -->
+    <string name="pref_camera_antibanding_entry_3">Auto</string>
     <!-- Settings screen, Picture size title -->
 
     <string name="pref_camera_picturesize_title">Picture Size</string>
@@ -451,17 +445,7 @@
     <!-- Settings screen, Picture setting category title -->
     <string name="pref_camera_picture_settings_category">Picture settings</string>
 
-    <!-- Default white balance setting. Do not translate. -->
-    <string name="pref_camera_whitebalance_default">auto</string>
 
-
-    <!-- Settings screen, Select White balance title -->
-    <!--
-    <string name="pref_camera_whitebalance_title">Select white balance</string>
-    -->
-
-    <!-- Settings screen, white balance dialog title -->
-    <string name="pref_camera_whitebalance_dialogtitle">White balance</string>
     <!-- Default video duration setting. A numerical value. Do not translate. -->
 
     <string name="pref_camera_video_duration_default">1</string>
@@ -469,26 +453,26 @@
     <!-- Settings screen, Select Video duration title -->
     <string name="pref_camera_video_duration_title">Select video duration</string>
 
-    <!-- Settings screen, Select Effect title -->
-    <string name="pref_camera_effect_title">Select effect</string>
-
     <!-- Settings screen, Video duration dialog radio button choices -->
     <string name="pref_camera_video_duration_entry_1">1 minute (for sharing)</string>
     <string name="pref_camera_video_duration_entry_10">10 minutes</string>
     <string name="pref_camera_video_duration_entry_30">30 minutes</string>
 
+    <!-- Default effect setting. Do not translate. -->
+    <string name="pref_camera_effect_default">off</string>
+
+    <!-- Settings screen, Select Effect title -->
+    <string name="pref_camera_effect_title">Select effect</string>
+
     <!-- Settings screen, Effect dialog radio button choices -->
     <string name="pref_camera_effect_entry_off">Off</string>
-    <string name="pref_camera_effect_entry_bw">B/W</string>
+    <string name="pref_camera_effect_entry_mono">Mono</string>
     <string name="pref_camera_effect_entry_negative">Negative</string>
     <string name="pref_camera_effect_entry_solarize">Solarize</string>
-    <string name="pref_camera_effect_entry_pastel">Pastel</string>
-    <string name="pref_camera_effect_entry_mosaic">Mosaic</string>
-    <string name="pref_camera_effect_entry_resize">Resize</string>
     <string name="pref_camera_effect_entry_sepia">Sepia</string>
     <string name="pref_camera_effect_entry_posterize">Posterize</string>
-    <string name="pref_camera_effect_entry_whiteboard">Whiteboard</string>
-    <string name="pref_camera_effect_entry_blackboard">Blackboard</string>
+	 <!-- <string name="pref_camera_effect_entry_whiteboard">Whiteboard</string>
+	 <string name="pref_camera_effect_entry_blackboard">Blackboard</string> -->
     <string name="pref_camera_effect_entry_aqua">Aqua</string>
 
     <!-- Settings screen, effect dialog title -->
@@ -583,8 +567,8 @@
     <string name="pref_camera_focusmode_title">Select focus mode</string>
 
     <!-- Settings screen, Focue mode dialog radio button choices -->
-    <string name="pref_camera_focusmode_entry_auto">Auto</string>
-    <string name="pref_camera_focusmode_entry_infinity">Infinity</string>
+    <string name="pref_camera_focusmode_entry_auto">AutoFocus On</string>
+    <string name="pref_camera_focusmode_entry_infinity">AutoFocus Off</string>
 
     <!-- Focus mode entry values. Do not translate. -->
     <string name="pref_camera_focusmode_value_auto">auto</string>
@@ -592,6 +576,86 @@
 
     <!-- Settings screen, focus mode dialog title -->
     <string name="pref_camera_focusmode_dialogtitle">Focus mode</string>
+
+   <!-- Default iso setting. Do not translate. -->
+    <string name="pref_camera_iso_default">auto</string>
+
+    <!-- Settings screen, Select Iso title -->
+    <string name="pref_camera_iso_title">Select ISO</string>
+
+    <!-- Settings screen, ISO dialog radio button choices -->
+    <string name="pref_camera_iso_entry_auto">Auto</string>
+    <string name="pref_camera_iso_entry_isodeblur">ISODEBLUR</string>
+    <string name="pref_camera_iso_entry_iso100">ISO100</string>
+    <string name="pref_camera_iso_entry_iso200">ISO200</string>
+    <string name="pref_camera_iso_entry_iso400">ISO400</string>
+    <string name="pref_camera_iso_entry_iso800">ISO800</string>
+
+    <!-- ISO entry values. Do not translate. -->
+    <string name="pref_camera_iso_value_auto">auto</string>
+    <string name="pref_camera_iso_value_isodeblur">ISODEBLUR</string>
+    <string name="pref_camera_iso_value_iso100">ISO100</string>
+    <string name="pref_camera_iso_value_iso200">ISO200</string>
+    <string name="pref_camera_iso_value_iso400">ISO400</string>
+    <string name="pref_camera_iso_value_iso800">ISO800</string>
+
+    <!-- Settings screen, ISO dialog title -->
+    <string name="pref_camera_iso_dialogtitle">ISO</string>
+
+    <!-- Default auto exposure setting. Do not translate. -->
+    <string name="pref_camera_autoexposure_default">frameaverage</string>
+
+    <!-- Settings screen, Select auto exposure title -->
+    <string name="pref_camera_autoexposure_title">Select Auto Exposure Mode</string>
+
+    <!-- Settings screen, auto exposure dialog radio button choices -->
+    <string name="pref_camera_autoexposure_entry_frameaverage">Frame Average</string>
+    <string name="pref_camera_autoexposure_entry_centerweighted">Center Weighted</string>
+    <string name="pref_camera_autoexposure_entry_spotmetering">Spot Metering</string>
+
+    <!-- Auto exposure entry values. Do not translate. -->
+    <string name="pref_camera_autoexposure_value_frameaverage">frameaverage</string>
+    <string name="pref_camera_autoexposure_value_centerweighted">centerweighted</string>
+    <string name="pref_camera_autoexposure_value_spotmetering">spotmetering</string>
+
+    <!-- Settings screen, Auto exposure dialog title -->
+    <string name="pref_camera_autoexposure_dialogtitle">Auto Exposure</string>
+
+    <!-- Default auto lens shading setting. Do not translate. -->
+    <string name="pref_camera_lensshading_default">Enable</string>
+
+    <!-- Settings screen, Select lens shading title -->
+    <string name="pref_camera_lensshading_title">Lens Shading</string>
+
+    <!-- Settings screen, lens shading radio button choices -->
+    <string name="pref_camera_lensshading_entry_enable">Enable</string>
+    <string name="pref_camera_lensshading_entry_disable">Disable</string>
+
+    <!-- Lens shading entry values. Do not translate. -->
+    <string name="pref_camera_lensshading_value_enable">enable</string>
+    <string name="pref_camera_lensshading_value_disable">disable</string>
+
+    <!-- Settings screen, Lens shading dialog title -->
+    <string name="pref_camera_lensshading_dialogtitle">Lens shading</string>
+
+    <!-- Default Auto focus setting. Do not translate. -->
+    <string name="pref_camera_autofocus_default">auto</string>
+
+    <!-- Settings screen, Select Auto focus mode title -->
+    <string name="pref_camera_autofocus_title">Auto Focus</string>
+
+    <!-- Settings screen, Auto Focus radio button choices -->
+    <string name="pref_camera_autofocus_entry_normal">Normal</string>
+    <string name="pref_camera_autofocus_entry_macro">Macro</string>
+    <string name="pref_camera_autofocus_entry_auto">Auto</string>
+
+    <!-- Auto Focus entry values. Do not translate. -->
+    <string name="pref_camera_autofocus_value_normal">normal</string>
+    <string name="pref_camera_autofocus_value_macro">macro</string>
+    <string name="pref_camera_autofocus_value_auto">auto</string>
+
+    <!-- Settings screen, Auto Focus dialog title -->
+    <string name="pref_camera_autofocus_dialogtitle">Auto Focus</string>
 
     <!-- Menu item to go to the settings screen -->
     <string name="camerasettings">Settings</string>

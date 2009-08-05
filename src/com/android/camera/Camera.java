@@ -98,6 +98,10 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
+import com.android.camera.ExifInterface;
+import java.util.HashMap;
+import java.util.Date;
+
 /**
  * Activity of the Camera which used to see preview and take pictures.
  */
@@ -135,6 +139,11 @@ public class Camera extends Activity implements View.OnClickListener,
 
     public static final String PARM_WHITE_BALANCE = "whitebalance";
     public static final String PARM_EFFECT = "effect";
+    public static final String PARM_ISO = "iso";
+    public static final String PARM_AUTOEXPOSURE = "exposure";
+    public static final String PARM_LENSSHADING = "lensshading";
+    public static final String PARM_AUTOFOCUS = "autofocus";
+    public static final String PARM_ANTIBANDING = "antibanding";
     public static final String PARM_ZOOM = "zoom";
 
     private android.hardware.Camera.Parameters mParameters;
@@ -148,6 +157,11 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String PARM_GPS_ALTITUDE = "gps-altitude";
     public static final String PARM_GPS_TIMESTAMP = "gps-timestamp";
     public static final String SUPPORTED_ZOOM = "zoom-values";
+    public static final String SUPPORTED_EFFECT = "effect-values";
+    public static final String SUPPORTED_ISO = "iso-values";
+    public static final String SUPPORTED_AUTOEXPOSURE = "exposure-values";
+    public static final String SUPPORTED_LENSSHADING = "lensshading-values";
+    public static final String SUPPORTED_AUTOFOCUS = "autofocus-values";
     public static final String SUPPORTED_PICTURE_SIZE = "picture-size-values";
 
     private OrientationEventListener mOrientationListener;
@@ -207,7 +221,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private static  int keypresscount = 0;
     private static  int keyup = 0;
     private boolean mFocusStatus = false;
-    
+
     private boolean mIsImageCaptureIntent;
     private boolean mRecordLocation;
 
@@ -612,6 +626,65 @@ public class Camera extends Activity implements View.OnClickListener,
 
         Bitmap mCaptureOnlyBitmap;
 
+        private void storeLocationInfo(String filepath, Location loc)
+        {
+            ExifInterface mExif;
+            HashMap<String, String> mExifData;
+            Log.v(TAG, "in storeimage saving location info : file path = "+ filepath);
+            mExif = new ExifInterface(filepath);
+            mExifData = mExif.getAttributes();
+            if (loc != null)
+            {
+                double lat = loc.getLatitude();
+                double lon = loc.getLongitude();
+                boolean hasLatLon = (lat != 0.0d) || (lon != 0.0d);
+                Log.v(TAG, "in StoreImage location lat = " + lat + " lon = " + lon);
+
+                if (hasLatLon)
+                {
+                    String latRef= "N";
+                    String lonRef= "E";
+                    if(lat < 0) {
+                        latRef = "S";
+                        lat *= -1;
+                    }
+                    if (lon < 0) {
+                        lonRef = "W";
+                        lon *= -1;
+                    }
+                    mExifData.put("GPSLatitudeRef",latRef);
+                    mExifData.put("GPSLongitudeRef",lonRef);
+
+                    mExifData.put(ExifInterface.TAG_GPS_LATITUDE, mExif.makeLatLongString(lat));
+                    mExifData.put(ExifInterface.TAG_GPS_LONGITUDE, mExif.makeLatLongString(lon));
+
+                    if (loc.hasAltitude()) {
+                        Double altitude = loc.getAltitude();
+                        Double altitudeX1000 = altitude * 1000;
+                        long altitudeDividend = altitudeX1000.longValue();
+                        long altitudeDivisor = 1000;
+                        if(altitudeDividend < 0)
+                            altitudeDividend *= -1;
+                        Log.v(TAG, "has altitude :" + altitude.toString());
+                        if( altitude > 0){
+                            mExifData.put("GPSAltitudeRef", "0");
+                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
+                        } else {
+                            mExifData.put("GPSAltitudeRef", "1");
+                            altitude *= -1;
+                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
+                        }
+                    }
+                    if (loc.getTime() != 0) {
+                        String datetime =    DateFormat.format("yyyy:MM:dd hh:mm:ss", loc.getTime()).toString();
+                        mExifData.put("DateTime", datetime);
+                        Log.v(TAG,"datetime : " +  datetime);
+                    }
+                }
+                mExif.saveAttributes(mExifData);
+            }
+        }
+
         private void storeImage(byte[] data, Location loc) {
             try {
                 long dateTaken = System.currentTimeMillis();
@@ -639,6 +712,9 @@ public class Camera extends Activity implements View.OnClickListener,
                             new File(ImageManager.CAMERA_IMAGE_BUCKET_NAME,
                             name).length());
                 }
+                // store GPS information in  EXIF tags
+                storeLocationInfo(ImageManager.CAMERA_IMAGE_BUCKET_NAME+"/"+name, loc);
+
             } catch (Exception ex) {
                 Log.e(TAG, "Exception while compressing image.", ex);
             }
@@ -795,7 +871,6 @@ public class Camera extends Activity implements View.OnClickListener,
             mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
             mCameraDevice.setParameters(mParameters);
-            mCameraDevice.setParameters(parameters);
 
 //            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
@@ -927,32 +1002,32 @@ public class Camera extends Activity implements View.OnClickListener,
             mThumbController = new ThumbnailController(mLastPictureButton,
                     frame, mContentResolver);
             mThumbController.loadData(ImageManager.getLastImageThumbPath());
-        }
+      }
         mLastPictureButton = (ImageView) findViewById(R.id.last_picture_button);
         mLastPictureButton.setOnClickListener(this);
         mLastPictureButton.setVisibility(View.INVISIBLE);
-
+*/
         mShutterButton = (ShutterButton) findViewById(R.id.shutter_button);
         mShutterButton.setOnShutterButtonListener(this);
         mShutterButton.setVisibility(View.VISIBLE);
 
-	brightnessProgressBar = (ProgressBar) findViewById(R.id.progress);
-	if (brightnessProgressBar instanceof SeekBar) {
+        brightnessProgressBar = (ProgressBar) findViewById(R.id.progress);
+        if (brightnessProgressBar instanceof SeekBar) {
             SeekBar seeker = (SeekBar) brightnessProgressBar;
             seeker.setOnSeekBarChangeListener(mSeekListener);
         }
-	brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
-	brightnessProgressBar.setProgress(mbrightness);
-	View zoomControls = createZoomControls();
-	RelativeLayout root = (RelativeLayout) findViewById(R.id.camera);
-	RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
-			LayoutParams.WRAP_CONTENT,
-			LayoutParams.WRAP_CONTENT);
-	params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-	params.addRule(RelativeLayout.CENTER_HORIZONTAL);
+        brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
+        brightnessProgressBar.setProgress(mbrightness);
+        View zoomControls = createZoomControls();
+        RelativeLayout root = (RelativeLayout) findViewById(R.id.camera);
+        RelativeLayout.LayoutParams params = new RelativeLayout.LayoutParams(
+        LayoutParams.WRAP_CONTENT,
+        LayoutParams.WRAP_CONTENT);
+        params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        params.addRule(RelativeLayout.CENTER_HORIZONTAL);
         root.addView(zoomControls, params);
 
-        mFocusBlinkAnimation =
+/*        mFocusBlinkAnimation =
                 AnimationUtils.loadAnimation(this, R.anim.auto_focus_blink);
         mFocusBlinkAnimation.setRepeatCount(Animation.INFINITE);
         mFocusBlinkAnimation.setRepeatMode(Animation.REVERSE);
@@ -1386,6 +1461,13 @@ public class Camera extends Activity implements View.OnClickListener,
             mFocusStartTime = System.currentTimeMillis();
             mFocusState = FOCUSING;
             updateFocusIndicator();
+
+            // Set Auto focus parameter.
+            String autofocus = mPreferences.getString(CameraSettings.KEY_AUTOFOCUS,
+                                            getString(R.string.pref_camera_autofocus_default));
+            mParameters.set(PARM_AUTOFOCUS, autofocus);
+            mCameraDevice.setParameters(mParameters);
+
             mCameraDevice.autoFocus(mAutoFocusCallback);
         }
     }
@@ -1749,11 +1831,34 @@ public class Camera extends Activity implements View.OnClickListener,
                 getString(R.string.pref_camera_effect_default));
         mParameters.set(PARM_EFFECT, effect);
 
-        String white_balance_value = mPreferences.getString(CameraSettings.KEY_WHITE_BALANCE, CameraSettings.DEFAULT_WHITE_BALANCE_VALUE).toLowerCase();
+        // Set ISO parameter.
+        String iso = mPreferences.getString(
+                CameraSettings.KEY_ISO,
+                getString(R.string.pref_camera_iso_default));
+        mParameters.set(PARM_ISO, iso);
+
+        // Set Auto exposure parameter.
+        String auto_exposure = mPreferences.getString(
+               CameraSettings.KEY_AUTOEXPOSURE,
+               getString(R.string.pref_camera_autoexposure_default));
+        mParameters.set(PARM_AUTOEXPOSURE, auto_exposure);
+
+        // Set Lens shading parameter.
+        String lens_shading = mPreferences.getString(
+               CameraSettings.KEY_LENSSHADING,
+               getString(R.string.pref_camera_lensshading_default));
+        mParameters.set(PARM_LENSSHADING, lens_shading);
+
+        // Set Auto focus parameter.
+        String auto_focus = mPreferences.getString(
+               CameraSettings.KEY_AUTOFOCUS,
+               getString(R.string.pref_camera_autofocus_default));
+        mParameters.set(PARM_AUTOFOCUS, auto_focus);
 
         String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
 
-        String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase();
+       String anti_banding_value = mPreferences.getString(CameraSettings.KEY_ANTI_BANDING, CameraSettings.DEFAULT_ANTI_BANDING_VALUE).toLowerCase();
+       mParameters.set(PARM_ANTIBANDING, anti_banding_value);
 
         //Uncomment to enable Auto Detection UI setting
         // Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
@@ -1764,9 +1869,6 @@ public class Camera extends Activity implements View.OnClickListener,
         //String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
 
         mParameters.set("zoom", String.valueOf(mZoom));
-        mParameters.set("whitebalance", white_balance_value);
-        mParameters.set("effect", color_effects_value);
-        mParameters.set("antibanding", anti_banding_value);
 
         /* Uncomment to enable Auto Detection UI setting
           p.set("autodetection", String.valueOf(auto_detection_value));

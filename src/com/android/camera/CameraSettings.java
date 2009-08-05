@@ -37,13 +37,16 @@ public class CameraSettings extends PreferenceActivity implements
             "pref_camera_videoquality_key";
     public static final String KEY_EFFECT = "pref_camera_effect_key";
     public static final String KEY_RECORD_FORMAT = "pref_camera_videoformat_key";
-    public static final String KEY_BRIGHTNESS = "pref_camera_brightness_key";
+    //public static final String KEY_BRIGHTNESS = "pref_camera_brightness_key";
     public static final String KEY_VIDEO_DURATION =
             "pref_camera_video_duration_key";
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
     //public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
     public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
+    public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
+    public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
+    public static final String KEY_AUTOFOCUS = "pref_camera_autofocus_key";
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
@@ -110,12 +113,15 @@ public class CameraSettings extends PreferenceActivity implements
 
     private ListPreference mWhiteBalance;
     private ListPreference mEffect;
-    private ListPreference mBrightness;
+//    private ListPreference mBrightness;
     private ListPreference mVideoDuration;
     private ListPreference mPictureSize;
     private ListPreference mJpegQuality;
     private ListPreference mFocusMode;
     private ListPreference mIso;
+    private ListPreference mAutoexposure;
+    private ListPreference mLensshading;
+    private ListPreference mAutofocus;
 
     private Parameters mParameters;
 
@@ -154,11 +160,16 @@ public class CameraSettings extends PreferenceActivity implements
         */
         updateAntiBanding();
         updatePictureSize();
-        updateBrightnessSummary();
+//        updateBrightnessSummary();
         updateVideoDurationSummary();
         updatePictureSizeSummary();
         updateJpegQualitySummary();
         updateFocusModeSummary();
+        updateIsoSummary();
+        updateAutoexposureSummary();
+        updateLensshadingSummary();
+        updateAutofocusSummary();
+
     }
 
     private void initUI() {
@@ -183,13 +194,17 @@ public class CameraSettings extends PreferenceActivity implements
         mPictureSize = (ListPreference) findPreference(KEY_PICTURE_SIZE);
         mEffect = (ListPreference) findPreference(KEY_EFFECT);
 
-        mBrightness = (ListPreference) findPreference(KEY_BRIGHTNESS);
+//        mBrightness = (ListPreference) findPreference(KEY_BRIGHTNESS);
         mVideoDuration = (ListPreference) findPreference(KEY_VIDEO_DURATION);
 
         getPreferenceScreen().getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
 
         mFocusMode = (ListPreference) findPreference(KEY_FOCUS_MODE);
         mIso = (ListPreference) findPreference(KEY_ISO);
+        mAutoexposure = (ListPreference) findPreference(KEY_AUTOEXPOSURE);
+        mLensshading = (ListPreference) findPreference(KEY_LENSSHADING);
+        mAutofocus = (ListPreference) findPreference(KEY_AUTOFOCUS);
+
         getPreferenceScreen().getSharedPreferences().
                 registerOnSharedPreferenceChangeListener(this);
 
@@ -198,10 +213,38 @@ public class CameraSettings extends PreferenceActivity implements
         mParameters = device.getParameters();
         CameraHolder.instance().release();
 
+        // Create effect settings.
+        createSettings(mEffect, Camera.SUPPORTED_EFFECT,
+                       R.array.pref_camera_effect_entries,
+                       R.array.pref_camera_effect_entryvalues);
+
         // Create picture size settings.
         createSettings(mPictureSize, Camera.SUPPORTED_PICTURE_SIZE,
                        R.array.pref_camera_picturesize_entries,
                        R.array.pref_camera_picturesize_entryvalues);
+
+        // Create iso settings.
+        createSettings(mIso, Camera.SUPPORTED_ISO,
+                       R.array.pref_camera_iso_entries,
+                       R.array.pref_camera_iso_entryvalues);
+
+        // Create auto exposure settings.
+        createSettings(mAutoexposure,
+                       Camera.SUPPORTED_AUTOEXPOSURE,
+                       R.array.pref_camera_autoexposure_entries,
+                       R.array.pref_camera_autoexposure_entryvalues);
+
+        // Create lens shading settings.
+        createSettings(mLensshading,
+                       Camera.SUPPORTED_LENSSHADING,
+                       R.array.pref_camera_lensshading_entries,
+                       R.array.pref_camera_lensshading_entryvalues);
+
+        // Create auto focus settings.
+        createSettings(mAutofocus,
+                       Camera.SUPPORTED_AUTOFOCUS,
+                       R.array.pref_camera_autofocus_entries,
+                       R.array.pref_camera_autofocus_entryvalues);
 
         // Set default JPEG quality value if it is empty.
         if (mJpegQuality.getValue() == null) {
@@ -334,10 +377,10 @@ public class CameraSettings extends PreferenceActivity implements
         mAudioRecordFormat.setSummary(mAudioRecordFormat.getEntry());
     }
 
-    private void updateBrightnessSummary() {
+/*    private void updateBrightnessSummary() {
         mBrightness.setSummary(mBrightness.getEntry()); 
     }
-
+*/
     private void updateVideoDurationSummary() {
         mVideoDuration.setSummary(mVideoDuration.getEntry());
     }
@@ -353,6 +396,23 @@ public class CameraSettings extends PreferenceActivity implements
     private void updateFocusModeSummary() {
         mFocusMode.setSummary(mFocusMode.getEntry());
     }
+
+    private void updateIsoSummary() {
+        mIso.setSummary(mIso.getEntry());
+    }
+
+    private void updateAutoexposureSummary() {
+        mAutoexposure.setSummary(mAutoexposure.getEntry());
+    }
+
+    private void updateLensshadingSummary() {
+        mLensshading.setSummary(mLensshading.getEntry());
+    }
+
+    private void updateAutofocusSummary() {
+        mAutofocus.setSummary(mAutofocus.getEntry());
+    }
+
 
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
             String key) {
@@ -392,6 +452,14 @@ public class CameraSettings extends PreferenceActivity implements
         }
         else if (key.equals(KEY_EFFECT)) {
             updateEffectSummary();
+        } else if (key.equals(KEY_ISO)) {
+            updateIsoSummary();
+        } else if (key.equals(KEY_AUTOEXPOSURE)) {
+            updateAutoexposureSummary();
+        } else if (key.equals(KEY_LENSSHADING)) {
+            updateLensshadingSummary();
+        } else if (key.equals(KEY_AUTOFOCUS)) {
+            updateAutofocusSummary();
         } else if (key.equals(KEY_VIDEO_DURATION)) {
             updateVideoDurationSummary();
         } else if (key.equals(KEY_PICTURE_SIZE)) {

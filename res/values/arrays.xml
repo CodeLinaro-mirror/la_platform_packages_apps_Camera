@@ -49,56 +49,50 @@
     <!-- Camera Preferences White Balance dialog box entries -->
     <string-array name="pref_camera_whitebalance_entries">
         <item>@string/pref_camera_whitebalance_entry_auto</item>
-        <item>@string/pref_camera_whitebalance_entry_custom</item>
+        <!-- <item>@string/pref_camera_whitebalance_entry_custom</item> -->
         <item>@string/pref_camera_whitebalance_entry_incandescent</item>
         <item>@string/pref_camera_whitebalance_entry_fluorescent</item>
         <item>@string/pref_camera_whitebalance_entry_daylight</item>
         <item>@string/pref_camera_whitebalance_entry_cloudy</item>
-        <item>@string/pref_camera_whitebalance_entry_twilight</item>
-        <item>@string/pref_camera_whitebalance_entry_shade</item>
+        <!-- <item>@string/pref_camera_whitebalance_entry_twilight</item>
+        <item>@string/pref_camera_whitebalance_entry_shade</item> -->
     </string-array>
 
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_whitebalance_entryvalues">
         <item>auto</item>
-        <item>custom</item>
+        <!-- <item>custom</item> -->
         <item>incandescent</item>
         <item>fluorescent</item>
         <item>daylight</item>
         <item>cloudy</item>
-        <item>twilight</item>
-        <item>shade</item>
+        <!-- <item>twilight</item>
+        <item>shade</item> -->
     </string-array>
 
     <!-- Camera Preferences Effect dialog box entries -->
     <string-array name="pref_camera_effect_entries">
         <item>@string/pref_camera_effect_entry_off</item>
-        <item>@string/pref_camera_effect_entry_bw</item>
+        <item>@string/pref_camera_effect_entry_mono</item>
         <item>@string/pref_camera_effect_entry_negative</item>
         <item>@string/pref_camera_effect_entry_solarize</item>
-        <item>@string/pref_camera_effect_entry_pastel</item>
-        <item>@string/pref_camera_effect_entry_mosaic</item>
-        <item>@string/pref_camera_effect_entry_resize</item>
         <item>@string/pref_camera_effect_entry_sepia</item>
         <item>@string/pref_camera_effect_entry_posterize</item>
-        <item>@string/pref_camera_effect_entry_whiteboard</item>
-        <item>@string/pref_camera_effect_entry_blackboard</item>
+        <!-- <item>@string/pref_camera_effect_entry_whiteboard</item>
+        <item>@string/pref_camera_effect_entry_blackboard</item> -->
         <item>@string/pref_camera_effect_entry_aqua</item>
     </string-array>
 
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_effect_entryvalues">
         <item>off</item>
-        <item>b/w</item>
+        <item>mono</item>
         <item>negative</item>
         <item>solarize</item>
-        <item>pastel</item>
-        <item>mosaic</item>
-        <item>resize</item>
         <item>sepia</item>
         <item>posterize</item>
-        <item>whiteboard</item>
-        <item>blackboard</item>
+        <!-- <item>whiteboard</item>
+        <item>blackboard</item> -->
         <item>aqua</item>
     </string-array>
 
@@ -250,14 +244,15 @@
         <item>@string/pref_camera_antibanding_entry_0</item>
         <item>@string/pref_camera_antibanding_entry_1</item>
         <item>@string/pref_camera_antibanding_entry_2</item>
+        <item>@string/pref_camera_antibanding_entry_3</item>
     </string-array>
     <!-- Keeping the "auto" entry commented -->
-    <!-- <item>@string/pref_camera_antibanding_entry_3</item> -->
 
     <string-array name="pref_camera_antibanding_entryvalues">
         <item>off</item>
         <item>50hz</item>
         <item>60hz</item>
+        <item>auto</item>
     </string-array>
     <!-- Keeping the "auto" entry commented -->
     <!-- <item>auto</item> -->
@@ -312,16 +307,64 @@
         <item>QCIF</item>
     </string-array>
 
-    <!-- Camera Preferences ISO dialog box entries -->
+   <!-- Camera Preferences ISO dialog box entries -->
     <string-array name="pref_camera_iso_entries">
         <item>@string/pref_camera_iso_entry_auto</item>
-        <item>@string/pref_camera_iso_entry_high</item>
+        <item>@string/pref_camera_iso_entry_isodeblur</item>
+        <item>@string/pref_camera_iso_entry_iso100</item>
+        <item>@string/pref_camera_iso_entry_iso200</item>
+        <item>@string/pref_camera_iso_entry_iso400</item>
+        <item>@string/pref_camera_iso_entry_iso800</item>
     </string-array>
 
     <!-- Do not localize entryvalues -->
     <string-array name="pref_camera_iso_entryvalues">
         <item>@string/pref_camera_iso_value_auto</item>
-        <item>@string/pref_camera_iso_value_high</item>
+        <item>@string/pref_camera_iso_value_isodeblur</item>
+        <item>@string/pref_camera_iso_value_iso100</item>
+        <item>@string/pref_camera_iso_value_iso200</item>
+        <item>@string/pref_camera_iso_value_iso400</item>
+        <item>@string/pref_camera_iso_value_iso800</item>
+   </string-array>
+
+    <!-- Camera Preferences Auto Exposure dialog box entries -->
+    <string-array name="pref_camera_autoexposure_entries">
+        <item>@string/pref_camera_autoexposure_entry_frameaverage</item>
+        <item>@string/pref_camera_autoexposure_entry_centerweighted</item>
+        <item>@string/pref_camera_autoexposure_entry_spotmetering</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_autoexposure_entryvalues">
+        <item>@string/pref_camera_autoexposure_value_frameaverage</item>
+        <item>@string/pref_camera_autoexposure_value_centerweighted</item>
+        <item>@string/pref_camera_autoexposure_value_spotmetering</item>
+    </string-array>
+
+    <!-- Camera Preferences Lens shading dialog box entries -->
+    <string-array name="pref_camera_lensshading_entries">
+        <item>@string/pref_camera_lensshading_entry_enable</item>
+        <item>@string/pref_camera_lensshading_entry_disable</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_lensshading_entryvalues">
+        <item>@string/pref_camera_lensshading_value_enable</item>
+        <item>@string/pref_camera_lensshading_value_disable</item>
+    </string-array>
+
+    <!-- Camera Preferences Auto Focus dialog box entries -->
+    <string-array name="pref_camera_autofocus_entries">
+        <item>@string/pref_camera_autofocus_entry_normal</item>
+        <item>@string/pref_camera_autofocus_entry_macro</item>
+        <item>@string/pref_camera_autofocus_entry_auto</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_autofocus_entryvalues">
+        <item>@string/pref_camera_autofocus_value_normal</item>
+        <item>@string/pref_camera_autofocus_value_macro</item>
+        <item>@string/pref_camera_autofocus_value_auto</item>
     </string-array>
 
 </resources>
