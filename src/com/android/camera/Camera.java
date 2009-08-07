@@ -543,7 +543,6 @@ public class Camera extends Activity implements View.OnClickListener,
                 mJpegPictureCallbackTime - mRawPictureCallbackTime;
             Log.v(TAG, "mRawPictureAndJpegPictureCallbackTime = "
                     + mRawPictureAndJpegPictureCallbackTime + "ms");
-            mImageCapture.storeImage(jpegData, camera, mLocation);
 
             decrementkeypress();
             if (jpegData != null) {
