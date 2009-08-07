@@ -45,6 +45,9 @@ public class CameraSettings extends PreferenceActivity
     public static final boolean DEFAULT_AUTO_FOCUS_VALUE = false;
     */
 
+    public static final String KEY_FLIP = "pref_camera_flip_key";
+    public static final String DEFAULT_FLIP_VALUE = "0";
+
     public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
     public static final String DEFAULT_JPEG_QUALITY_VALUE = "85";
    
@@ -81,6 +84,7 @@ public class CameraSettings extends PreferenceActivity
     /* Uncomment to enable Auto focus UI setting
     private CheckBoxPreference mAutoFocus;
     */
+    private ListPreference mFlip;
     private ListPreference mJpegQuality;
     /* Uncomment to enable Auto Detection UI setting
     private CheckBoxPreference mAutoDetection;
@@ -113,6 +117,7 @@ public class CameraSettings extends PreferenceActivity
         super.onResume();
         updateVideoQuality();
         changeVideoFormat();
+        updateFlip();
         updateJpegQuality();
         /* Uncomment to enable Auto Flash UI setting
         updateAutoFlash();
@@ -135,6 +140,7 @@ public class CameraSettings extends PreferenceActivity
         /* Uncomment to enable Auto focus UI setting
         mAutoFocus = (CheckBoxPreference) findPreference(KEY_AUTO_FOCUS);
         */
+        mFlip = (ListPreference) findPreference(KEY_FLIP);
         mJpegQuality = (ListPreference) findPreference(KEY_JPEG_QUALITY);
         /* Uncomment to enable Auto Flash UI setting
         mAutoFlash = (ListPreference) findPreference(KEY_AUTO_FLASH);
@@ -173,6 +179,10 @@ public class CameraSettings extends PreferenceActivity
         mAutoFocus.setSummary(autoFocusValue ? "Focus On" : "Focus Off");
     } 
     */
+    private void updateFlip() {
+        String FlipValue = mFlip.getValue();
+        mFlip.setSummary(FlipValue);
+    }
 
     private void updateJpegQuality() {
         String JpegQualityValue = mJpegQuality.getValue();
@@ -251,6 +261,9 @@ public class CameraSettings extends PreferenceActivity
            else if (key.equals(KEY_AUTO_FOCUS)) {
                updateAutoFocus();
            } */
+           else if (key.equals(KEY_FLIP)) {
+               updateFlip();
+           }
            else if (key.equals(KEY_JPEG_QUALITY)) {
                updateJpegQuality();
            }

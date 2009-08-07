@@ -1593,6 +1593,9 @@ public class Camera extends Activity implements View.OnClickListener,
 	String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
         */
 
+	String flip = mPreferences.getString(CameraSettings.KEY_FLIP, CameraSettings.DEFAULT_FLIP_VALUE);
+        mParameters.set("flip",  Integer.parseInt(flip));
+
         mParameters.set("zoom", String.valueOf(mZoom));
         mParameters.set("whitebalance", white_balance_value);
         mParameters.set("effect", color_effects_value);
