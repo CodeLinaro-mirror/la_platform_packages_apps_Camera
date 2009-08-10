@@ -211,8 +211,8 @@ public class ImageGallery extends Activity implements
             if (!canHandleEvent()) return;
             stopCheckingThumbnails();
 
-            mGvs.stop();
             IImage currentImage = getCurrentImage();
+            mGvs.stop();
             if (currentImage != null) {
                 mAllImages.removeImage(currentImage);
             }
