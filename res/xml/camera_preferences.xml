@@ -206,6 +206,14 @@
                 android:entries="@array/pref_camera_lensshading_entries"
                 android:entryValues="@array/pref_camera_lensshading_entryvalues"
                 android:dialogTitle="@string/pref_camera_lensshading_dialogtitle" />
+       <ListPreference
+                android:key="pref_camera_pictureformat_key"
+                android:defaultValue="@string/pref_camera_picture_format_default"
+                android:title="@string/pref_camera_picture_format_title"
+                android:entries="@array/pref_camera_picture_format_entries"
+                android:entryValues="@array/pref_camera_picture_format_entryvalues"
+                android:dialogTitle="@string/pref_camera_picture_format_dialogtitle"/>
+
     </PreferenceCategory>
 
 </PreferenceScreen>

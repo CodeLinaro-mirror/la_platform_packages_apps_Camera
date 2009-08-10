@@ -145,6 +145,7 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String PARM_AUTOFOCUS = "autofocus";
     public static final String PARM_ANTIBANDING = "antibanding";
     public static final String PARM_ZOOM = "zoom";
+    public static final String PARM_PICTURE_FORMAT = "picture-format";
 
     private android.hardware.Camera.Parameters mParameters;
 
@@ -163,6 +164,7 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String SUPPORTED_LENSSHADING = "lensshading-values";
     public static final String SUPPORTED_AUTOFOCUS = "autofocus-values";
     public static final String SUPPORTED_PICTURE_SIZE = "picture-size-values";
+    public static final String SUPPORTED_PICTURE_FORMAT = "picture-format-values";
 
     private OrientationEventListener mOrientationListener;
     private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
@@ -545,10 +547,19 @@ public class Camera extends Activity implements View.OnClickListener,
                     + mRawPictureAndJpegPictureCallbackTime + "ms");
 
             decrementkeypress();
+            String picture_format = mPreferences.getString(
+                                               CameraSettings.KEY_PICTURE_FORMAT,
+                                               getString(R.string.pref_camera_picture_format_default));
+
             if (jpegData != null) {
                 mImageCapture.storeImage(jpegData, camera, mLocation);
             }
-
+            if(picture_format.equals("raw")) {
+                mStatus = SNAPSHOT_COMPLETED;
+                if (mKeepAndRestartPreview) {
+                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
+                }
+            }
         }
     };
 
@@ -687,7 +698,16 @@ public class Camera extends Activity implements View.OnClickListener,
         private void storeImage(byte[] data, Location loc) {
             try {
                 long dateTaken = System.currentTimeMillis();
-                String name = createName(dateTaken) + ".jpg";
+                String ext = ".jpg";
+                String picture_format = mPreferences.getString(
+                                                   CameraSettings.KEY_PICTURE_FORMAT,
+                                                   getString(R.string.pref_camera_picture_format_default));
+                if (picture_format.equals ("raw")) {
+                    ext = ".raw";
+                    loc = null;
+                }
+
+                String name = createName(dateTaken) + ext;
                 mLastContentUri = ImageManager.addImage(
                         mContentResolver,
                         name,
@@ -1862,6 +1882,13 @@ public class Camera extends Activity implements View.OnClickListener,
                CameraSettings.KEY_AUTOFOCUS,
                getString(R.string.pref_camera_autofocus_default));
         mParameters.set(PARM_AUTOFOCUS, auto_focus);
+
+        // Set picture format (jpeg/raw) parameter.
+        String picture_format = mPreferences.getString(
+               CameraSettings.KEY_PICTURE_FORMAT,
+               getString(R.string.pref_camera_picture_format_default));
+        mParameters.set(PARM_PICTURE_FORMAT, picture_format);
+
 
         String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
 
