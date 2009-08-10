@@ -47,6 +47,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
     public static final String KEY_AUTOFOCUS = "pref_camera_autofocus_key";
+    public static final String KEY_PICTURE_FORMAT = "pref_camera_pictureformat_key";
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
@@ -122,6 +123,7 @@ public class CameraSettings extends PreferenceActivity implements
     private ListPreference mAutoexposure;
     private ListPreference mLensshading;
     private ListPreference mAutofocus;
+    private ListPreference mPictureFormat;
 
     private Parameters mParameters;
 
@@ -169,6 +171,7 @@ public class CameraSettings extends PreferenceActivity implements
         updateAutoexposureSummary();
         updateLensshadingSummary();
         updateAutofocusSummary();
+        updatePictureformatSummary();
 
     }
 
@@ -204,6 +207,7 @@ public class CameraSettings extends PreferenceActivity implements
         mAutoexposure = (ListPreference) findPreference(KEY_AUTOEXPOSURE);
         mLensshading = (ListPreference) findPreference(KEY_LENSSHADING);
         mAutofocus = (ListPreference) findPreference(KEY_AUTOFOCUS);
+        mPictureFormat = (ListPreference) findPreference(KEY_PICTURE_FORMAT);
 
         getPreferenceScreen().getSharedPreferences().
                 registerOnSharedPreferenceChangeListener(this);
@@ -245,6 +249,12 @@ public class CameraSettings extends PreferenceActivity implements
                        Camera.SUPPORTED_AUTOFOCUS,
                        R.array.pref_camera_autofocus_entries,
                        R.array.pref_camera_autofocus_entryvalues);
+
+        // Create picture format  settings.
+        createSettings(mPictureFormat,
+                       Camera.SUPPORTED_PICTURE_FORMAT,
+                       R.array.pref_camera_picture_format_entries,
+                       R.array.pref_camera_picture_format_entryvalues);
 
         // Set default JPEG quality value if it is empty.
         if (mJpegQuality.getValue() == null) {
@@ -413,6 +423,11 @@ public class CameraSettings extends PreferenceActivity implements
         mAutofocus.setSummary(mAutofocus.getEntry());
     }
 
+    private void updatePictureformatSummary() {
+        mPictureFormat.setSummary(mPictureFormat.getEntry());
+    }
+
+
 
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences,
             String key) {
@@ -460,6 +475,8 @@ public class CameraSettings extends PreferenceActivity implements
             updateLensshadingSummary();
         } else if (key.equals(KEY_AUTOFOCUS)) {
             updateAutofocusSummary();
+        } else if (key.equals(KEY_PICTURE_FORMAT)) {
+            updatePictureformatSummary();
         } else if (key.equals(KEY_VIDEO_DURATION)) {
             updateVideoDurationSummary();
         } else if (key.equals(KEY_PICTURE_SIZE)) {
