@@ -214,6 +214,8 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mCameraEnabled = 1;
     private ImageCapture mImageCapture = null;
 
+    private int mSnapshotWidth, mSnapshotHeight;
+
     private boolean mPausing = false;
     private boolean mFirstTimeInitialized = false;
     private boolean mPendingFirstTimeInit = false;
@@ -550,8 +552,79 @@ public class Camera extends Activity implements View.OnClickListener,
 
         }
     };
-
-
+    private void getDimensions(String pictureSize)
+    {
+            if (pictureSize.equals("5MP"))
+            {
+                 mSnapshotWidth = 2560;
+                 mSnapshotHeight = 1920;
+            }
+            else if (pictureSize.equals("QXGA"))
+            {
+                 mSnapshotWidth = 2048;
+                 mSnapshotHeight = 1536;
+            }
+            else if (pictureSize.equals("HD1080"))
+            {
+                 mSnapshotWidth = 1920;
+                 mSnapshotHeight = 1080;
+            }
+            else if (pictureSize.equals("UXGA"))
+            {
+                 mSnapshotWidth = 1600;
+                 mSnapshotHeight = 1200;
+            }
+            else if (pictureSize.equals("WXGA"))
+            {
+                 mSnapshotWidth = 1280;
+                 mSnapshotHeight = 768;
+            }
+            else if (pictureSize.equals("HD720"))
+            {
+                 mSnapshotWidth = 1280;
+                 mSnapshotHeight = 720;
+            }
+            else if (pictureSize.equals("XGA"))
+            {
+                 mSnapshotWidth = 1024;
+                 mSnapshotHeight = 768;
+            }
+            else if (pictureSize.equals("SVGA"))
+            {
+                 mSnapshotWidth = 800;
+                 mSnapshotHeight = 600;
+            }
+            else if (pictureSize.equals("WVGA"))
+            {
+                 mSnapshotWidth = 800;
+                 mSnapshotHeight = 480;
+            }
+            else if (pictureSize.equals("VGA"))
+            {
+                 mSnapshotWidth = 640;
+                 mSnapshotHeight = 480;
+            }
+            else if (pictureSize.equals("CIF"))
+            {
+                 mSnapshotWidth = 352;
+                 mSnapshotHeight = 288;
+            }
+            else if (pictureSize.equals("QVGA"))
+            {
+                 mSnapshotWidth = 320;
+                 mSnapshotHeight = 240;
+            }
+            else if (pictureSize.equals("QCIF"))
+            {
+                 mSnapshotWidth = 176;
+                 mSnapshotHeight = 144;
+            }
+            else  // Default to XGA
+            {
+                 mSnapshotWidth = 1024;
+                 mSnapshotHeight = 768;
+            }
+    }
      private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
         public void onStartTrackingTouch(SeekBar bar) {
 		// no support
@@ -776,39 +849,17 @@ public class Camera extends Activity implements View.OnClickListener,
             mParameters.remove(PARM_GPS_ALTITUDE);
             mParameters.remove(PARM_GPS_TIMESTAMP);
 
-            /* Uncomment to enable Picture Size UI setting
-            if (picture_size.equals("XGA"))
-                parameters.setPictureSize(1024, 768);
-            else if (picture_size.equals("SVGA"))
-                parameters.setPictureSize(800, 600);
-            else if (picture_size.equals("VGA"))
-                parameters.setPictureSize(640, 480);
-            else if (picture_size.equals("QVGA"))
-                parameters.setPictureSize(320, 240);
-            else if (picture_size.equals("QCIF"))
-                parameters.setPictureSize(176, 144);
-            */
-
             mParameters.set("jpeg-quality",  Integer.parseInt(jpegQuality));
             String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE, CameraSettings.DEFAULT_PICTURE_SIZE_VALUE);
-
+            getDimensions(picture_size);
+            Log.i(TAG, "Snapshot Width x Height = " + mSnapshotWidth +"x"+ mSnapshotHeight);
+            mParameters.setPictureSize(mSnapshotWidth, mSnapshotHeight);
 	    mParameters.set("rotation", latchedOrientation);
 
             parameters.remove("gps-latitude");
             parameters.remove("gps-longitude");
             parameters.remove("gps-altitude");
             parameters.remove("gps-timestamp");
-
-            if (picture_size.equals("XGA"))
-                mParameters.setPictureSize(1024, 768);
-            else if (picture_size.equals("SVGA"))
-                mParameters.setPictureSize(800, 600);
-            else if (picture_size.equals("VGA"))
-                mParameters.setPictureSize(640, 480);
-            else if (picture_size.equals("QVGA"))
-                mParameters.setPictureSize(320, 240);
-            else if (picture_size.equals("QCIF"))
-                mParameters.setPictureSize(176, 144);
 
             mParameters.remove("gps-latitude");
             mParameters.remove("gps-longitude");
