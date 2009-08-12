@@ -267,6 +267,12 @@ public class ImageGallery extends Activity implements
                             this, mDeletePhotoRunnable, getCurrentImage());
                 }
                 return true;
+
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if(isInMultiSelectMode() && mMultiSelected.size() > 0) {
+                    mFooterOrganizeView.requestFocus();
+                    return true;
+                }
         }
         return super.onKeyDown(keyCode, event);
     }
