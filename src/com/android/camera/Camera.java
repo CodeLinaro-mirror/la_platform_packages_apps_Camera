@@ -98,7 +98,6 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
-import com.android.camera.ExifInterface;
 import java.util.HashMap;
 import java.util.Date;
 
@@ -334,6 +333,8 @@ public class Camera extends Activity implements View.OnClickListener,
         readPreference();
         if (mRecordLocation) startReceivingLocationUpdates();
 
+        checkStorage();
+
         // Initialize last picture button.
         mContentResolver = getContentResolver();
         if (!mIsImageCaptureIntent)  {
@@ -362,8 +363,6 @@ public class Camera extends Activity implements View.OnClickListener,
 
         ImageManager.ensureOSXCompatibleFolder();
 
-        calculatePicturesRemaining();
-
         installIntentFilter();
 
         initializeFocusTone();
@@ -376,7 +375,8 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void updateThumbnailButton() {
-        if (!mThumbController.isUriValid()) {
+        // Update last image if URI is invalid and the storage is ready.
+        if (!mThumbController.isUriValid() && mPicturesRemaining >= 0) {
             updateLastImage();
         }
         mThumbController.updateDisplayIfNeeded();
@@ -397,6 +397,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
         initializeFocusTone();
 
+        checkStorage();
+
         if (!mIsImageCaptureIntent) {
             updateThumbnailButton();
         }
@@ -411,19 +413,16 @@ public class Camera extends Activity implements View.OnClickListener,
         @Override
         public void onReceive(Context context, Intent intent) {
             String action = intent.getAction();
-            if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
-                // SD card available
-                updateStorageHint(calculatePicturesRemaining());
-            } else if (action.equals(Intent.ACTION_MEDIA_UNMOUNTED) ||
-                    action.equals(Intent.ACTION_MEDIA_CHECKING)) {
-                // SD card unavailable
-                mPicturesRemaining = MenuHelper.NO_STORAGE_ERROR;
-                updateStorageHint(mPicturesRemaining);
-            } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
-                Toast.makeText(Camera.this,
-                        getResources().getString(R.string.wait), 5000);
+            if (action.equals(Intent.ACTION_MEDIA_MOUNTED)
+                    || action.equals(Intent.ACTION_MEDIA_UNMOUNTED)
+                    || action.equals(Intent.ACTION_MEDIA_CHECKING)
+                    || action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
+                checkStorage();
             } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_FINISHED)) {
-                updateStorageHint();
+                checkStorage();
+                if (!mIsImageCaptureIntent)  {
+                    updateThumbnailButton();
+                }
             }
         }
     };
@@ -627,11 +626,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         private void storeLocationInfo(String filepath, Location loc)
         {
-            ExifInterface mExif;
-            HashMap<String, String> mExifData;
             Log.v(TAG, "in storeimage saving location info : file path = "+ filepath);
-            mExif = new ExifInterface(filepath);
-            mExifData = mExif.getAttributes();
             if (loc != null)
             {
                 double lat = loc.getLatitude();
@@ -651,11 +646,6 @@ public class Camera extends Activity implements View.OnClickListener,
                         lonRef = "W";
                         lon *= -1;
                     }
-                    mExifData.put("GPSLatitudeRef",latRef);
-                    mExifData.put("GPSLongitudeRef",lonRef);
-
-                    mExifData.put(ExifInterface.TAG_GPS_LATITUDE, mExif.makeLatLongString(lat));
-                    mExifData.put(ExifInterface.TAG_GPS_LONGITUDE, mExif.makeLatLongString(lon));
 
                     if (loc.hasAltitude()) {
                         Double altitude = loc.getAltitude();
@@ -666,21 +656,15 @@ public class Camera extends Activity implements View.OnClickListener,
                             altitudeDividend *= -1;
                         Log.v(TAG, "has altitude :" + altitude.toString());
                         if( altitude > 0){
-                            mExifData.put("GPSAltitudeRef", "0");
-                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
                         } else {
-                            mExifData.put("GPSAltitudeRef", "1");
                             altitude *= -1;
-                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
                         }
                     }
                     if (loc.getTime() != 0) {
                         String datetime =    DateFormat.format("yyyy:MM:dd hh:mm:ss", loc.getTime()).toString();
-                        mExifData.put("DateTime", datetime);
                         Log.v(TAG,"datetime : " +  datetime);
                     }
                 }
-                mExif.saveAttributes(mExifData);
             }
         }
 
@@ -1059,19 +1043,15 @@ public class Camera extends Activity implements View.OnClickListener,
         if (!mIsImageCaptureIntent) {
             mSwitcher.setSwitch(SWITCH_CAMERA);
         }
-        Thread t = new Thread(new Runnable() {
-            public void run() {
-                final boolean storageOK = calculatePicturesRemaining() > 0;
-                if (!storageOK) {
-                    mHandler.post(new Runnable() {
-                        public void run() {
-                            updateStorageHint(mPicturesRemaining);
-                        }
-                    });
-                }
-            }
-        });
-        t.start();
+    }
+
+    private void checkStorage() {
+        if (ImageManager.isMediaScannerScanning(getContentResolver())) {
+            mPicturesRemaining = MenuHelper.NO_STORAGE_ERROR;
+        } else {
+            calculatePicturesRemaining();
+        }
+        updateStorageHint(mPicturesRemaining);
     }
 
     public void onClick(View v) {
@@ -1276,7 +1256,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
         if (remaining == MenuHelper.NO_STORAGE_ERROR) {
             String state = Environment.getExternalStorageState();
-            if (state == Environment.MEDIA_CHECKING) {
+            if (state == Environment.MEDIA_CHECKING ||
+                    ImageManager.isMediaScannerScanning(getContentResolver())) {
                 noStorageText = getString(R.string.preparing_sd);
             } else {
                 noStorageText = getString(R.string.no_storage);
@@ -2170,11 +2151,13 @@ public class Camera extends Activity implements View.OnClickListener,
         item.setIcon(android.R.drawable.ic_menu_preferences);
     }
 
-    public void onSwitchChanged(Switcher source, boolean onOff) {
-        if (onOff == SWITCH_VIDEO && isCameraIdle()) {
+    public boolean onSwitchChanged(Switcher source, boolean onOff) {
+        if (onOff == SWITCH_VIDEO) {
+            if (!isCameraIdle()) return false;
             MenuHelper.gotoVideoMode(this);
             finish();
         }
+        return true;
     }
 }
 
