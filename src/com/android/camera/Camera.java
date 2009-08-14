@@ -1775,6 +1775,15 @@ public class Camera extends Activity implements View.OnClickListener,
     private void stopPreview() {
         if (mCameraDevice != null && mPreviewing) {
             Log.v(TAG, "stopPreview");
+            //mCameraEnabled should be set to zero to disable the zoom
+            //settings getting carried to Camcorder when switching from
+            //camera to camcorder as Zoom is not implemented for Camcorder as of now.
+            //mCameraEnabled will be set to 1 in startPreview of Camera, so that all
+            //the camera settings will be retained for camera.
+            mCameraEnabled = 0;
+            mParameters = mCameraDevice.getParameters();
+            mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
+            mCameraDevice.setParameters(mParameters);
             mCameraDevice.stopPreview();
         }
         mPreviewing = false;

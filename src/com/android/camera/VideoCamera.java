@@ -113,7 +113,14 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     public static final int MENU_SAVE_PLAY_VIDEO = 35;
     public static final int MENU_SAVE_SELECT_VIDEO = 36;
     public static final int MENU_SAVE_NEW_VIDEO = 37;
-    
+
+    public static final String PARM_WHITE_BALANCE = "whitebalance";
+    public static final String PARM_EFFECT = "effect";
+    public static final String PARM_ISO = "iso";
+    public static final String PARM_AUTOEXPOSURE = "exposure";
+    public static final String PARM_LENSSHADING = "lensshading";
+    public static final String PARM_ANTIBANDING = "antibanding";
+
     SharedPreferences mPreferences;
     
     private static final float VIDEO_ASPECT_RATIO = 320.0f / 240.0f;
@@ -598,7 +605,43 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     private void setCameraParameters() {
         android.hardware.Camera.Parameters param;
         param = mCameraDevice.getParameters();
+
+        //Set Preview Size
         param.setPreviewSize(mVideoWidth, mVideoHeight);
+
+        // Set white balance parameter.
+        String whiteBalance = mPreferences.getString(
+                CameraSettings.KEY_WHITE_BALANCE,
+                getString(R.string.pref_camera_whitebalance_default));
+        param.set(PARM_WHITE_BALANCE, whiteBalance);
+
+        // Set effect parameter.
+        String effect = mPreferences.getString(
+                CameraSettings.KEY_EFFECT,
+                getString(R.string.pref_camera_effect_default));
+        param.set(PARM_EFFECT, effect);
+
+        // Set ISO parameter.
+        param.set(PARM_ISO, "auto");
+
+        // Set Auto exposure parameter.
+        String auto_exposure = mPreferences.getString(
+                CameraSettings.KEY_AUTOEXPOSURE,
+                getString(R.string.pref_camera_autoexposure_default));
+        param.set(PARM_AUTOEXPOSURE, auto_exposure);
+
+        // Set Lens shading parameter.
+        String lens_shading = mPreferences.getString(
+                CameraSettings.KEY_LENSSHADING,
+                getString(R.string.pref_camera_lensshading_default));
+        param.set(PARM_LENSSHADING, lens_shading);
+
+        //Set Anti Banding value
+        String anti_banding_value = mPreferences.getString(
+                CameraSettings.KEY_ANTI_BANDING,
+                getString(R.string.pref_camera_antibanding_default));
+        param.set(PARM_ANTIBANDING, anti_banding_value);
+
         mCameraDevice.setParameters(param);
     }
 
