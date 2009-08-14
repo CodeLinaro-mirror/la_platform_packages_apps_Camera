@@ -175,6 +175,7 @@ public class ThumbnailController {
         // Make the mini-thumb size smaller than the button size so that the
         // image corners don't peek out from the rounded corners of the
         // frame_thumb graphic:
+        Bitmap mThumbClear;
         final int PADDING_WIDTH = 2;
         final int PADDING_HEIGHT = 2;
         LayoutParams param = mButton.getLayoutParams();
@@ -183,7 +184,15 @@ public class ThumbnailController {
         mThumb = Util.extractMiniThumb(
                 original, miniThumbWidth, miniThumbHeight, false);
         Drawable drawable;
-        if (mThumbs == null) {
+        if (true) {
+            if(mThumbs != null) {
+              for(int i=0;i<2;i++) {
+                if(mThumbs[i]!=null) {
+                  mThumbClear = ((BitmapDrawable)mThumbs[i]).getBitmap();
+                  if(mThumbClear != null) mThumbClear.recycle();
+                }
+              }
+            }
             mThumbs = new Drawable[2];
             mThumbs[1] = new BitmapDrawable(mThumb);
             drawable = mThumbs[1];
