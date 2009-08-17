@@ -1187,6 +1187,11 @@ public class Camera extends Activity implements View.OnClickListener,
         mOrientationListener.disable();
 
         stopPreview();
+        // Camera not running anymore
+        mCameraEnabled = 0;
+        mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
+        if(mCameraDevice != null)
+            mCameraDevice.setParameters(mParameters);
 
         if (!mImageCapture.mCapturing) {
           if(storeimageThread != null)
