@@ -924,11 +924,13 @@ public class Camera extends Activity implements View.OnClickListener,
 
             // resize the SurfaceView to the aspect-ratio of the still image
             // and so that we can see the full image that was taken
-            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
+            // As the aspect ratio of the picture size dimensions is not the
+            // same with the aspect ratio of the preview size, setting this
+            // aspect ratio will result in displaying the immediate preview
+            // after snapshot as chopped.
+            // mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
             mCameraDevice.setParameters(mParameters);
-
-//            mSurfaceView.setAspectRatio(pictureSize.width, pictureSize.height);
 
             incrementkeypress();
 
