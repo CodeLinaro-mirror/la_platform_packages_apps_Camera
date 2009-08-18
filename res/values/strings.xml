@@ -664,6 +664,24 @@
 
     <!-- Settings screen, Auto Focus dialog title -->
     <string name="pref_camera_autofocus_dialogtitle">Auto Focus</string>
+    <!-- Default auto ledflash setting. Do not translate. -->
+    <string name="pref_camera_ledflash_default">auto</string>
+
+    <!-- Settings screen, Select led flash title -->
+    <string name="pref_camera_ledflash_title">Flash Mode</string>
+
+    <!-- Settings screen, led flash dialog radio button choices -->
+    <string name="pref_camera_ledflash_entry_off">Off</string>
+    <string name="pref_camera_ledflash_entry_auto">Auto</string>
+    <string name="pref_camera_ledflash_entry_on">On</string>
+
+    <!-- Led flash entry values. Do not translate. -->
+    <string name="pref_camera_ledflash_value_off">off</string>
+    <string name="pref_camera_ledflash_value_auto">auto</string>
+    <string name="pref_camera_ledflash_value_on">on</string>
+
+    <!-- Settings screen, Led flash dialog title -->
+    <string name="pref_camera_ledflash_dialogtitle">Led Flash</string>
 
     <!-- Default Picture format setting. Do not translate. -->
     <string name="pref_camera_picture_format_default">jpeg</string>

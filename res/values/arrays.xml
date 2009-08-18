@@ -382,6 +382,19 @@
         <item>@string/pref_camera_autofocus_value_macro</item>
         <item>@string/pref_camera_autofocus_value_auto</item>
     </string-array>
+    <!-- Camera Preferences Led flash dialog box entries -->
+    <string-array name="pref_camera_ledflash_entries">
+        <item>@string/pref_camera_ledflash_entry_off</item>
+        <item>@string/pref_camera_ledflash_entry_auto</item>
+        <item>@string/pref_camera_ledflash_entry_on</item>
+    </string-array>
+
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_ledflash_entryvalues">
+        <item>@string/pref_camera_ledflash_value_off</item>
+        <item>@string/pref_camera_ledflash_value_auto</item>
+        <item>@string/pref_camera_ledflash_value_on</item>
+    </string-array>
 
     <!-- Camera Preferences Picture format dialog box entries -->
     <string-array name="pref_camera_picture_format_entries">

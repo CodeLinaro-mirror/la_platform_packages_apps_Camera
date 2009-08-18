@@ -48,6 +48,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
     public static final String KEY_AUTOFOCUS = "pref_camera_autofocus_key";
     public static final String KEY_PICTURE_FORMAT = "pref_camera_pictureformat_key";
+    public static final String KEY_LEDFLASH = "pref_camera_ledflash_key";
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "QCIF";
     public static final boolean DEFAULT_VIDEO_RECORD_FORMAT = true;
 
@@ -124,6 +125,7 @@ public class CameraSettings extends PreferenceActivity implements
     private ListPreference mLensshading;
     private ListPreference mAutofocus;
     private ListPreference mPictureFormat;
+    private ListPreference mLedflash;
 
     private Parameters mParameters;
 
@@ -172,6 +174,7 @@ public class CameraSettings extends PreferenceActivity implements
         updateLensshadingSummary();
         updateAutofocusSummary();
         updatePictureformatSummary();
+        updateLedflashSummary();
 
     }
 
@@ -208,6 +211,7 @@ public class CameraSettings extends PreferenceActivity implements
         mLensshading = (ListPreference) findPreference(KEY_LENSSHADING);
         mAutofocus = (ListPreference) findPreference(KEY_AUTOFOCUS);
         mPictureFormat = (ListPreference) findPreference(KEY_PICTURE_FORMAT);
+        mLedflash = (ListPreference) findPreference(KEY_LEDFLASH);
 
         getPreferenceScreen().getSharedPreferences().
                 registerOnSharedPreferenceChangeListener(this);
@@ -256,6 +260,10 @@ public class CameraSettings extends PreferenceActivity implements
                        R.array.pref_camera_picture_format_entries,
                        R.array.pref_camera_picture_format_entryvalues);
 
+       // Create led flash settings.
+        createSettings(mLedflash, Camera.SUPPORTED_LEDFLASH,
+                       R.array.pref_camera_ledflash_entries,
+                       R.array.pref_camera_ledflash_entryvalues);
         // Set default JPEG quality value if it is empty.
         if (mJpegQuality.getValue() == null) {
             mJpegQuality.setValue(getString(
@@ -426,6 +434,9 @@ public class CameraSettings extends PreferenceActivity implements
     private void updatePictureformatSummary() {
         mPictureFormat.setSummary(mPictureFormat.getEntry());
     }
+    private void updateLedflashSummary() {
+        mLedflash.setSummary(mLedflash.getEntry());
+    }
 
 
 
@@ -477,6 +488,8 @@ public class CameraSettings extends PreferenceActivity implements
             updateAutofocusSummary();
         } else if (key.equals(KEY_PICTURE_FORMAT)) {
             updatePictureformatSummary();
+        } else if (key.equals(KEY_LEDFLASH)) {
+            updateLedflashSummary();
         } else if (key.equals(KEY_VIDEO_DURATION)) {
             updateVideoDurationSummary();
         } else if (key.equals(KEY_PICTURE_SIZE)) {

@@ -145,6 +145,7 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String PARM_ANTIBANDING = "antibanding";
     public static final String PARM_ZOOM = "zoom";
     public static final String PARM_PICTURE_FORMAT = "picture-format";
+    public static final String PARM_LEDFLASH = "ledflash";
 
     private android.hardware.Camera.Parameters mParameters;
 
@@ -164,6 +165,7 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String SUPPORTED_AUTOFOCUS = "autofocus-values";
     public static final String SUPPORTED_PICTURE_SIZE = "picture-size-values";
     public static final String SUPPORTED_PICTURE_FORMAT = "picture-format-values";
+    public static final String SUPPORTED_LEDFLASH = "ledflash-values";
 
     private OrientationEventListener mOrientationListener;
     private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
@@ -1921,6 +1923,12 @@ public class Camera extends Activity implements View.OnClickListener,
                getString(R.string.pref_camera_picture_format_default));
         mParameters.set(PARM_PICTURE_FORMAT, picture_format);
 
+
+        // Set Led flash parameter.
+        String led_flash = mPreferences.getString(
+                CameraSettings.KEY_LEDFLASH,
+                getString(R.string.pref_camera_ledflash_default));
+        mParameters.set(PARM_LEDFLASH, led_flash);
 
         String color_effects_value = mPreferences.getString(CameraSettings.KEY_COLOR_EFFECTS, CameraSettings.DEFAULT_COLOR_EFFECTS_VALUE).toLowerCase();
 
