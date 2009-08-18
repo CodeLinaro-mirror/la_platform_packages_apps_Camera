@@ -98,6 +98,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
 
+import android.media.ExifInterface;
 import java.util.HashMap;
 import java.util.Date;
 
@@ -712,7 +713,12 @@ public class Camera extends Activity implements View.OnClickListener,
 
         private void storeLocationInfo(String filepath, Location loc)
         {
+            ExifInterface mExif;
+            HashMap<String, String> mExifData;
             Log.v(TAG, "in storeimage saving location info : file path = "+ filepath);
+            mExif = new ExifInterface();
+            mExif.setFilename(filepath);
+            mExifData = mExif.getAttributes();
             if (loc != null)
             {
                 double lat = loc.getLatitude();
@@ -732,6 +738,10 @@ public class Camera extends Activity implements View.OnClickListener,
                         lonRef = "W";
                         lon *= -1;
                     }
+                    mExifData.put("GPSLatitudeRef",latRef);
+                    mExifData.put("GPSLongitudeRef",lonRef);
+                    mExifData.put(ExifInterface.TAG_GPS_LATITUDE, mExif.makeLatLongString(lat));
+                    mExifData.put(ExifInterface.TAG_GPS_LONGITUDE, mExif.makeLatLongString(lon));
 
                     if (loc.hasAltitude()) {
                         Double altitude = loc.getAltitude();
@@ -742,15 +752,21 @@ public class Camera extends Activity implements View.OnClickListener,
                             altitudeDividend *= -1;
                         Log.v(TAG, "has altitude :" + altitude.toString());
                         if( altitude > 0){
+                            mExifData.put("GPSAltitudeRef", "0");
+                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
                         } else {
+                            mExifData.put("GPSAltitudeRef", "1");
                             altitude *= -1;
+                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
                         }
                     }
                     if (loc.getTime() != 0) {
                         String datetime =    DateFormat.format("yyyy:MM:dd hh:mm:ss", loc.getTime()).toString();
+                        mExifData.put("DateTime", datetime);
                         Log.v(TAG,"datetime : " +  datetime);
                     }
                 }
+                mExif.saveAttributes(mExifData);
             }
         }
 
