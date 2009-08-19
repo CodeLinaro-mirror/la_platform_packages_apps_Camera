@@ -1553,6 +1553,15 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mRecordingTimeView.setTextColor(color);
         }
 
+        long remaining = getAvailableStorage();
+
+        if (remaining < LOW_STORAGE_THRESHOLD) {
+            stopVideoRecordingAndGetThumbnail();
+            updateAndShowStorageHint(true);
+            mRecorderInitialized = false;
+            initializeRecorder();
+        }
+
         // Work around a limitation of the T-Mobile G1: The T-Mobile
         // hardware blitter can't pixel-accurately scale and clip at the
         // same time, and the SurfaceFlinger doesn't attempt to work around
