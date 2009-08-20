@@ -487,6 +487,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         ImageGetterCallback cb = new ImageGetterCallback() {
             public void completed() {
+                if (!mShowActionIcons) {
+                    mImageView.setFocusableInTouchMode(true);
+                    mImageView.requestFocus();
+                }
             }
 
             public boolean wantsThumbnail(int pos, int offset) {
