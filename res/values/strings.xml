@@ -390,14 +390,14 @@
 
          <!-- Settings screen, Picture size entries -->
     <string name="pref_camera_picturesize_entry_0">5MP(2560x1920)</string>
-    <string name="pref_camera_picturesize_entry_1">UXGA(2048x1536)</string>
+    <string name="pref_camera_picturesize_entry_1">QXGA(2048x1536)</string>
     <string name="pref_camera_picturesize_entry_2">HD1080(1920x1080)</string>
     <string name="pref_camera_picturesize_entry_3">UXGA(1600x1200)</string>
     <string name="pref_camera_picturesize_entry_4">WXGA(1280x768)</string>
     <string name="pref_camera_picturesize_entry_5">HD720(1280x720)</string>
     <string name="pref_camera_picturesize_entry_6">XGA(1024x768)</string>
     <string name="pref_camera_picturesize_entry_7">SVGA(800x600)</string>
-    <string name="pref_camera_picturesize_entry_8">WVGA(800x600)</string>
+    <string name="pref_camera_picturesize_entry_8">WVGA(800x480)</string>
     <string name="pref_camera_picturesize_entry_9">VGA(640x480)</string>
     <string name="pref_camera_picturesize_entry_10">CIF(352x288)</string>
     <string name="pref_camera_picturesize_entry_11">QVGA(320x240)</string>
