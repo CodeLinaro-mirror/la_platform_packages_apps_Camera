@@ -532,41 +532,9 @@
     <!-- Settings screen, Picture setting category title 
     <string name="pref_camera_picture_settings_category">Picture settings</string> -->
 
-<!--
-    <string name="pref_camera_picturesize_default">2048x1536</string>
--->
-   
-    <!-- Settings screen, Select Picture size title -->
-<!--
-    <string name="pref_camera_picturesize_title">Select picture size</string>
--->
-   
-    <!-- Settings screen, Picture size dialog radio button choices -->
-<!--
-    <string name="pref_camera_picturesize_entry_2048x1536">3M (2048x1536)</string>
-    <string name="pref_camera_picturesize_entry_1600x1200">2M (1600x1200)</string>
-    <string name="pref_camera_picturesize_entry_1024x768">1M (1024x768)</string>
--->
     <!-- Settings screen, picture size dialog title -->
     <string name="pref_camera_picturesize_dialogtitle">Picture size</string>
     <!-- Default picture quality setting. Do not translate. -->
-<!--
-    <string name="pref_camera_jpegquality_default">85</string>
--->
-    <!-- Settings screen, Select Picture quality title -->
-<!--
-    <string name="pref_camera_jpegquality_title">Select picture quality</string>
--->
-    <!-- Settings screen, Picture quality dialog radio button choices -->
-<!--
-    <string name="pref_camera_jpegquality_entry_superfine">Super fine</string>
-    <string name="pref_camera_jpegquality_entry_fine">Fine</string>
-    <string name="pref_camera_jpegquality_entry_normal">Normal</string>
--->
-    <!-- Settings screen, picture quality dialog title -->
-<!--
-    <string name="pref_camera_jpegquality_dialogtitle">Picture quality</string>
--->
 
     <!-- Default focus mode setting. Do not translate. -->
     <string name="pref_camera_focusmode_default">auto</string>
