@@ -892,7 +892,7 @@
     <string name="menu_send_mms">Send using MMS</string>
     <string name="menu_send_bt">Send using Bluetooth</string>
     <string name="bluetooth_device_picker_title">Select a Device</string>
-     <!--Bluetooth settings screen, text that appears in heading bar when scanning for devices -->
+    <!--Bluetooth settings screen, text that appears in heading bar when scanning for devices -->
     <string name="progress_scanning">Scanning</string>
     <!-- Bluetooth settings screen, menu item to scan for nearby bluetooth devices -->
     <string name="bluetooth_scan_for_devices">Scan for devices</string>
@@ -900,5 +900,13 @@
     <string name="bluetooth_error_title">Attention</string>
     <!-- Message for the error dialog when BT connecting operation fails generically. -->
     <string name="bluetooth_connecting_error_message">There was a problem connecting to <xliff:g id="device_name">%1$s</xliff:g>.</string>
+    <!-- shown the message in dialog when the app encountered an unsupported Audio format -->
+    <string name="error_app_unsupported">Unsupported Audio format</string>
+    <!-- acknowlegement button in a number of dialogs -->
+    <string name="button_ok">OK</string>
+    <!-- shown as error message in dialog -->
+    <string name="setting_error">Settings error</string>
+
+
 
 </resources>

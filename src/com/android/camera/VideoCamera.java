@@ -16,7 +16,8 @@
  */
 
 package com.android.camera;
-
+import android.app.AlertDialog;
+import android.widget.Button;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.BroadcastReceiver;
@@ -1026,17 +1027,24 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
             String audioFmt = mPreferences.getString(CameraSettings.KEY_AUDIO_RECORD_FORMAT,
                                                         CameraSettings.DEFAULT_AUDIO_RECORD_FORMAT_VALUE);
-
             if (audioFmt.equals("AMRNB")) {
                 mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.AMR_NB);
-            }
-            else if (audioFmt.equals("EVRC")) {
-                audioFormat = AUDIO_TYPE_EVRC;
-                mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.EVRC);
-            }
-            else if (audioFmt.equals("QCELP")) {
-               audioFormat = AUDIO_TYPE_QCELP;
-               mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.QCELP);
+            } else {
+                try {
+                    if (audioFmt.equals("EVRC")) {
+                        audioFormat = AUDIO_TYPE_EVRC;
+                        mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.EVRC);
+                    } else if (audioFmt.equals("QCELP")) {
+                        audioFormat = AUDIO_TYPE_QCELP;
+                        mMediaRecorder.setAudioEncoder(MediaRecorder.AudioEncoder.QCELP);
+                    }
+                } catch (RuntimeException ex) {
+                   Log.e(TAG, "error unsupported Audio format ");
+                   String errorMessage = getString(R.string.error_app_unsupported);
+                   String title = getString(R.string.setting_error);
+                   printError(errorMessage,title);
+                   return false;
+                }
             }
         }
 
@@ -1104,6 +1112,17 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         }
     }
     
+    private void printError(String errorMessage,String title)
+    {
+        // Display dialog window with the errorMessage and title
+        new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setMessage(errorMessage)
+        .setPositiveButton(R.string.button_ok, null)
+        .setCancelable(false)
+        .show();
+    }
+
     private int getIntPreference(String key, int defaultValue) {
         String s = mPreferences.getString(key, "");
         int result = defaultValue;
