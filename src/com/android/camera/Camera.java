@@ -2145,7 +2145,6 @@ public class Camera extends Activity implements View.OnClickListener,
         if (onOff == SWITCH_VIDEO) {
             if (!isCameraIdle()) return false;
             MenuHelper.gotoVideoMode(this);
-            finish();
         }
         return true;
     }
