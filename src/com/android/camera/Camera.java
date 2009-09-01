@@ -1315,7 +1315,8 @@ public class Camera extends Activity implements View.OnClickListener,
          }
         switch (button.getId()) {
             case R.id.shutter_button:
-                doFocus(pressed);
+                if(mFirstTimeInitialized)
+                   doFocus(pressed);
                 break;
         }
     }
@@ -1331,7 +1332,8 @@ public class Camera extends Activity implements View.OnClickListener,
         }
         switch (button.getId()) {
             case R.id.shutter_button:
-                doSnap();
+                if(mFirstTimeInitialized)
+                   doSnap();
                 break;
         }
     }
