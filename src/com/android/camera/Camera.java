@@ -155,7 +155,6 @@ public class Camera extends Activity implements View.OnClickListener,
     Runnable mZoomControlRunnable;
 
     private double mZoom = 1;
-    private int mCameraEnabled = 1;
     private ImageCapture mImageCapture = null;
 
     private boolean mPausing = false;
@@ -1187,11 +1186,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mOrientationListener.disable();
 
         stopPreview();
-        // Camera not running anymore
-        mCameraEnabled = 0;
-        mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
-        if(mCameraDevice != null)
-            mCameraDevice.setParameters(mParameters);
 
         if (!mImageCapture.mCapturing) {
           if(storeimageThread != null)
@@ -1592,7 +1586,6 @@ public class Camera extends Activity implements View.OnClickListener,
         /* Uncomment to enable Auto Detection UI setting
         Boolean auto_detection_value = mPreferences.getBoolean(CameraSettings.KEY_AUTO_DETECTION, CameraSettings.DEFAULT_AUTO_DETECTION_VALUE);
         */
-		mCameraEnabled = 1;
 
         /* Uncomment to enable Auto Flash UI setting
 	String autoFlash = mPreferences.getString(CameraSettings.KEY_AUTO_FLASH, CameraSettings.DEFAULT_AUTO_FLASH_VALUE);
@@ -1613,7 +1606,6 @@ public class Camera extends Activity implements View.OnClickListener,
         */
 		mParameters.set("luma-adaptation",  String.valueOf(mbrightness));
 
-	 	mParameters.set("camera_enabled",String.valueOf(mCameraEnabled));
         try {
             mCameraDevice.setParameters(mParameters);
         } catch (IllegalArgumentException e) {
