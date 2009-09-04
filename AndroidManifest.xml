@@ -47,7 +47,7 @@
                 android:icon="@drawable/ic_launcher_video_camera"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
                 android:clearTaskOnLaunch="true"
-                android:taskAffinity="android.task.videocamera">
+                android:taskAffinity="android.task.camcorder">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.DEFAULT" />
