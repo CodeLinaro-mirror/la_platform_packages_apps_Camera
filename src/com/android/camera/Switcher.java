@@ -47,9 +47,7 @@ public class Switcher extends ImageView implements View.OnTouchListener {
     }
 
     public void setSwitch(boolean onOff) {
-        if (mSwitch == onOff) return;
-        mSwitch = onOff;
-        invalidate();
+        tryToSetSwitch(onOff);
     }
 
     // Try to change the switch position. (The client can veto it.)
