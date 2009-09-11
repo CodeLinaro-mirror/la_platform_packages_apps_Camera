@@ -265,7 +265,8 @@ public class Camera extends Activity implements View.OnClickListener,
     private long mRawPictureCallbackTime;
     private long mJpegPictureCallbackTime;
     private long mPreviewStopTime;
-    private long mSnapshotStartTime;
+    private long mShutterdownTime;
+    private long mShutterupTime;
     private int mPicturesRemaining;
 
     // These latency time are for the CameraLatency test.
@@ -507,9 +508,12 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             if( mPreviewStopTime != 0) {
                 Log.e(TAG,"<PROFILE> Preview to Preview Latency = "
-                        + (now - mPreviewStopTime) + "ms");
+                        + (now - mPreviewStopTime) + " ms");
                 mPreviewStopTime = 0;
             }
+            if (mShutterupTime != 0)
+                Log.e(TAG,"<PROFILE> Shutter to Preview Latency = "
+                        + (now - mShutterupTime) + " ms");
         }
     }
 
@@ -532,9 +536,9 @@ public class Camera extends Activity implements View.OnClickListener,
             Log.v(TAG, "mShutterAndRawPictureCallbackTime = "
                     + mShutterAndRawPictureCallbackTime + "ms");
 
-            if( mSnapshotStartTime != 0)
+            if (mShutterdownTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
-                        + (mRawPictureCallbackTime - mSnapshotStartTime) + "ms");
+                        + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
             mStatus = SNAPSHOT_COMPLETED;
 
             if (mKeepAndRestartPreview) {
@@ -560,12 +564,12 @@ public class Camera extends Activity implements View.OnClickListener,
             mRawPictureAndJpegPictureCallbackTime =
                 mJpegPictureCallbackTime - mRawPictureCallbackTime;
             Log.e(TAG, "<PROFILE> mRawPictureAndJpegPictureCallbackTime = "
-                    + mRawPictureAndJpegPictureCallbackTime + "ms");
+                    + mRawPictureAndJpegPictureCallbackTime + " ms");
 
             decrementkeypress();
-            if( mSnapshotStartTime != 0)
+            if (mShutterdownTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
-                        + (mJpegPictureCallbackTime - mSnapshotStartTime) + "ms");
+                        + (mJpegPictureCallbackTime - mShutterdownTime) + " ms");
 
             String picture_format = mPreferences.getString(
                                                CameraSettings.KEY_PICTURE_FORMAT,
@@ -671,7 +675,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 boolean focused, android.hardware.Camera camera) {
             mFocusCallbackTime = System.currentTimeMillis();
             mAutoFocusTime = mFocusCallbackTime - mFocusStartTime;
-            Log.e(TAG, "<PROFILE> mAutoFocusTime = " + mAutoFocusTime + "ms");
+            Log.e(TAG, "<PROFILE> mAutoFocusTime = " + mAutoFocusTime + " ms");
             if (mFocusState == FOCUSING_SNAP_ON_FINISH) {
                 // Take the picture no matter focus succeeds or fails. No need
                 // to play the AF sound if we're about to play the shutter
@@ -996,7 +1000,8 @@ public class Camera extends Activity implements View.OnClickListener,
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
         mPreviewStopTime = 0;
-        mSnapshotStartTime = 0;
+        mShutterdownTime = 0;
+        mShutterupTime = 0;
 
         /*
          * To reduce startup time, we start the preview in another thread.
@@ -1234,7 +1239,7 @@ public class Camera extends Activity implements View.OnClickListener,
             keyup = 1;
             Log.v(TAG, "the keydown is  pressed first time");
             mPreviewStopTime = System.currentTimeMillis();
-            mSnapshotStartTime = System.currentTimeMillis();
+            mShutterdownTime = mPreviewStopTime;
          }
         else if(keydown!=0 && pressed)
          {
@@ -1262,6 +1267,7 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     public void onShutterButtonClick(ShutterButton button) {
+        mShutterupTime = System.currentTimeMillis();
         if (mPausing) {
             return;
         }
