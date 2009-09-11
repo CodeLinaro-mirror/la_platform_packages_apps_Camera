@@ -23,6 +23,7 @@
         <item>@string/pref_camera_videoquality_entry_1</item>
         <item>@string/pref_camera_videoquality_entry_2</item>
         <item>@string/pref_camera_videoquality_entry_3</item>
+        <item>@string/pref_camera_videoquality_entry_4</item>
     </string-array>
 
     <!-- Do not localize entryvalues -->
@@ -30,6 +31,7 @@
         <item>WVGA</item>
         <item>VGA</item>
         <item>CIF</item>
+        <item>QVGA</item>
         <item>QCIF</item>
     </string-array>
 

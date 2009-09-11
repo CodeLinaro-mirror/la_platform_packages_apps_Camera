@@ -560,6 +560,11 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mVideoWidth = 352;
             mVideoHeight = 288;
             Log.v(TAG, "Resolution - 352*288");
+        } else if (videoQuality.equals("QVGA")) {
+            // QVGA size
+            mVideoWidth = 320;
+            mVideoHeight = 240;
+            Log.v(TAG, "Resolution - 320*240");
         } else {
            mVideoWidth = 176;
            mVideoHeight = 144;
