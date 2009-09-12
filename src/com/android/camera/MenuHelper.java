@@ -17,6 +17,8 @@
 
 package com.android.camera;
 
+import com.android.camera.gallery.IImage;
+
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
@@ -47,6 +49,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.Closeable;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
@@ -54,9 +57,8 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 
-/** Bluetooth Send related */
-import com.android.camera.bluetooth.BluetoothDevicePicker;
-import com.android.camera.gallery.IImage;
+/** Bluetooth Send related import */
+import android.bluetooth.BluetoothDevice;
 
 /**
  * A utility class to handle various kinds of menu operations.
@@ -103,12 +105,29 @@ public class MenuHelper {
     // valid range is -180f to +180f
     public static final float INVALID_LATLNG = 255f;
 
+    /**
+     * For sending file over Bluetooth
+     */
+    private BluetoothDevice mBluetooth = null;
+
+    public static final String PACKAGE_BLUETOOTH_TRANSFER = "com.quicinc.bluetooth";
+    public static final String COMPONENT_BLUETOOTH_TRANSFER = "com.quicinc.bluetooth.BluetoothDevicePicker";
+    public static final String PROFILE = "com.quicinc.bluetooth.intent.PROFILE";
+    public static final String PROFILE_OPP = "com.quicinc.bluetooth.intent.PROFILE.OPP";
+
+    public static final String ACTION_PUSH_FILE = "com.quicinc.bluetooth.ACTION_PUSH_FILE";
+
+    public static void enableShareBluetoothMenuItem(Menu menu, boolean enabled) {
+        MenuItem item = menu.findItem(MENU_BLUETOOTH_SHARE);
+        if (item != null) {
+            item.setVisible(enabled);
+            item.setEnabled(enabled);
+        }
+    }
+
     /** Activity result code used to report crop results.
      */
     public static final int RESULT_COMMON_MENU_CROP = 490;
-
-    /* For Sending Music file over Bluetooth */
-    public static final int SUBACTIVITY_PICK_BT_DEVICE = 1;
 
     public interface MenuItemsResult {
         public void gettingReadyToOpen(Menu menu, IImage image);
@@ -173,14 +192,6 @@ public class MenuHelper {
 
     public static void enableShareMenuItem(Menu menu, boolean enabled) {
         MenuItem item = menu.findItem(MENU_IMAGE_SHARE);
-        if (item != null) {
-            item.setVisible(enabled);
-            item.setEnabled(enabled);
-        }
-    }
-
-    public static void enableShareBluetoothMenuItem(Menu menu, boolean enabled) {
-        MenuItem item = menu.findItem(MENU_BLUETOOTH_SHARE);
         if (item != null) {
             item.setVisible(enabled);
             item.setEnabled(enabled);
@@ -761,10 +772,10 @@ public class MenuHelper {
                 }
             });
 
-            // Options for sharing: Bluetooth
+            /* Options for sharing: Bluetooth */
             MenuItem bluetooth = sub.add(0,MENU_BLUETOOTH_SHARE,0, R.string.menu_send_bt);
 
-            // Set listeners for Bluetooth.
+            /* Set listeners for Bluetooth. */
             bluetooth.setOnMenuItemClickListener(
                     new MenuItem.OnMenuItemClickListener() {
                         public boolean onMenuItemClick(MenuItem item) {
@@ -774,13 +785,14 @@ public class MenuHelper {
                                     return;
                                 }
                                 else {
-                                    Intent intent = new Intent(activity, BluetoothDevicePicker.class);
-                                    intent.setAction(BluetoothDevicePicker.ACTION_SELECT_BLUETOOTH_DEVICE);
+                                    Intent intent = new Intent(ACTION_PUSH_FILE);
                                     intent.setData(u);
+                                    intent.putExtra(PROFILE, PROFILE_OPP);
+                                    intent.setClassName ("com.quicinc.bluetooth", "com.quicinc.bluetooth.BluetoothDevicePicker");
                                     try {
-                                        activity.startActivityForResult(intent, SUBACTIVITY_PICK_BT_DEVICE);
+                                        activity.startActivity(intent);
                                     } catch (ActivityNotFoundException e) {
-                                        Log.e(TAG, "No Activity for : " + BluetoothDevicePicker.ACTION_SELECT_BLUETOOTH_DEVICE, e);
+                                        Log.e(TAG, "No Activity for : " + ACTION_PUSH_FILE, e);
                                     }
                                 }
                         }
