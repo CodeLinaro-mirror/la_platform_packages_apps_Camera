@@ -282,6 +282,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private final Handler mHandler = new MainHandler();
 
+    private static long mDateTaken = 0;
+
     private interface Capturer {
         Uri getLastCaptureUri();
         void onSnap();
@@ -768,19 +770,23 @@ public class Camera extends Activity implements View.OnClickListener,
                             mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
                         }
                     }
-                    if (loc.getTime() != 0) {
-                        String datetime =    DateFormat.format("yyyy:MM:dd hh:mm:ss", loc.getTime()).toString();
-                        mExifData.put("DateTime", datetime);
-                        Log.v(TAG,"datetime : " +  datetime);
-                    }
                 }
-                mExif.saveAttributes(mExifData);
             }
+            if (mDateTaken != 0) {
+                String datetime = DateFormat.format("yyyy:MM:dd hh:mm:ss", mDateTaken).toString();
+                mExifData.put("DateTime", datetime);
+                Log.v(TAG,"datetime : " +  datetime);
+            }
+            mExif.saveAttributes(mExifData);
         }
 
         private void storeImage(byte[] data, Location loc) {
             try {
-                long dateTaken = System.currentTimeMillis();
+                if( loc != null) {
+                    mDateTaken = loc.getTime();
+                } else {
+                    mDateTaken = System.currentTimeMillis();
+                }
                 String ext = ".jpg";
                 String picture_format = mPreferences.getString(
                                                    CameraSettings.KEY_PICTURE_FORMAT,
@@ -790,11 +796,11 @@ public class Camera extends Activity implements View.OnClickListener,
                     loc = null;
                 }
 
-                String name = createName(dateTaken) + ext;
+                String name = createName(mDateTaken) + ext;
                 mLastContentUri = ImageManager.addImage(
                         mContentResolver,
                         name,
-                        dateTaken,
+                        mDateTaken,
                         loc, // location for the database goes here
                         0, // the dsp will use the right orientation so
                            // don't "double set it"
