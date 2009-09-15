@@ -1522,7 +1522,9 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             return true;
         case KeyEvent.KEYCODE_DPAD_LEFT:
-            if (mPreviewing) {
+            if ( (mPreviewing) &&
+                 (mFocusState != FOCUSING) &&
+                 (mFocusState != FOCUSING_SNAP_ON_FINISH) ) {
                 if (mbrightness > MINIMUM_BRIGHTNESS) {
                     mbrightness-=mbrightness_step;
                     
@@ -1538,7 +1540,9 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             break;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
-                if (mPreviewing) {
+                if ( (mPreviewing) &&
+                     (mFocusState != FOCUSING) &&
+                     (mFocusState != FOCUSING_SNAP_ON_FINISH) ) {
                     if (mbrightness < MAXIMUM_BRIGHTNESS) {
                         mbrightness+=mbrightness_step;
                         
