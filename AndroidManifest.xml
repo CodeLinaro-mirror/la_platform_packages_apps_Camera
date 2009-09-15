@@ -209,11 +209,6 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".bluetooth.BluetoothDevicePicker"
-                  android:label="@string/bluetooth_device_picker_title"
-                  android:theme="@android:style/Theme.NoTitleBar">
-        </activity>
-
         <receiver android:name="PhotoAppWidgetProvider" android:label="@string/gadget_title">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
