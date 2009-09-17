@@ -230,6 +230,15 @@
                 android:theme="@android:style/Theme.NoDisplay"
                 android:permission="android.permission.BIND_APPWIDGET" />
 
+        <receiver android:name="ThumbnailScannerReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_SCANNER_FINISHED" />
+                <data android:scheme="file" />
+            </intent-filter>
+        </receiver>
+
+        <service android:name="ThumbnailScannerService" android:exported="true" />
+
     </application>
 </manifest>
 
