@@ -215,7 +215,7 @@ public class Camera extends Activity implements View.OnClickListener,
             ViewConfiguration.getZoomControlsTimeout();
     Runnable mZoomControlRunnable;
 
-    private double mZoom = 1;
+    private int mZoom = 0;
     private int mCameraEnabled = 1;
     private ImageCapture mImageCapture = null;
 
@@ -2001,11 +2001,13 @@ public class Camera extends Activity implements View.OnClickListener,
     {
         // Zoom in upto 4x in steps of 0.5 
         if (mPreviewing) {
-            if (mZoom < 4) {
-                mZoom += 0.5;
+            mParameters = mCameraDevice.getParameters();
+            int mMaxZoomValue = mParameters.getInt("max-zoom-value");
+            Log.v(TAG, "in zoomin mzoom and maxzoom  "+ mZoom + "  " + mMaxZoomValue);
+            if (mZoom < mMaxZoomValue) {
+                mZoom += 1; // step size 1 :  for smooth zoom
 
             // Set the "zoom" parameter 
-            mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
             }
@@ -2016,11 +2018,12 @@ public class Camera extends Activity implements View.OnClickListener,
     {
         // Zoom out upto 1x in steps of 0.5 
         if (mPreviewing) {
-            if (mZoom > 1) {
-                mZoom -= 0.5;
+            mParameters = mCameraDevice.getParameters();
+            Log.v(TAG, "in zoomout mzoom "+ mZoom + ",  minzoom 0 ");
+            if (mZoom > 0) {
+                mZoom -= 1; // step size 1 :  for smooth zoom
 
             // Set the "zoom" parameter 
-            mParameters = mCameraDevice.getParameters();
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
             }
