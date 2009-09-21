@@ -264,7 +264,6 @@ public class Camera extends Activity implements View.OnClickListener,
     private long mShutterCallbackTime;
     private long mRawPictureCallbackTime;
     private long mJpegPictureCallbackTime;
-    private long mPreviewStopTime;
     private long mShutterdownTime;
     private long mShutterupTime;
     private int mPicturesRemaining;
@@ -505,11 +504,6 @@ public class Camera extends Activity implements View.OnClickListener,
                 mJpegPictureCallbackTime = 0;
             } else {
                 Log.v(TAG, "Got first frame");
-            }
-            if( mPreviewStopTime != 0) {
-                Log.e(TAG,"<PROFILE> Preview to Preview Latency = "
-                        + (now - mPreviewStopTime) + " ms");
-                mPreviewStopTime = 0;
             }
             if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Shutter to Preview Latency = "
@@ -999,7 +993,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mViewFinderHeight = mSurfaceView.getLayoutParams().height;
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
 
-        mPreviewStopTime = 0;
         mShutterdownTime = 0;
         mShutterupTime = 0;
 
@@ -1238,8 +1231,7 @@ public class Camera extends Activity implements View.OnClickListener,
          {
             keyup = 1;
             Log.v(TAG, "the keydown is  pressed first time");
-            mPreviewStopTime = System.currentTimeMillis();
-            mShutterdownTime = mPreviewStopTime;
+            mShutterdownTime = System.currentTimeMillis();
          }
         else if(keydown!=0 && pressed)
          {
