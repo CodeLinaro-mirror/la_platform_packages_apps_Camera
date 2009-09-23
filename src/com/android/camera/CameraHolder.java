@@ -43,7 +43,7 @@ public class CameraHolder {
     private long mKeepBeforeTime = 0;  // Keep the Camera before this time.
     private Handler mHandler;
     private int mUsers = 0;  // number of open() - number of release()
-
+    private boolean mCameraSwitching = false;
     // Use a singleton.
     private static CameraHolder sHolder;
     public static synchronized CameraHolder instance() {
@@ -108,6 +108,8 @@ public class CameraHolder {
                     mKeepBeforeTime - now);
             return;
         }
+        //reset the camera switching flag when the camera is released.
+        mCameraSwitching = false;
         mCameraDevice.release();
         mCameraDevice = null;
     }
@@ -120,4 +122,13 @@ public class CameraHolder {
         // Keep the camera instance for 3 seconds.
         mKeepBeforeTime = System.currentTimeMillis() + 3000;
     }
+
+    public synchronized boolean getIsCameraRelease() {
+        return mCameraSwitching;
+    }
+
+    public synchronized void setIsCameraRelease() {
+        mCameraSwitching = true;
+    }
+
 }

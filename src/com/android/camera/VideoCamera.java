@@ -649,6 +649,10 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                 getString(R.string.pref_camera_antibanding_default));
         param.set(PARM_ANTIBANDING, anti_banding_value);
 
+        //Reset the Zoom in Camcorder
+        int mZoom = 0;
+        param.set("zoom", String.valueOf(mZoom));
+
         mCameraDevice.setParameters(param);
     }
 

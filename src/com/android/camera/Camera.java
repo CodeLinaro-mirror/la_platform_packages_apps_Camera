@@ -215,7 +215,7 @@ public class Camera extends Activity implements View.OnClickListener,
             ViewConfiguration.getZoomControlsTimeout();
     Runnable mZoomControlRunnable;
 
-    private int mZoom = 0;
+    private static int mZoom = 0;
     private int mCameraEnabled = 1;
     private ImageCapture mImageCapture = null;
 
@@ -985,6 +985,14 @@ public class Camera extends Activity implements View.OnClickListener,
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
+        if(CameraHolder.instance().getIsCameraRelease() == true) {
+            Log.v(TAG, "OnCreate call while switching");
+            CameraHolder.instance().setIsCameraRelease();
+        } else {
+            Log.v(TAG, "OnCreate call for Camera Launch, and not while switching, reset the mZoom");
+            mZoom = 0;
+        }
+
         Window win = getWindow();
         win.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.camera);
@@ -1375,6 +1383,9 @@ public class Camera extends Activity implements View.OnClickListener,
 
     @Override
     protected void onPause() {
+        //set the camera switch flag, whose information will be used in
+        //onCreate function, to determine whether to reset the mZoom value or not.
+        CameraHolder.instance().setIsCameraRelease();
         mPausing = true;
         stopPreview();
         // Close the camera now because other activities may need to use it.
