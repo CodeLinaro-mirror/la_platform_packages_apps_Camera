@@ -1212,7 +1212,7 @@ class ImageViewTouch extends ImageViewTouchBase {
             }
         } finally {
             if (nextImagePos >= 0
-                    && nextImagePos < mViewImage.mAllImages.getCount()) {
+                    && mViewImage != null && nextImagePos < mViewImage.mAllImages.getCount()) {
                 synchronized (mViewImage) {
                     mViewImage.setMode(ViewImage.MODE_NORMAL);
                     mViewImage.setImage(nextImagePos, true);

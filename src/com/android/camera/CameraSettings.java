@@ -43,6 +43,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
     //public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
     public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
+    public static final String DEFAULT_FOCUS_MODE = "auto";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";

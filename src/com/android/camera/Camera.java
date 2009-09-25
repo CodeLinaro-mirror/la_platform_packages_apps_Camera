@@ -174,6 +174,9 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private static final int IDLE = 1;
     private static final int SNAPSHOT_IN_PROGRESS = 2;
+
+    //This state variable is used to indicate when
+    //raw picture frame is received but jpeg encoding incomplete.
     private static final int SNAPSHOT_COMPLETED = 3;
 
     private static final boolean SWITCH_CAMERA = true;
@@ -560,7 +563,6 @@ public class Camera extends Activity implements View.OnClickListener,
             Log.e(TAG, "<PROFILE> mRawPictureAndJpegPictureCallbackTime = "
                     + mRawPictureAndJpegPictureCallbackTime + " ms");
 
-            decrementkeypress();
             if (mShutterdownTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
                         + (mJpegPictureCallbackTime - mShutterdownTime) + " ms");
@@ -573,11 +575,14 @@ public class Camera extends Activity implements View.OnClickListener,
                 mImageCapture.storeImage(jpegData, camera, mLocation);
             }
             if(picture_format.equals("raw")) {
-                mStatus = SNAPSHOT_COMPLETED;
                 if (mKeepAndRestartPreview) {
                     mHandler.sendEmptyMessage(RESTART_PREVIEW);
                 }
             }
+            else  {
+                mStatus = IDLE;
+            }
+            decrementkeypress();
         }
     };
     private void getDimensions(String pictureSize)
@@ -819,7 +824,9 @@ public class Camera extends Activity implements View.OnClickListener,
                             name).length());
                 }
                 // store GPS information in  EXIF tags
-                storeLocationInfo(ImageManager.CAMERA_IMAGE_BUCKET_NAME+"/"+name, loc);
+                if (!(picture_format.equals ("raw"))) {
+                    storeLocationInfo(ImageManager.CAMERA_IMAGE_BUCKET_NAME+"/"+name, loc);
+                }
 
             } catch (Exception ex) {
                 Log.e(TAG, "Exception while compressing image.", ex);
@@ -941,7 +948,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         public void onSnap() {
             // If we are already in the middle of taking a snapshot then ignore.
-            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS) {
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS ||  mStatus == SNAPSHOT_COMPLETED) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
@@ -1000,6 +1007,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mViewFinderWidth = mSurfaceView.getLayoutParams().width;
         mViewFinderHeight = mSurfaceView.getLayoutParams().height;
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        mStatus = IDLE;
 
         mShutterdownTime = 0;
         mShutterupTime = 0;
@@ -1075,6 +1083,7 @@ public class Camera extends Activity implements View.OnClickListener,
     @Override
     public void onStart() {
         super.onStart();
+        mStatus = IDLE;
         if (!mIsImageCaptureIntent) {
             mSwitcher.setSwitch(SWITCH_CAMERA);
         }
@@ -1357,7 +1366,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mPausing = false;
         mJpegPictureCallbackTime = 0;
         mImageCapture = new ImageCapture();
-
+        mStatus = IDLE;
         // Start the preview if it is not started.
         if (!mPreviewing) {
             startPreview();
@@ -1612,8 +1621,9 @@ public class Camera extends Activity implements View.OnClickListener,
         // If the user has half-pressed the shutter and focus is completed, we
         // can take the photo right away. If the focus mode is infinity, we can
         // also take the photo.
-        if (mFocusMode.equals(getString(
-                R.string.pref_camera_focusmode_value_infinity))
+        String focusmode = mPreferences.getString(CameraSettings.KEY_FOCUS_MODE,
+                                                                     CameraSettings.DEFAULT_FOCUS_MODE);
+        if (focusmode.equals("infinity")
                 || (mFocusState == FOCUS_SUCCESS
                 || mFocusState == FOCUS_FAIL)) {
             if (mZoomButtons != null) mZoomButtons.setVisible(false);
@@ -1630,8 +1640,9 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private void doFocus(boolean pressed) {
         // Do the focus if the mode is auto. No focus needed in infinity mode.
-        if (mFocusMode.equals(getString(
-                R.string.pref_camera_focusmode_value_auto))) {
+        String focusmode = mPreferences.getString(CameraSettings.KEY_FOCUS_MODE,
+                                                                      CameraSettings.DEFAULT_FOCUS_MODE);
+        if (focusmode.equals("auto")) {
             if (pressed) {  // Focus key down.
                 autoFocus();
             } else {  // Focus key up.
@@ -1764,7 +1775,8 @@ public class Camera extends Activity implements View.OnClickListener,
             throw new RuntimeException("startPreview failed", ex);
         }
         mPreviewing = true;
-        mStatus = IDLE;
+        if(mStatus != SNAPSHOT_COMPLETED)
+            mStatus = IDLE;
 
         long threadTimeEnd = Debug.threadCpuTimeNanos();
         long wallTimeEnd = SystemClock.elapsedRealtime();
