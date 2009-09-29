@@ -212,7 +212,8 @@ public class Image extends BaseImage implements IImage {
                 // sdcard removed?
                 return null;
             } finally {
-                c.close();
+                if (c != null)
+                    c.close();
             }
         }
 
