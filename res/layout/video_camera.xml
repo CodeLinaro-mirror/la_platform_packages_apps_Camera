@@ -25,12 +25,11 @@
             android:layout_height="wrap_content"
             android:layout_alignParentLeft="true"
             android:layout_centerVertical="true"
-            android:layout_marginLeft="32dp"
             android:background="@drawable/border_view_finder">
         <com.android.camera.VideoPreview
                 android:id="@+id/camera_preview"
-                android:layout_width="352dp"
-                android:layout_height="288dp"
+                android:layout_width="800dp"
+                android:layout_height="480dp"
                 android:layout_centerInParent="true" />
         <ImageView
                 android:id="@+id/video_frame"
