@@ -124,7 +124,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
     SharedPreferences mPreferences;
     
-    private static final float VIDEO_ASPECT_RATIO = 320.0f / 240.0f;
+    private static final float VIDEO_ASPECT_RATIO = 800.0f / 480.0f;
     VideoPreview mVideoPreview;
     SurfaceHolder mSurfaceHolder = null;
     ImageView mVideoFrame;
