@@ -1123,8 +1123,10 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     // image as currentImage.
                     if (mAllImages != null) {
                         IImage image = mAllImages.getImageForUri(mSavedUri);
-                        mCurrentPosition = mAllImages.getImageIndex(image);
-                        setImage(mCurrentPosition, false);
+                        if (image != null) {
+                            mCurrentPosition = mAllImages.getImageIndex(image);
+                            setImage(mCurrentPosition, false);
+                        }
                     }
                 }
                 break;
@@ -1255,7 +1257,7 @@ class ImageViewTouch extends ImageViewTouchBase {
             }
         } finally {
             if (nextImagePos >= 0
-                    && mViewImage != null && nextImagePos < mViewImage.mAllImages.getCount()) {
+                    && mViewImage != null &&   mViewImage.mAllImages != null && nextImagePos < mViewImage.mAllImages.getCount()) {
                 synchronized (mViewImage) {
                     mViewImage.setMode(ViewImage.MODE_NORMAL);
                     mViewImage.setImage(nextImagePos, true);
