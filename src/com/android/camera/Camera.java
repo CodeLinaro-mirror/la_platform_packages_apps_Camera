@@ -940,9 +940,21 @@ public class Camera extends Activity implements View.OnClickListener,
             mCameraDevice.setParameters(mParameters);
 
             incrementkeypress();
-
-            mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
+            try {
+                mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     new JpegPictureCallback(loc));
+            } catch(RuntimeException ex) {
+                Log.e(TAG, "takePicture failed ");
+
+                /* Call decrementkeypress to allow processing of next keypress */
+                decrementkeypress();
+
+                /* Restart preview to make sure that preview is restarted
+                 * in case the exception was generated after the lower layers
+                 * stopped the preview. Even otherwise, just restart preview
+                 * to be safe. */
+                mHandler.sendEmptyMessage(RESTART_PREVIEW);
+            }
             mPreviewing = false;
         }
 
