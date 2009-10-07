@@ -35,6 +35,7 @@ import android.view.View;
 import android.widget.MediaController;
 import android.widget.VideoView;
 
+
 public class MovieViewControl implements MediaPlayer.OnErrorListener,
         MediaPlayer.OnCompletionListener {
 
@@ -56,6 +57,7 @@ public class MovieViewControl implements MediaPlayer.OnErrorListener,
     private final View mProgressView;
     private final Uri mUri;
     private final ContentResolver mContentResolver;
+    private final boolean mIsStreaming;
 
     // State maintained for proper onPause/OnResume behaviour.
     private int mPositionWhenPaused = -1;
@@ -63,15 +65,6 @@ public class MovieViewControl implements MediaPlayer.OnErrorListener,
 
     Handler mHandler = new Handler();
 
-    Runnable mPlayingChecker = new Runnable() {
-        public void run() {
-            if (mVideoView.isPlaying()) {
-                mProgressView.setVisibility(View.GONE);
-            } else {
-                mHandler.postDelayed(mPlayingChecker, 250);
-            }
-        }
-    };
 
     public MovieViewControl(View rootView, Context context, Uri videoUri) {
         mContentResolver = context.getContentResolver();
@@ -83,12 +76,9 @@ public class MovieViewControl implements MediaPlayer.OnErrorListener,
         // For streams that we expect to be slow to start up, show a
         // progress spinner until playback starts.
         String scheme = mUri.getScheme();
-        if ("http".equalsIgnoreCase(scheme)
-                || "rtsp".equalsIgnoreCase(scheme)) {
-            mHandler.postDelayed(mPlayingChecker, 250);
-        } else {
-            mProgressView.setVisibility(View.GONE);
-        }
+        mIsStreaming = "http".equalsIgnoreCase(scheme) || "rtsp".equalsIgnoreCase(scheme);
+        displayProgressView(mIsStreaming);
+        mVideoView.setOnPreparedListener(mPreparedListener);
 
         mVideoView.setOnErrorListener(this);
         mVideoView.setOnCompletionListener(this);
@@ -219,6 +209,7 @@ public class MovieViewControl implements MediaPlayer.OnErrorListener,
 
     public void onResume() {
         if (mPositionWhenPaused >= 0) {
+            displayProgressView(mIsStreaming);
             mVideoView.setVideoURI(mUri);
             mVideoView.seekTo(mPositionWhenPaused);
             if (mWasPlayingWhenPaused) {
@@ -226,6 +217,20 @@ public class MovieViewControl implements MediaPlayer.OnErrorListener,
             }
         }
     }
+
+    private void displayProgressView(boolean show) {
+        if (show) {
+            mProgressView.setVisibility(View.VISIBLE);
+        } else {
+            mProgressView.setVisibility(View.GONE);
+        }
+    }
+
+    private MediaPlayer.OnPreparedListener mPreparedListener = new MediaPlayer.OnPreparedListener() {
+        public void onPrepared(MediaPlayer mp) {
+            displayProgressView(false);
+        }
+    };
 
     public boolean onError(MediaPlayer player, int arg1, int arg2) {
         mHandler.removeCallbacksAndMessages(null);
