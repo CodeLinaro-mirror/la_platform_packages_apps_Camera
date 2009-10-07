@@ -49,6 +49,9 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.Toast;
 import android.widget.ZoomButtonsController;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
 
 import java.util.Random;
 
@@ -78,6 +81,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
     // Choices for what adjacents to load.
     private static final int[] sOrderAdjacents = new int[] {0, 1, -1};
     private static final int[] sOrderSlideshow = new int[] {0};
+    BroadcastReceiver mReceiver;
 
     final GetterHandler mHandler = new GetterHandler();
 
@@ -545,6 +549,26 @@ public class ViewImage extends Activity implements View.OnClickListener {
         scheduleDismissOnScreenControls();
     }
 
+    // This is called when we receive media-related broadcast.
+    private void onReceiveMediaBroadcast(Intent intent) {
+        String action = intent.getAction();
+        if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
+            // SD card available
+            // TODO put up a "please wait" message
+        } else if (action.equals(Intent.ACTION_MEDIA_UNMOUNTED)) {
+                   // SD card unavailable
+                   // removing all callback in the message queue
+                   mHandler.removeAllGetterCallbacks();
+                   finish();
+        } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_STARTED)) {
+        } else if (action.equals(Intent.ACTION_MEDIA_SCANNER_FINISHED)) {
+        } else if (action.equals(Intent.ACTION_MEDIA_EJECT)) {
+                   // removing all callback in the message queue
+                   mHandler.removeAllGetterCallbacks();
+                   finish();
+        }
+    }
+
     @Override
     public void onCreate(Bundle instanceState) {
         super.onCreate(instanceState);
@@ -607,6 +631,13 @@ public class ViewImage extends Activity implements View.OnClickListener {
             finish();
             return;
         }
+
+        mReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                onReceiveMediaBroadcast(intent);
+            }
+        };
 
         // We only show action icons for URIs that we know we can share and
         // delete. Although we get read permission (for the images) from
@@ -938,6 +969,17 @@ public class ViewImage extends Activity implements View.OnClickListener {
         super.onStart();
         mPaused = false;
 
+        // install an intent filter to receive SD card related events.
+        IntentFilter intentFilter = new IntentFilter();
+        intentFilter.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        intentFilter.addAction(Intent.ACTION_MEDIA_UNMOUNTED);
+        intentFilter.addAction(Intent.ACTION_MEDIA_SCANNER_STARTED);
+        intentFilter.addAction(Intent.ACTION_MEDIA_SCANNER_FINISHED);
+        intentFilter.addAction(Intent.ACTION_MEDIA_EJECT);
+        intentFilter.addDataScheme("file");
+
+        registerReceiver(mReceiver, intentFilter);
+
         init(mSavedUri, mAllImagesState);
 
         // normally this will never be zero but if one "backs" into this
@@ -970,10 +1012,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
         super.onStop();
         mPaused = true;
 
-        mGetter.cancelCurrent();
-        mGetter.stop();
-        mGetter = null;
-        setMode(MODE_NORMAL);
+        if (mGetter != null) {
+            mGetter.cancelCurrent();
+            mGetter.stop();
+            mGetter = null;
+            setMode(MODE_NORMAL);
+        }
 
         // removing all callback in the message queue
         mHandler.removeAllGetterCallbacks();
@@ -991,6 +1035,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
         for (ImageViewTouchBase iv : mSlideShowImageViews) {
             iv.clear();
         }
+        unregisterReceiver(mReceiver);
     }
 
     private void startShareMediaActivity(IImage image) {
