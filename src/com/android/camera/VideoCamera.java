@@ -658,7 +658,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
 
     private void setPreviewDisplay(SurfaceHolder holder) {
         try {
-            mCameraDevice.setPreviewDisplay(holder);
+            if(mCameraDevice != null)
+                mCameraDevice.setPreviewDisplay(holder);
         } catch (Throwable ex) {
             closeCamera();
             throw new RuntimeException("setPreviewDisplay failed", ex);
@@ -675,7 +676,12 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         if (mCameraDevice == null) {
             // If the activity is paused and resumed, camera device has been
             // released and we need to open the camera.
-            mCameraDevice = CameraHolder.instance().open();
+            try {
+                mCameraDevice = CameraHolder.instance().open();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Failed to open Camera Device");
+                return;
+            }
         }
 
         setCameraParameters();
@@ -831,7 +837,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // already started.
         if (holder.isCreating()) {
             setPreviewDisplay(holder);
-            mCameraDevice.unlock();
+            if( mCameraDevice != null)
+                mCameraDevice.unlock();
             mRecorderInitialized = false;
             mHandler.sendEmptyMessage(INIT_RECORDER);
         }
@@ -1006,7 +1013,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         }
 
-        mMediaRecorder.setCamera(mCameraDevice);
+        if(mCameraDevice != null)
+            mMediaRecorder.setCamera(mCameraDevice);
 
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         mMediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.THREE_GPP);
