@@ -129,7 +129,7 @@ public class CameraSettings extends PreferenceActivity implements
     private ListPreference mLedflash;
 
     private Parameters mParameters;
-
+    private android.hardware.Camera device;
     public CameraSettings()
     {
     }
@@ -218,7 +218,12 @@ public class CameraSettings extends PreferenceActivity implements
                 registerOnSharedPreferenceChangeListener(this);
 
         // Get parameters.
-        android.hardware.Camera device = CameraHolder.instance().open();
+        try {
+            device = CameraHolder.instance().open();
+        } catch (RuntimeException e) {
+            return;
+        }
+
         mParameters = device.getParameters();
         CameraHolder.instance().release();
 

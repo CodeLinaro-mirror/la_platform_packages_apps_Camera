@@ -1714,7 +1714,12 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private boolean ensureCameraDevice() {
         if (mCameraDevice == null) {
-            mCameraDevice = CameraHolder.instance().open();
+            try {
+                mCameraDevice = CameraHolder.instance().open();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Failed to open Camera Device");
+                return false;
+            }
         }
         return mCameraDevice != null;
     }
@@ -1751,6 +1756,10 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private void setPreviewDisplay(SurfaceHolder holder) {
         try {
+            if (!ensureCameraDevice()) {
+                Log.e(TAG, "setPreviewDisplay: No camera device found ");
+                return;
+            }
             mCameraDevice.setPreviewDisplay(holder);
         } catch (Throwable ex) {
             closeCamera();
@@ -1761,14 +1770,16 @@ public class Camera extends Activity implements View.OnClickListener,
     private void startPreview() {
         if (mPausing) return;
 
-        if (!ensureCameraDevice()) return;
+        if (!ensureCameraDevice()) {
+            Log.e(TAG, "startPreview: No camera device found ");
+            return;
+        }
 
         if (isFinishing()) return;
 
         // If we're previewing already, stop the preview first (this will blank
         // the screen).
         if (mPreviewing) stopPreview();
-
         setPreviewDisplay(mSurfaceHolder);
 
         setCameraParameter();
