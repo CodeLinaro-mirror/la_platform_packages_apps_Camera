@@ -488,10 +488,8 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         ImageGetterCallback cb = new ImageGetterCallback() {
             public void completed() {
-                if (!mShowActionIcons) {
-                    mImageView.setFocusableInTouchMode(true);
-                    mImageView.requestFocus();
-                }
+                mImageView.setFocusableInTouchMode(true);
+                mImageView.requestFocus();
             }
 
             public boolean wantsThumbnail(int pos, int offset) {
@@ -577,7 +575,7 @@ public class ViewImage extends Activity implements View.OnClickListener {
         mFullScreenInNormalMode = intent.getBooleanExtra(
                 MediaStore.EXTRA_FULL_SCREEN, true);
         mShowActionIcons = intent.getBooleanExtra(
-                MediaStore.EXTRA_SHOW_ACTION_ICONS, false);
+                MediaStore.EXTRA_SHOW_ACTION_ICONS, true );
 
         mPrefs = PreferenceManager.getDefaultSharedPreferences(this);
 
