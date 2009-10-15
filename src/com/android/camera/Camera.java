@@ -2048,7 +2048,13 @@ public class Camera extends Activity implements View.OnClickListener,
         // Zoom in upto 4x in steps of 0.5 
         if (mPreviewing) {
             mParameters = mCameraDevice.getParameters();
-            int mMaxZoomValue = mParameters.getInt("max-zoom-value");
+            int mMaxZoomValue;
+            try {
+                mMaxZoomValue = mParameters.getInt("max-zoom-value");
+            } catch ( Exception e ) {
+                Log.e(TAG, "Error getting max zoom value, set to 0");
+                mMaxZoomValue = 0;
+            }
             Log.v(TAG, "in zoomin mzoom and maxzoom  "+ mZoom + "  " + mMaxZoomValue);
             if (mZoom < mMaxZoomValue) {
                 mZoom += 1; // step size 1 :  for smooth zoom
