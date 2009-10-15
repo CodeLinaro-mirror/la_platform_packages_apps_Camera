@@ -451,8 +451,14 @@ public class ViewImage extends Activity implements View.OnClickListener {
                     mAllImages.getImageAt(mCurrentPosition));
         }
 
-        Uri uri = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
-        MenuHelper.enableShareMenuItem(menu, MenuHelper.isWhiteListUri(uri));
+        try {
+            Uri uri = mAllImages.getImageAt(mCurrentPosition).fullSizeImageUri();
+            if( uri != null )
+                MenuHelper.enableShareMenuItem(menu, MenuHelper.isWhiteListUri(uri));
+        } catch( NullPointerException e) {
+            Log.e(TAG, " Null pointer error in onPrepareOptionsMenu ");
+            return false;
+        }
 
         /**
          * Add menu for sending media file over Bluetooth
@@ -1019,8 +1025,12 @@ public class ViewImage extends Activity implements View.OnClickListener {
 
         // removing all callback in the message queue
         mHandler.removeAllGetterCallbacks();
-
-        mSavedUri = getCurrentUri();
+        try {
+            mSavedUri = getCurrentUri();
+        } catch( NullPointerException e ) {
+            Log.e(TAG, "Error getting current Uri, returning null");
+            mSavedUri = null;
+        }
 
         mAllImages.deactivate();
         mAllImages.close();
