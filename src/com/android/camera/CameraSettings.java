@@ -27,6 +27,7 @@ import android.preference.PreferenceActivity;
 
 import java.util.ArrayList;
 import java.util.StringTokenizer;
+import android.util.Log;
 
 /**
  *  CameraSettings
@@ -226,60 +227,63 @@ public class CameraSettings extends PreferenceActivity implements
 
         mParameters = device.getParameters();
         CameraHolder.instance().release();
+        try {
+            // Create effect settings.
+            createSettings(mEffect, Camera.SUPPORTED_EFFECT,
+                           R.array.pref_camera_effect_entries,
+                           R.array.pref_camera_effect_entryvalues);
 
-        // Create effect settings.
-        createSettings(mEffect, Camera.SUPPORTED_EFFECT,
-                       R.array.pref_camera_effect_entries,
-                       R.array.pref_camera_effect_entryvalues);
+            // Create picture size settings.
+            createSettings(mPictureSize, Camera.SUPPORTED_PICTURE_SIZE,
+                           R.array.pref_camera_picturesize_entries,
+                           R.array.pref_camera_picturesize_entryvalues);
 
-        // Create picture size settings.
-        createSettings(mPictureSize, Camera.SUPPORTED_PICTURE_SIZE,
-                       R.array.pref_camera_picturesize_entries,
-                       R.array.pref_camera_picturesize_entryvalues);
+            // Create iso settings.
+            createSettings(mIso, Camera.SUPPORTED_ISO,
+                           R.array.pref_camera_iso_entries,
+                           R.array.pref_camera_iso_entryvalues);
 
-        // Create iso settings.
-        createSettings(mIso, Camera.SUPPORTED_ISO,
-                       R.array.pref_camera_iso_entries,
-                       R.array.pref_camera_iso_entryvalues);
+            // Create auto exposure settings.
+            createSettings(mAutoexposure,
+                           Camera.SUPPORTED_AUTOEXPOSURE,
+                           R.array.pref_camera_autoexposure_entries,
+                           R.array.pref_camera_autoexposure_entryvalues);
 
-        // Create auto exposure settings.
-        createSettings(mAutoexposure,
-                       Camera.SUPPORTED_AUTOEXPOSURE,
-                       R.array.pref_camera_autoexposure_entries,
-                       R.array.pref_camera_autoexposure_entryvalues);
+            // Create lens shading settings.
+            createSettings(mLensshading,
+                           Camera.SUPPORTED_LENSSHADING,
+                           R.array.pref_camera_lensshading_entries,
+                           R.array.pref_camera_lensshading_entryvalues);
 
-        // Create lens shading settings.
-        createSettings(mLensshading,
-                       Camera.SUPPORTED_LENSSHADING,
-                       R.array.pref_camera_lensshading_entries,
-                       R.array.pref_camera_lensshading_entryvalues);
+            // Create auto focus settings.
+            createSettings(mAutofocus,
+                           Camera.SUPPORTED_AUTOFOCUS,
+                           R.array.pref_camera_autofocus_entries,
+                           R.array.pref_camera_autofocus_entryvalues);
 
-        // Create auto focus settings.
-        createSettings(mAutofocus,
-                       Camera.SUPPORTED_AUTOFOCUS,
-                       R.array.pref_camera_autofocus_entries,
-                       R.array.pref_camera_autofocus_entryvalues);
+            // Create picture format  settings.
+            createSettings(mPictureFormat,
+                           Camera.SUPPORTED_PICTURE_FORMAT,
+                           R.array.pref_camera_picture_format_entries,
+                           R.array.pref_camera_picture_format_entryvalues);
 
-        // Create picture format  settings.
-        createSettings(mPictureFormat,
-                       Camera.SUPPORTED_PICTURE_FORMAT,
-                       R.array.pref_camera_picture_format_entries,
-                       R.array.pref_camera_picture_format_entryvalues);
+            // Create led flash settings.
+            createSettings(mLedflash, Camera.SUPPORTED_LEDFLASH,
+                            R.array.pref_camera_ledflash_entries,
+                            R.array.pref_camera_ledflash_entryvalues);
+            // Set default JPEG quality value if it is empty.
+            if (mJpegQuality.getValue() == null) {
+                mJpegQuality.setValue(getString(
+                    R.string.pref_camera_jpeg_quality_default));
+            }
 
-       // Create led flash settings.
-        createSettings(mLedflash, Camera.SUPPORTED_LEDFLASH,
-                       R.array.pref_camera_ledflash_entries,
-                       R.array.pref_camera_ledflash_entryvalues);
-        // Set default JPEG quality value if it is empty.
-        if (mJpegQuality.getValue() == null) {
-            mJpegQuality.setValue(getString(
-                R.string.pref_camera_jpeg_quality_default));
-        }
-
-        // Set default focus mode value if it is empty.
-        if (mFocusMode.getValue() == null) {
-            mFocusMode.setValue(getString(
-                R.string.pref_camera_focusmode_default));
+            // Set default focus mode value if it is empty.
+            if (mFocusMode.getValue() == null) {
+                mFocusMode.setValue(getString(
+                    R.string.pref_camera_focusmode_default));
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "String resources not available for the selected langauge , using default ");
         }
     }
 
