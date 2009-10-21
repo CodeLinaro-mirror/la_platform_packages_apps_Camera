@@ -21,6 +21,7 @@ import com.android.camera.gallery.IImageList;
 
 import android.graphics.Bitmap;
 import android.os.Handler;
+import android.os.SystemProperties;
 import android.util.Log;
 
 import java.io.IOException;
@@ -262,6 +263,10 @@ class ThumbnailChecker {
         mNextToCheck = 0;
         mThumbCheckCallback = cb;
 
+        if (SystemProperties.getInt("debug.log.enable", 0) == 1) {
+            Log.v(TAG, "Starting thumbnail display");
+        }
+
         if (!ImageManager.hasStorage()) {
             Log.v(TAG, "bailing from the image checker -- no storage");
             stopCheckingThumbnails();
@@ -275,6 +280,10 @@ class ThumbnailChecker {
         mTotalToCheck = 0;
         mNextToCheck = -1;
         mThumbCheckCallback = null;
+
+        if (SystemProperties.getInt("debug.log.enable", 0) == 1) {
+            Log.v(TAG, "Displayed all thumbnails");
+        }
     }
 
     synchronized boolean hasMoreThumbnailsToCheck() {
