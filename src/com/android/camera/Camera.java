@@ -1814,7 +1814,7 @@ public class Camera extends Activity implements View.OnClickListener,
         // Set JPEG quality parameter.
         String jpegQuality = mPreferences.getString(
                 CameraSettings.KEY_JPEG_QUALITY,
-                getString(R.string.pref_camera_jpeg_quality_default));
+                getString(R.string.pref_camera_jpegquality_default));
         mParameters.set(PARM_JPEG_QUALITY, jpegQuality);
         // Set white balance parameter.
         String whiteBalance = mPreferences.getString(

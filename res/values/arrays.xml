@@ -129,23 +129,29 @@
     </string-array>
 
     <!-- Camera Preferences Jpeg quality dialog box entries -->
-    <string-array name="pref_camera_jpeg_quality_entries">
-        <item>@string/pref_camera_jpeg_quality_entry_0</item>
-        <item>@string/pref_camera_jpeg_quality_entry_1</item>
-        <item>@string/pref_camera_jpeg_quality_entry_2</item>
-        <item>@string/pref_camera_jpeg_quality_entry_3</item>
-        <item>@string/pref_camera_jpeg_quality_entry_4</item>
-        <item>@string/pref_camera_jpeg_quality_entry_5</item>
+    <string-array name="pref_camera_jpegquality_entries">
+        <item>@string/pref_camera_jpegquality_entry_0</item>
+        <item>@string/pref_camera_jpegquality_entry_1</item>
+        <item>@string/pref_camera_jpegquality_entry_2</item>
+        <item>@string/pref_camera_jpegquality_entry_3</item>
+        <item>@string/pref_camera_jpegquality_entry_4</item>
+        <item>@string/pref_camera_jpegquality_entry_5</item>
+        <item>@string/pref_camera_jpegquality_entry_superfine</item>
+        <item>@string/pref_camera_jpegquality_entry_fine</item>
+        <item>@string/pref_camera_jpegquality_entry_normal</item>
     </string-array>
 
-	<!-- Do not localize entryvalues -->
-    <string-array name="pref_camera_jpeg_quality_entryvalues">
+    <!-- Do not localize entryvalues -->
+    <string-array name="pref_camera_jpegquality_entryvalues">
         <item>55</item>
         <item>65</item>
         <item>75</item>
         <item>85</item>
         <item>95</item>
         <item>100</item>
+        <item>85</item>
+        <item>75</item>
+        <item>65</item>
      </string-array>
 
     <!-- Camera Preferences focus mode dialog box entries -->
@@ -223,6 +229,9 @@
         <item>@string/pref_camera_picturesize_entry_10</item>
         <item>@string/pref_camera_picturesize_entry_11</item>
         <item>@string/pref_camera_picturesize_entry_12</item>
+        <item>@string/pref_camera_picturesize_entry_2048x1536</item>
+        <item>@string/pref_camera_picturesize_entry_1600x1200</item>
+        <item>@string/pref_camera_picturesize_entry_1024x768</item>
     </string-array>
 
     <string-array name="pref_camera_picturesize_entryvalues">
@@ -239,6 +248,9 @@
         <item>CIF</item>
         <item>QVGA</item>
         <item>QCIF</item>
+        <item>2048x1536</item>
+        <item>1600x1200</item>
+        <item>1024x768</item>
     </string-array>
 
    <!-- Camera Preferences ISO dialog box entries -->

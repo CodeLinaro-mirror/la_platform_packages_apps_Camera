@@ -381,11 +381,14 @@
     <string name="pref_camera_antibanding_entry_1">50 Hz</string>
     <string name="pref_camera_antibanding_entry_2">60 Hz</string>
     <string name="pref_camera_antibanding_entry_3">Auto</string>
-    <!-- Settings screen, Picture size title -->
 
+    <!-- Settings screen, picture size dialog title -->
+    <string name="pref_camera_picturesize_dialogtitle">Picture size</string>
+
+    <!-- Settings screen, Picture size title -->
     <string name="pref_camera_picturesize_title">Picture Size</string>
 
-         <!-- Settings screen, Picture size entries -->
+    <!-- Settings screen, Picture size entries -->
     <string name="pref_camera_picturesize_entry_0">5MP(2560x1920)</string>
     <string name="pref_camera_picturesize_entry_1">QXGA(2048x1536)</string>
     <string name="pref_camera_picturesize_entry_2">HD1080(1920x1080)</string>
@@ -399,6 +402,9 @@
     <string name="pref_camera_picturesize_entry_10">CIF(352x288)</string>
     <string name="pref_camera_picturesize_entry_11">QVGA(320x240)</string>
     <string name="pref_camera_picturesize_entry_12">QCIF(176x144)</string>
+    <string name="pref_camera_picturesize_entry_2048x1536">3M (2048x1536)(Deprecated)</string>
+    <string name="pref_camera_picturesize_entry_1600x1200">2M (1600x1200)(Deprecated)</string>
+    <string name="pref_camera_picturesize_entry_1024x768">1M (1024x768)(Deprecated)</string>
 
     <!-- Default picture size setting. -->
     <string name="pref_camera_picturesize_default">XGA</string>
@@ -501,19 +507,25 @@
     <!-- Default Auto flash setting. A numerical value. Do not translate. -->
     <!-- <string name="pref_camera_autoflash_default">Auto</string> -->
 
+    <!-- Settings screen, Select Picture quality title -->
+    <string name="pref_camera_jpegquality_title">Select picture quality</string>
+
     <!-- Settings screen, Jpeg quality support title -->
-    <string name="pref_camera_jpeg_quality_dialog_title">Jpeg Quality</string>
+    <string name="pref_camera_jpegquality_dialogtitle">Picture quality</string>
 
     <!-- Settings screen, Jpeg quality support entries -->
-    <string name="pref_camera_jpeg_quality_entry_0">Jpeg 55%</string>
-    <string name="pref_camera_jpeg_quality_entry_1">Jpeg 65%</string>
-    <string name="pref_camera_jpeg_quality_entry_2">Jpeg 75%</string>
-    <string name="pref_camera_jpeg_quality_entry_3">Jpeg 85%</string>
-    <string name="pref_camera_jpeg_quality_entry_4">Jpeg 95%</string>
-    <string name="pref_camera_jpeg_quality_entry_5">Jpeg 100%</string>
+    <string name="pref_camera_jpegquality_entry_0">Jpeg 55%</string>
+    <string name="pref_camera_jpegquality_entry_1">Jpeg 65%</string>
+    <string name="pref_camera_jpegquality_entry_2">Jpeg 75%</string>
+    <string name="pref_camera_jpegquality_entry_3">Jpeg 85%</string>
+    <string name="pref_camera_jpegquality_entry_4">Jpeg 95%</string>
+    <string name="pref_camera_jpegquality_entry_5">Jpeg 100%</string>
+    <string name="pref_camera_jpegquality_entry_superfine">Super fine(Deprecated)</string>
+    <string name="pref_camera_jpegquality_entry_fine">Fine(Deprecated)</string>
+    <string name="pref_camera_jpegquality_entry_normal">Normal(Deprecated)</string>
 
     <!-- Default Jpeg quality setting. A numerical value. Do not translate. -->
-    <string name="pref_camera_jpeg_quality_default">85</string>
+    <string name="pref_camera_jpegquality_default">85</string>
 
     <!-- Default brightness setting. Do not translate. -->
     <string name="pref_camera_brightness_default">5</string>
@@ -530,8 +542,7 @@
     <!-- Settings screen, Picture setting category title
     <string name="pref_camera_picture_settings_category">Picture settings</string> -->
 
-    <!-- Settings screen, picture size dialog title -->
-    <string name="pref_camera_picturesize_dialogtitle">Picture size</string>
+
     <!-- Default picture quality setting. Do not translate. -->
 
     <!-- Default focus mode setting. Do not translate. -->
