@@ -67,7 +67,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final boolean DEFAULT_AUTO_FOCUS_VALUE = false;
     */
 
-    public static final String KEY_JPEG_QUALITY = "pref_camera_jpeg_quality_key";
+    public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
     public static final String DEFAULT_JPEG_QUALITY_VALUE = "85";
     public static final String TAG = "CameraSettings";
 
@@ -274,7 +274,7 @@ public class CameraSettings extends PreferenceActivity implements
             // Set default JPEG quality value if it is empty.
             if (mJpegQuality.getValue() == null) {
                 mJpegQuality.setValue(getString(
-                    R.string.pref_camera_jpeg_quality_default));
+                    R.string.pref_camera_jpegquality_default));
             }
 
             // Set default focus mode value if it is empty.
