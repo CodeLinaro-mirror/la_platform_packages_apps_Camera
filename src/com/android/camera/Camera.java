@@ -47,6 +47,7 @@ import android.os.Message;
 import android.os.SystemClock;
 import android.preference.PreferenceManager;
 import android.provider.MediaStore;
+import android.os.StatFs;
 import android.text.format.DateFormat;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -137,6 +138,13 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final int MENU_SAVE_CAMERA_DONE = 36;
     public static final int MENU_SAVE_CAMERA_VIDEO_DONE = 37;
 
+    private static final int NO_STORAGE_ERROR = -1;
+    private static final int CANNOT_STAT_ERROR = -2;
+
+    private static final float RAW_SNAPSHOT_SIZE = 6000000F;
+    private static final float JPEG_SNAPSHOT_SIZE = 400000F;
+
+
     public static final String PARM_WHITE_BALANCE = "whitebalance";
     public static final String PARM_EFFECT = "effect";
     public static final String PARM_ISO = "iso";
@@ -177,11 +185,15 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
     private SharedPreferences mPreferences;
 
+    private static String mPictureFormat;
+    // This flag has a default value of true. It indicates that raw picture
+    // data is not yet received. It is set to false in RawPictureCallback when
+    // raw data is received & application is executing JpegPictureCallback.
+    private boolean mRawWait = true;
+
     private static final int IDLE = 1;
     private static final int SNAPSHOT_IN_PROGRESS = 2;
 
-    //This state variable is used to indicate when
-    //raw picture frame is received but jpeg encoding incomplete.
     private static final int SNAPSHOT_COMPLETED = 3;
 
     private static final boolean SWITCH_CAMERA = true;
@@ -541,7 +553,9 @@ public class Camera extends Activity implements View.OnClickListener,
             if (mShutterdownTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
                         + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
-            mStatus = SNAPSHOT_COMPLETED;
+            //This flag indicates that the RawPicture Callback is received by
+            //the application and wait for Raw data is complete.
+            mRawWait = false;
 
             if (mKeepAndRestartPreview) {
                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
@@ -572,20 +586,15 @@ public class Camera extends Activity implements View.OnClickListener,
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
                         + (mJpegPictureCallbackTime - mShutterdownTime) + " ms");
 
-            String picture_format = mPreferences.getString(
-                                               CameraSettings.KEY_PICTURE_FORMAT,
-                                               getString(R.string.pref_camera_picture_format_default));
-
             if (jpegData != null) {
                 mImageCapture.storeImage(jpegData, camera, mLocation);
             }
-            if(picture_format.equals("raw")) {
-                if (mKeepAndRestartPreview) {
-                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
-                }
-            }
-            else  {
-                mStatus = IDLE;
+            // We send a restart preview request back to the handler although
+            // it has been sent once from RawPictureCallback. This request
+            // will update the mPictureRemaining before we start next
+            // snapshot. It will not restart Preview if already previewing.
+            if (mKeepAndRestartPreview) {
+                mHandler.sendEmptyMessage(RESTART_PREVIEW);
             }
             decrementkeypress();
         }
@@ -930,7 +939,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         public void onSnap() {
             // If we are already in the middle of taking a snapshot then ignore.
-            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS ||  mStatus == SNAPSHOT_COMPLETED) {
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
@@ -989,7 +998,9 @@ public class Camera extends Activity implements View.OnClickListener,
         mViewFinderWidth = mSurfaceView.getLayoutParams().width;
         mViewFinderHeight = mSurfaceView.getLayoutParams().height;
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
-        mStatus = IDLE;
+        mPictureFormat = mPreferences.getString(CameraSettings.KEY_PICTURE_FORMAT,
+                          getString(R.string.pref_camera_picture_format_default));
+        mRawWait = true;
 
         mShutterdownTime = 0;
         mShutterupTime = 0;
@@ -1065,10 +1076,12 @@ public class Camera extends Activity implements View.OnClickListener,
     @Override
     public void onStart() {
         super.onStart();
-        mStatus = IDLE;
+        mRawWait = true;
         if (!mIsImageCaptureIntent) {
             mSwitcher.setSwitch(SWITCH_CAMERA);
         }
+        mPictureFormat = mPreferences.getString(CameraSettings.KEY_PICTURE_FORMAT,
+                          getString(R.string.pref_camera_picture_format_default));
     }
 
     private void checkStorage() {
@@ -1276,7 +1289,7 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void updateStorageHint() {
-        updateStorageHint(MenuHelper.calculatePicturesRemaining());
+        updateStorageHint(calculateRemaining());
     }
 
     private OnScreenHint mStorageHint;
@@ -1348,7 +1361,7 @@ public class Camera extends Activity implements View.OnClickListener,
         mPausing = false;
         mJpegPictureCallbackTime = 0;
         mImageCapture = new ImageCapture();
-        mStatus = IDLE;
+        mRawWait = true;
         // Start the preview if it is not started.
         if (!mPreviewing) {
             startPreview();
@@ -1471,6 +1484,9 @@ public class Camera extends Activity implements View.OnClickListener,
             mCameraDevice.setParameters(mParameters);
 
             mCameraDevice.autoFocus(mAutoFocusCallback);
+        }
+        else if(mPicturesRemaining < 1) {
+            updateStorageHint(mPicturesRemaining);
         }
     }
 
@@ -1721,7 +1737,9 @@ public class Camera extends Activity implements View.OnClickListener,
         // latency. It's true that someone else could write to the SD card in
         // the mean time and fill it, but that could have happened between the
         // shutter press and saving the JPEG too.
-        calculatePicturesRemaining();
+
+        if(!(mStatus == SNAPSHOT_IN_PROGRESS && mRawWait == false))
+            calculatePicturesRemaining();
     }
 
     private void setPreviewDisplay(SurfaceHolder holder) {
@@ -1747,8 +1765,18 @@ public class Camera extends Activity implements View.OnClickListener,
 
         if (isFinishing()) return;
 
-        // If we're previewing already, stop the preview first (this will blank
-        // the screen).
+        // If we get the restart preview request from JPEG Callback after
+        // store to sdcard operation is complete, we set the state to idle and
+        // if already previewing we return back from here.
+        if(mStatus == SNAPSHOT_COMPLETED && mRawWait == false) {
+            mStatus = IDLE;
+            mRawWait = true;
+            if(mPreviewing)
+                return;
+        }
+
+        // If we're previewing already, stop the preview first (this will
+        // blank the screen).
         if (mPreviewing) stopPreview();
         setPreviewDisplay(mSurfaceHolder);
 
@@ -1768,7 +1796,7 @@ public class Camera extends Activity implements View.OnClickListener,
             throw new RuntimeException("startPreview failed", ex);
         }
         mPreviewing = true;
-        if(mStatus != SNAPSHOT_COMPLETED)
+        if(!(mStatus == SNAPSHOT_IN_PROGRESS && mRawWait == false))
             mStatus = IDLE;
 
         long threadTimeEnd = Debug.threadCpuTimeNanos();
@@ -1995,9 +2023,36 @@ public class Camera extends Activity implements View.OnClickListener,
             }
         }
     } 
+    // The average block size of the Jpeg Image data used to calculate number
+    // of images that can be stored in sdcard is hardcoded to 400Kb in MenuHelper.java.
+    // The calculateRemaining API takes into account image size for
+    // RawSnapshot as well. It has two predefined image values RAW_SNAPSHOT_SIZE &
+    // JPEG_SNAPSHOT_SIZE selected depending upon the mode of snapshot. Their
+    // values are configurable now as per OEMs choice. Default values are 6Mb
+    // for RawSnapshot & 400Kb for JpegSnapshot respectively.
+    private int calculateRemaining() {
+        try {
+                if (!ImageManager.hasStorage()) {
+                    return NO_STORAGE_ERROR;
+                } else {
+                    String storageDirectory =
+                        Environment.getExternalStorageDirectory().toString();
+                    StatFs stat = new StatFs(storageDirectory);
+                    float size = (float) stat.getAvailableBlocks()
+                                              * (float) stat.getBlockSize();
+                    float remaining = (mPictureFormat.equals("raw"))? size / RAW_SNAPSHOT_SIZE : size / JPEG_SNAPSHOT_SIZE;
+                    return (int) remaining;
+                }
+            } catch (Exception ex) {
+                // if we can't stat the filesystem then we don't know how many
+                // pictures are remaining.  it might be zero but just leave it
+                // blank since we really don't know.
+                return CANNOT_STAT_ERROR;
+            }
+        }
 
     private int calculatePicturesRemaining() {
-        mPicturesRemaining = MenuHelper.calculatePicturesRemaining();
+        mPicturesRemaining = calculateRemaining();
         return mPicturesRemaining;
     }
 
