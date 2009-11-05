@@ -593,6 +593,8 @@ public class Camera extends Activity implements View.OnClickListener,
             // it has been sent once from RawPictureCallback. This request
             // will update the mPictureRemaining before we start next
             // snapshot. It will not restart Preview if already previewing.
+
+            mStatus = SNAPSHOT_COMPLETED;
             if (mKeepAndRestartPreview) {
                 mHandler.sendEmptyMessage(RESTART_PREVIEW);
             }
