@@ -26,6 +26,7 @@
                 android:configChanges="orientation|keyboardHidden"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
                 android:clearTaskOnLaunch="true"
+                android:screenOrientation="landscape"
                 android:taskAffinity="android.task.camera">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -47,6 +48,7 @@
                 android:icon="@drawable/ic_launcher_video_camera"
                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen"
                 android:clearTaskOnLaunch="true"
+                android:screenOrientation="landscape"
                 android:taskAffinity="android.task.videocamera">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
