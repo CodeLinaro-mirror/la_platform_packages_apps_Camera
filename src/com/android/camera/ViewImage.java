@@ -941,13 +941,18 @@ public class ViewImage extends Activity implements View.OnClickListener {
     }
 
     private boolean init(Uri uri, IImageList imageList) {
+        IImage image;
         if (uri == null) return false;
         mAllImagesState = (imageList == null)
                 ? buildImageListFromUri(uri)
                 : imageList;
         mAllImages = mAllImagesState;
         mAllImages.open(getContentResolver());
-        IImage image = mAllImages.getImageForUri(uri);
+        try {
+            image = mAllImages.getImageForUri(uri);
+        } catch (NullPointerException e) {
+            return false;
+        }
         if (image == null) return false;
         mCurrentPosition = mAllImages.getImageIndex(image);
         mLastSlideShowImage = mCurrentPosition;

@@ -154,9 +154,14 @@ public class Camera extends Activity implements View.OnClickListener,
     public static final String PARM_PICTURE_SIZE = "picture-size";
     public static final String PARM_JPEG_QUALITY = "jpeg-quality";
     public static final String PARM_ROTATION = "rotation";
+    public static final String PARM_RECORD_LOCATION = "record-location";
+    public static final String PARM_GPS_LATITUDE_REF = "gps-latitude-ref";
     public static final String PARM_GPS_LATITUDE = "gps-latitude";
+    public static final String PARM_GPS_LONGITUDE_REF = "gps-longitude-ref";
     public static final String PARM_GPS_LONGITUDE = "gps-longitude";
+    public static final String PARM_GPS_ALTITUDE_REF = "gps-altitude-ref";
     public static final String PARM_GPS_ALTITUDE = "gps-altitude";
+    public static final String PARM_EXIF_DATETIME = "exif-dateTime";
     public static final String PARM_GPS_TIMESTAMP = "gps-timestamp";
     public static final String SUPPORTED_ZOOM = "zoom-values";
     public static final String SUPPORTED_EFFECT = "effect-values";
@@ -724,65 +729,6 @@ public class Camera extends Activity implements View.OnClickListener,
 
         Bitmap mCaptureOnlyBitmap;
 
-        private void storeLocationInfo(String filepath, Location loc)
-        {
-            ExifInterface mExif;
-            HashMap<String, String> mExifData;
-            Log.v(TAG, "in storeimage saving location info : file path = "+ filepath);
-            mExif = new ExifInterface();
-            mExif.setFilename(filepath);
-            mExifData = mExif.getAttributes();
-            if (loc != null)
-            {
-                double lat = loc.getLatitude();
-                double lon = loc.getLongitude();
-                boolean hasLatLon = (lat != 0.0d) || (lon != 0.0d);
-                Log.v(TAG, "in StoreImage location lat = " + lat + " lon = " + lon);
-
-                if (hasLatLon)
-                {
-                    String latRef= "N";
-                    String lonRef= "E";
-                    if(lat < 0) {
-                        latRef = "S";
-                        lat *= -1;
-                    }
-                    if (lon < 0) {
-                        lonRef = "W";
-                        lon *= -1;
-                    }
-                    mExifData.put("GPSLatitudeRef",latRef);
-                    mExifData.put("GPSLongitudeRef",lonRef);
-                    mExifData.put(ExifInterface.TAG_GPS_LATITUDE, mExif.makeLatLongString(lat));
-                    mExifData.put(ExifInterface.TAG_GPS_LONGITUDE, mExif.makeLatLongString(lon));
-
-                    if (loc.hasAltitude()) {
-                        Double altitude = loc.getAltitude();
-                        Double altitudeX1000 = altitude * 1000;
-                        long altitudeDividend = altitudeX1000.longValue();
-                        long altitudeDivisor = 1000;
-                        if(altitudeDividend < 0)
-                            altitudeDividend *= -1;
-                        Log.v(TAG, "has altitude :" + altitude.toString());
-                        if( altitude > 0){
-                            mExifData.put("GPSAltitudeRef", "0");
-                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
-                        } else {
-                            mExifData.put("GPSAltitudeRef", "1");
-                            altitude *= -1;
-                            mExifData.put("GPSAltitude", altitudeDividend+"/"+altitudeDivisor);
-                        }
-                    }
-                }
-            }
-            if (mDateTaken != 0) {
-                String datetime = DateFormat.format("yyyy:MM:dd hh:mm:ss", mDateTaken).toString();
-                mExifData.put("DateTime", datetime);
-                Log.v(TAG,"datetime : " +  datetime);
-            }
-            mExif.saveAttributes(mExifData);
-        }
-
         private void storeImage(byte[] data, Location loc) {
             try {
                 if( loc != null) {
@@ -823,11 +769,6 @@ public class Camera extends Activity implements View.OnClickListener,
                             new File(ImageManager.CAMERA_IMAGE_BUCKET_NAME,
                             name).length());
                 }
-                // store GPS information in  EXIF tags
-                if (!(picture_format.equals ("raw"))) {
-                    storeLocationInfo(ImageManager.CAMERA_IMAGE_BUCKET_NAME+"/"+name, loc);
-                }
-
             } catch (Exception ex) {
                 Log.e(TAG, "Exception while compressing image.", ex);
             }
@@ -885,6 +826,14 @@ public class Camera extends Activity implements View.OnClickListener,
             mParameters.set(PARM_ROTATION, orientation);
 
             Boolean recordLocation = mPreferences.getBoolean("pref_camera_recordlocation_key", false);
+            // store GPS information for only jpeg pictures
+            String picture_format = mPreferences.getString(
+                                      CameraSettings.KEY_PICTURE_FORMAT,
+                       getString(R.string.pref_camera_picture_format_default));
+            if ( (!(picture_format.equals ("raw"))) && (recordLocation) ) {
+                mParameters.set(PARM_RECORD_LOCATION, "1");
+            }
+
             Location loc = recordLocation ? getCurrentLocation() : null;
 
             // Quality 75 has visible artifacts, and quality 90 looks great but the files begin to
@@ -901,31 +850,52 @@ public class Camera extends Activity implements View.OnClickListener,
                 double lat = loc.getLatitude();
                 double lon = loc.getLongitude();
                 boolean hasLatLon = (lat != 0.0d) || (lon != 0.0d);
+                Log.v(TAG, "in capture lat = " + lat + " lon = " + lon);
 
-                if (hasLatLon) {
+                if (hasLatLon)
+                {
+                    String latRef= "N";
+                    String lonRef= "E";
+                    if(lat < 0) {
+                        latRef = "S";
+                        lat *= -1;
+                    }
+                    if (lon < 0) {
+                        lonRef = "W";
+                        lon *= -1;
+                    }
+                    String latRefString = String.valueOf(latRef);
+                    mParameters.set(PARM_GPS_LATITUDE_REF,  latRefString);
+
                     String latString = String.valueOf(lat);
-                    String lonString = String.valueOf(lon);
                     mParameters.set(PARM_GPS_LATITUDE,  latString);
+
+                    String lonRefString = String.valueOf(lonRef);
+                    mParameters.set(PARM_GPS_LONGITUDE_REF,  lonRefString);
+
+                    String lonString = String.valueOf(lon);
                     mParameters.set(PARM_GPS_LONGITUDE, lonString);
                     if (loc.hasAltitude()) {
-                        mParameters.set(PARM_GPS_ALTITUDE,
-                                        String.valueOf(loc.getAltitude()));
-                    } else {
-                        // for NETWORK_PROVIDER location provider, we may have
-                        // no altitude information, but the driver needs it, so
-                        // we fake one.
-                        mParameters.set(PARM_GPS_ALTITUDE,  "0");
+                        Double altitude = loc.getAltitude();
+                        Double altitudeX1000 = altitude * 1000;
+                        long altitudeDividend = altitudeX1000.longValue();
+                        if(altitudeDividend < 0) {
+                            altitudeDividend *= -1;
+                            mParameters.set(PARM_GPS_ALTITUDE_REF,  1);
+                        }
+                        else
+                            mParameters.set(PARM_GPS_ALTITUDE_REF,  0);
+                        Log.v(TAG, "has altitude :" + altitude.toString());
+                        String altString = String.valueOf(altitudeDividend);
+                        mParameters.set(PARM_GPS_ALTITUDE,  altString);
                     }
-                    if (loc.getTime() != 0) {
-                        // Location.getTime() is UTC in milliseconds.
-                        // gps-timestamp is UTC in seconds.
-                        long utcTimeSeconds = loc.getTime() / 1000;
-                        mParameters.set(PARM_GPS_TIMESTAMP,
-                                        String.valueOf(utcTimeSeconds));
-                    }
-                } else {
-                    loc = null;
                 }
+            }
+            mDateTaken = System.currentTimeMillis();
+            if (mDateTaken != 0) {
+                String datetime = DateFormat.format("yyyy:MM:dd hh:mm:ss", mDateTaken).toString();
+                Log.v(TAG,"datetime : " +  datetime);
+                mParameters.set(PARM_EXIF_DATETIME,  datetime);
             }
 
             Size pictureSize = mParameters.getPictureSize();
@@ -1906,8 +1876,18 @@ public class Camera extends Activity implements View.OnClickListener,
         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
         mParameters.set("camera_enabled", String.valueOf(mCameraEnabled));
 
+        Boolean recordLocation =
+              mPreferences.getBoolean("pref_camera_recordlocation_key", false);
+        if(recordLocation) {
+            //Reset the values when store location is selected
+            mParameters.set(PARM_RECORD_LOCATION, "0");
+            mParameters.set(PARM_GPS_LATITUDE,  "0");
+            mParameters.set(PARM_GPS_LONGITUDE,  "0");
+            mParameters.set(PARM_GPS_ALTITUDE,  "0");
+        }
+
         try {
-        mCameraDevice.setParameters(mParameters);
+            mCameraDevice.setParameters(mParameters);
         } catch (IllegalArgumentException e) {
             // Ignore this error, it happens in the simulator.
         }
