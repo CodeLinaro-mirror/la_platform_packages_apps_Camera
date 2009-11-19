@@ -904,7 +904,7 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             mDateTaken = System.currentTimeMillis();
             if (mDateTaken != 0) {
-                String datetime = DateFormat.format("yyyy:MM:dd hh:mm:ss", mDateTaken).toString();
+                String datetime = DateFormat.format("yyyy:MM:dd kk:mm:ss", mDateTaken).toString();
                 Log.v(TAG,"datetime : " +  datetime);
                 mParameters.set(PARM_EXIF_DATETIME,  datetime);
             }
