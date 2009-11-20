@@ -2145,6 +2145,9 @@ public class Camera extends Activity implements View.OnClickListener,
                         
                     }
             };
+            /*The zoom speed can be set here by the OEM to match their
+             * requirements*/
+            mZoomControls.setZoomSpeed(100);
             mZoomControls.setOnZoomInClickListener(new OnClickListener() {
                     public void onClick(View v) {
                         // mHandler.removeCallbacks(mZoomControlRunnable);
