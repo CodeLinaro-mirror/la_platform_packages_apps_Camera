@@ -1531,14 +1531,14 @@ class MediaRecorderProfile {
                                      "ro.media.enc.lprof.codec.aud",
                                      AUDIO_ENCODER_TABLE);
 
-        mVideoWidth = getInt("ro.media.enc.hprof.vid.width",
-                             "ro.media.enc.lprof.vid.width",
-                             352, 176);
-
-        mVideoHeight = getInt("ro.media.enc.hprof.vid.height",
-                              "ro.media.enc.lprof.vid.height",
-                              288, 144);
-
+//        mVideoWidth = getInt("ro.media.enc.hprof.vid.width",
+//                             "ro.media.enc.lprof.vid.width",
+//                             352, 176);
+        mVideoWidth = 640;
+//        mVideoHeight = getInt("ro.media.enc.hprof.vid.height",
+//                              "ro.media.enc.lprof.vid.height",
+//                              288, 144);
+        mVideoHeight = 480;
         mVideoFps = getInt("ro.media.enc.hprof.vid.fps",
                            "ro.media.enc.lprof.vid.fps",
                            20, 20);
