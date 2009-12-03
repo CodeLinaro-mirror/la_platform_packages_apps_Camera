@@ -40,6 +40,8 @@ public class CameraSettings {
     public static final String KEY_SCENE_MODE = "pref_camera_scenemode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
+    public static final String KEY_PICTURE_FORMAT = "pref_camera_pictureformat_key";
+
 
     public static final int CURRENT_VERSION = 2;
 
