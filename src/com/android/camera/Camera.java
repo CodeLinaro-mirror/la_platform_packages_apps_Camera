@@ -130,6 +130,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int ZOOM_STOPPING = 2;
 
     private int mZoomState = ZOOM_STOPPED;
+    // Constant from android.hardware.Camera.Parameters
+    private static final String KEY_PICTURE_FORMAT = "picture-format";
+
+    private static final String PIXEL_FORMAT_JPEG = "jpeg";
+    private static final String PIXEL_FORMAT_RAW = "raw";
+
     private boolean mSmoothZoomSupported = false;
     private int mZoomValue;  // The current zoom value.
     private int mZoomMax;
@@ -667,13 +673,22 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
 
             if (!mIsImageCaptureIntent) {
-                // We want to show the taken picture for a while, so we wait
-                // for at least 1.2 second before restarting the preview.
-                long delay = 1200 - mPictureDisplayedToJpegCallbackTime;
-                if (delay < 0 || mQuickCapture) {
-                    restartPreview();
-                } else {
-                    mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+
+                if((pictureFormat == null) ||
+                        PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
+                    // We want to show the taken picture for a while, so we wait
+                    // for at least 1.2 second before restarting the preview.
+                    long delay = 1200 - (
+                            System.currentTimeMillis() - mRawPictureCallbackTime);
+                    if (delay < 0 || mQuickCapture) {
+                        restartPreview();
+                    } else {
+                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                    }
+                }
+                if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
+                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
                 }
             }
             mImageCapture.storeImage(jpegData, camera, mLocation);
@@ -788,8 +803,19 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         private int storeImage(byte[] data, Location loc) {
             try {
                 long dateTaken = System.currentTimeMillis();
+                String ext = null;
+                String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+
+                if(pictureFormat == null ||
+                        PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
+                    ext = ".jpg";
+                }
+                if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
+                    ext = ".raw";
+                }
+
                 String title = createName(dateTaken);
-                String filename = title + ".jpg";
+                String filename = title + ext;
                 int[] degree = new int[1];
                 mLastContentUri = ImageManager.addImage(
                         mContentResolver,
@@ -851,9 +877,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
             // We always encode GpsTimeStamp
             mParameters.setGpsTimestamp(System.currentTimeMillis() / 1000);
+            String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
 
             // Set GPS location.
-            Location loc = mRecordLocation ? getCurrentLocation() : null;
+            Location loc =
+                 (mRecordLocation && (pictureFormat != null &&
+                        PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat))) ?
+                        getCurrentLocation(): null;
+
             if (loc != null) {
                 double lat = loc.getLatitude();
                 double lon = loc.getLongitude();
@@ -1992,6 +2023,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         } catch (NumberFormatException e) {
             Log.w(TAG, "invalid exposure: " + exposure);
         }
+
+        // Set Picture Format
+        // Picture Formats specified in UI should be consistent with
+        // PIXEL_FORMAT_JPEG and PIXEL_FORMAT_RAW constants
+        String pictureFormat = mPreferences.getString(
+                CameraSettings.KEY_PICTURE_FORMAT,
+                getString(R.string.pref_camera_picture_format_default));
+        mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
 
         if (mGLRootView != null) updateSceneModeInHud();
 
