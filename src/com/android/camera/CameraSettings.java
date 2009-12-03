@@ -36,6 +36,8 @@ public class CameraSettings {
     public static final String KEY_WHITE_BALANCE =
             "pref_camera_whitebalance_key";
     public static final String KEY_SCENE_MODE = "pref_camera_scenemode_key";
+    public static final String KEY_ISO = "pref_camera_iso_key";
+    public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
 
     public static final int CURRENT_VERSION = 2;
 
@@ -128,6 +130,10 @@ public class CameraSettings {
                 (ListPreference) screen.findPreference(KEY_FLASH_MODE);
         ListPreference focusMode =
                 (ListPreference) screen.findPreference(KEY_FOCUS_MODE);
+        ListPreference mIso =
+                (ListPreference) screen.findPreference(KEY_ISO);
+        ListPreference lensShade =
+                (ListPreference) screen.findPreference(KEY_LENSSHADING);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -164,6 +170,14 @@ public class CameraSettings {
         if (focusMode != null) {
             filterUnsupportedOptions(screen,
                     focusMode, mParameters.getSupportedFocusModes());
+        }
+        if (mIso != null) {
+            filterUnsupportedOptions(screen,
+                    mIso, mParameters.getSupportedIsoValues());
+        }
+        if (lensShade!= null) {
+            filterUnsupportedOptions(screen,
+                    lensShade, mParameters.getSupportedLensShadeModes());
         }
     }
 
