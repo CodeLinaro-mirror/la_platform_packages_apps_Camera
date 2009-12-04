@@ -639,6 +639,19 @@ public class ImageGallery extends Activity implements
                     ? uri.getQueryParameter("bucketId")
                     : null);
         }
+
+        // Remove raw images from the list so that, they are not passed for
+        // jpeg decoding.
+        for(int i=0; i<imageList.getCount(); i++)
+        {
+            IImage tImage = imageList.getImageAt(i);
+            String rawStr = ".raw";
+            if(tImage.getTitle().endsWith(rawStr))
+            {
+                imageList.removeImage(tImage);
+            }
+        }
+
         return imageList;
     }
 
