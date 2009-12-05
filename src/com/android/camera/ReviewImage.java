@@ -24,6 +24,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.MediaStore;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.GestureDetector;
 import android.view.KeyEvent;
@@ -91,6 +92,8 @@ public class ReviewImage extends Activity implements View.OnClickListener {
 
     GestureDetector mGestureDetector;
     private ZoomButtonsController mZoomButtonsController;
+
+    private DisplayMetrics mDisplayMetrics = null;
 
     // The image view displayed for normal mode.
     private ImageViewTouch2 mImageView;
@@ -480,9 +483,13 @@ public class ReviewImage extends Activity implements View.OnClickListener {
         mCache = new BitmapCache(3);
         mImageView.setRecycler(mCache);
 
-        ((PreviewFrameLayout) findViewById(
-                R.id.frame_layout)).setAspectRatio(ASPECT_RATIO);
+        mDisplayMetrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getMetrics(mDisplayMetrics);
 
+        PreviewFrameLayout frameLayout = (PreviewFrameLayout)
+                                            findViewById(R.id.frame_layout);
+        frameLayout.setPreviewSize(mDisplayMetrics.widthPixels,
+                mDisplayMetrics.heightPixels);
 
         makeGetter();
 

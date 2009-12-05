@@ -50,6 +50,7 @@ import android.preference.PreferenceManager;
 import android.provider.MediaStore;
 import android.text.format.DateFormat;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Display;
 import android.view.GestureDetector;
@@ -227,6 +228,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private final Handler mHandler = new MainHandler();
     private OnScreenSettings mSettings;
+
+    private DisplayMetrics mDisplayMetrics = null;
 
     /**
      * This Handler is used to post message back onto the main thread of the
@@ -1038,6 +1041,16 @@ public class Camera extends Activity implements View.OnClickListener,
         mSceneModeIndicator = (IconIndicator) findViewById(R.id.scenemode_icon);
         mWhitebalanceIndicator =
                 (IconIndicator) findViewById(R.id.whitebalance_icon);
+
+        //Preview size is fixed to display size. So display
+        //size is also set in PreviewFrameLayout
+        mDisplayMetrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getMetrics(mDisplayMetrics);
+
+        PreviewFrameLayout frameLayout =
+                (PreviewFrameLayout) findViewById(R.id.frame_layout);
+        frameLayout.setPreviewSize(mDisplayMetrics.widthPixels,
+                mDisplayMetrics.heightPixels);
 
         // Make sure preview is started.
         try {
@@ -1876,7 +1889,7 @@ public class Camera extends Activity implements View.OnClickListener,
                     pictureSize, supported, mParameters);
         }
 
-        // Set the preview frame aspect ratio according to the picture size.
+        /*// Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
         PreviewFrameLayout frameLayout =
                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
@@ -1889,7 +1902,13 @@ public class Camera extends Activity implements View.OnClickListener,
                 sizes, (double) size.width / size.height);
         if (optimalSize != null) {
             mParameters.setPreviewSize(optimalSize.width, optimalSize.height);
-        }
+        }*/
+
+        //Disabling changing preview size on picture size selection, as multiple
+        //preview restarts are required in short interval. Fixing preview size
+        //to display size
+        mParameters.setPreviewSize(mDisplayMetrics.widthPixels,
+                                   mDisplayMetrics.heightPixels);
 
         // Set JPEG quality.
         String jpegQuality = mPreferences.getString(
