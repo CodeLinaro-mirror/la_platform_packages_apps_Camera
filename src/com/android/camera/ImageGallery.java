@@ -440,6 +440,9 @@ public class ImageGallery extends Activity implements
     public void onResume() {
         super.onResume();
 
+        // keep gallary app in landscape orientation in all conditions.
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+
         mGvs.setSizeChoice(Integer.parseInt(
                 mPrefs.getString("pref_gallery_size_key", "1")));
         mGvs.requestFocus();
