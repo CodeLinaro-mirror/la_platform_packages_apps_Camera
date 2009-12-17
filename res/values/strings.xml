@@ -316,17 +316,18 @@
     <string name="pref_camera_recordlocation_entry_on">On</string>
 
     <!-- Default video quality setting. A numerical value. -->
-    <string name="pref_camera_videoquality_default" translatable="false">wvga</string>
+    <string name="pref_camera_videoquality_default" translatable="false">vga</string>
 
     <!-- Settings screen, Video quality title -->
     <string name="pref_camera_videoquality_title">Video quality</string>
 
     <!-- Settings screen, Video quality dialog radio button choices -->
-    <string name="pref_camera_videoquality_entry_0">WVGA</string>
-    <string name="pref_camera_videoquality_entry_1">VGA</string>
-    <string name="pref_camera_videoquality_entry_2">CIF</string>
-    <string name="pref_camera_videoquality_entry_3">QVGA</string>
-    <string name="pref_camera_videoquality_entry_4">QCIF</string>
+    <string name="pref_camera_videoquality_entry_0">720P</string>
+    <string name="pref_camera_videoquality_entry_1">WVGA</string>
+    <string name="pref_camera_videoquality_entry_2">VGA</string>
+    <string name="pref_camera_videoquality_entry_3">CIF</string>
+    <string name="pref_camera_videoquality_entry_4">QVGA</string>
+    <string name="pref_camera_videoquality_entry_5">QCIF</string>
 
     <!-- Settings screen, Video codec dialog title -->
     <string name="pref_camera_videoquality_dialogtitle">Video quality</string>

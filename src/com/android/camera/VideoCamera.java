@@ -1435,7 +1435,9 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         if (mPausing) return;
 
         if (CameraSettings.KEY_VIDEO_DURATION.equals(key)
-                || CameraSettings.KEY_VIDEO_QUALITY.equals(key)) {
+                || CameraSettings.KEY_VIDEO_QUALITY.equals(key)
+                || CameraSettings.KEY_VIDEO_ENCODER.equals(key)
+                || CameraSettings.KEY_AUDIO_ENCODER.equals(key)) {
             readVideoPreferences();
         }
 
@@ -1523,30 +1525,40 @@ class MediaRecorderProfile {
         mVideoEncoder = VIDEO_ENCODER_TABLE.get(videocodec);
         mAudioEncoder = AUDIO_ENCODER_TABLE.get(audiocodec);
 
-        if (videoquality.equals("wvga")) {
+        if (videoquality.equals("720p")) {
+           mVideoWidth = 1280;
+           mVideoHeight = 720;
+           mVideoBitrate = 6000000;
+           Log.v(TAG, "Resolution - 1280x720");
+        } else if (videoquality.equals("wvga")) {
            mVideoWidth = 800;
            mVideoHeight = 480;
+           mVideoBitrate = 2000000;
            Log.v(TAG, "Resolution - 800x480");
         } else if (videoquality.equals("vga")) {
            mVideoWidth = 640;
            mVideoHeight = 480;
+           mVideoBitrate = 2000000;
            Log.v(TAG, "Resolution - 640x480");
         } else if (videoquality.equals("cif")) {
             mVideoWidth = 352;
             mVideoHeight = 288;
+            mVideoBitrate = 360000;
             Log.v(TAG, "Resolution - 352*288");
         } else if (videoquality.equals("qvga")) {
             mVideoWidth = 320;
             mVideoHeight = 240;
+            mVideoBitrate = 320000;
             Log.v(TAG, "Resolution - 320*240");
         } else {
            mVideoWidth = 176;
            mVideoHeight = 144;
+           mVideoBitrate = 192000;
            Log.v(TAG, "Resolution - 176x144");
         }
-
-        mVideoFps = 20;
-        mVideoBitrate = 360000;
+        //Setting FPS to 30 for all dimensions
+        mVideoFps = 30;
+        //Set Audio values to default values
         mAudioBitrate = 23450;
         mAudioChannels = 1;
         mAudioSamplingRate = 8000;
