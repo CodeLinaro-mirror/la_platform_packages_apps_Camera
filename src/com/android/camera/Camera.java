@@ -749,13 +749,17 @@ public class Camera extends Activity implements View.OnClickListener,
                     mDateTaken = System.currentTimeMillis();
                 }
                 String ext = ".jpg";
+                String store_location = "";
                 String picture_format = mPreferences.getString(
                                                    CameraSettings.KEY_PICTURE_FORMAT,
                                                    getString(R.string.pref_camera_picture_format_default));
                 if (picture_format.equals ("raw")) {
                     ext = ".raw";
                     loc = null;
+                    store_location = ImageManager.CAMERA_RAW_IMAGE_BUCKET_NAME;
                 }
+                else
+                    store_location = ImageManager.CAMERA_IMAGE_BUCKET_NAME;
 
                 String name = createName(mDateTaken) + ext;
                 mLastContentUri = ImageManager.addImage(
@@ -765,7 +769,7 @@ public class Camera extends Activity implements View.OnClickListener,
                         loc, // location for the database goes here
                         0, // the dsp will use the right orientation so
                            // don't "double set it"
-                        ImageManager.CAMERA_IMAGE_BUCKET_NAME,
+                        store_location,
                         name);
                 if (mLastContentUri == null) {
                     // this means we got an error
@@ -778,8 +782,7 @@ public class Camera extends Activity implements View.OnClickListener,
                     mAddImageCancelable.get();
                     mAddImageCancelable = null;
                     ImageManager.setImageSize(mContentResolver, mLastContentUri,
-                            new File(ImageManager.CAMERA_IMAGE_BUCKET_NAME,
-                            name).length());
+                            new File( store_location, name).length());
                 }
             } catch (Exception ex) {
                 Log.e(TAG, "Exception while compressing image.", ex);
