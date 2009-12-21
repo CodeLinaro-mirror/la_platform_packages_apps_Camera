@@ -758,13 +758,16 @@ public class Camera extends Activity implements View.OnClickListener,
                 long dateTaken = System.currentTimeMillis();
                 String ext = null;
                 String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+                String store_location = ImageManager.CAMERA_IMAGE_BUCKET_NAME;
 
                 if(pictureFormat == null ||
                         PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
                     ext = ".jpg";
                 }
+
                 if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
                     ext = ".raw";
+                    store_location = ImageManager.CAMERA_RAW_IMAGE_BUCKET_NAME;
                 }
 
                 String name = createName(dateTaken) + ext;
@@ -774,7 +777,7 @@ public class Camera extends Activity implements View.OnClickListener,
                         name,
                         dateTaken,
                         loc, // location from gps/network
-                        ImageManager.CAMERA_IMAGE_BUCKET_NAME, name,
+                        store_location, name,
                         null, data,
                         degree);
                 if (mLastContentUri == null) {
@@ -783,8 +786,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
                 if (!mCancel) {
                     ImageManager.setImageSize(mContentResolver, mLastContentUri,
-                            new File(ImageManager.CAMERA_IMAGE_BUCKET_NAME,
-                            name).length());
+                            new File(store_location, name).length());
                 }
                 return degree[0];
             } catch (Exception ex) {
