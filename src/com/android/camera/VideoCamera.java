@@ -891,12 +891,6 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                 mProfile.mVideoWidth, mProfile.mVideoHeight);
         mMediaRecorder.setParameters(String.format(
                 "video-param-encoding-bitrate=%d", mProfile.mVideoBitrate));
-        mMediaRecorder.setParameters(String.format(
-                "audio-param-encoding-bitrate=%d", mProfile.mAudioBitrate));
-        mMediaRecorder.setParameters(String.format(
-                "audio-param-number-of-channels=%d", mProfile.mAudioChannels));
-        mMediaRecorder.setParameters(String.format(
-                "audio-param-sampling-rate=%d", mProfile.mAudioSamplingRate));
         mMediaRecorder.setVideoEncoder(mProfile.mVideoEncoder);
         mMediaRecorder.setAudioEncoder(mProfile.mAudioEncoder);
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
@@ -1516,9 +1510,6 @@ class MediaRecorderProfile {
     public final int mVideoHeight;
     public final int mVideoFps;
     public final int mVideoBitrate;
-    public final int mAudioBitrate;
-    public final int mAudioChannels;
-    public final int mAudioSamplingRate;
 
     MediaRecorderProfile(String videocodec, String audiocodec, String videoquality) {
         mOutputFormat = OUTPUT_FORMAT_TABLE.get("3gp");
@@ -1558,10 +1549,6 @@ class MediaRecorderProfile {
         }
         //Setting FPS to 30 for all dimensions
         mVideoFps = 30;
-        //Set Audio values to default values
-        mAudioBitrate = 23450;
-        mAudioChannels = 1;
-        mAudioSamplingRate = 8000;
     }
 
     private static final DefaultHashMap<String, Integer>
