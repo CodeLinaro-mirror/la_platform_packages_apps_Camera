@@ -28,12 +28,12 @@
             android:background="@drawable/border_view_finder">
         <com.android.camera.VideoPreview
                 android:id="@+id/camera_preview"
-                android:layout_width="800dp"
-                android:layout_height="480dp"/>
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent"/>
         <com.android.camera.FocusRectangle
                 android:id="@+id/focus_rectangle"
-                android:layout_width="800dp"
-                android:layout_height="480dp"/>
+                android:layout_width="fill_parent"
+                android:layout_height="fill_parent"/>
     </FrameLayout>
 
     <ImageView

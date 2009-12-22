@@ -50,6 +50,7 @@ import android.provider.MediaStore;
 import android.os.StatFs;
 import android.text.format.DateFormat;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
@@ -1071,7 +1072,7 @@ public class Camera extends Activity implements View.OnClickListener,
         } catch (InterruptedException ex) {
             // ignore
         }
-        
+
         ImageManager.ensureOSXCompatibleFolder();
     }
 
@@ -1539,7 +1540,7 @@ public class Camera extends Activity implements View.OnClickListener,
                  (mFocusState != FOCUSING_SNAP_ON_FINISH) ) {
                 if (mbrightness > MINIMUM_BRIGHTNESS) {
                     mbrightness-=mbrightness_step;
-                    
+
                     /* Set the "luma-adaptation" parameter */
                     mParameters = mCameraDevice.getParameters();
                     mParameters.set("luma-adaptation", String.valueOf(mbrightness));
@@ -1557,19 +1558,19 @@ public class Camera extends Activity implements View.OnClickListener,
                      (mFocusState != FOCUSING_SNAP_ON_FINISH) ) {
                     if (mbrightness < MAXIMUM_BRIGHTNESS) {
                         mbrightness+=mbrightness_step;
-                        
+
                         /* Set the "luma-adaptation" parameter */
                         mParameters = mCameraDevice.getParameters();
                         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
                         mCameraDevice.setParameters(mParameters);
                 }
-                    
+
                     brightnessProgressBar.setProgress(mbrightness);
                     brightnessProgressBar.setVisibility(View.VISIBLE);
-                    
+
                 }
                 break;
-                
+
             case KeyEvent.KEYCODE_DPAD_CENTER:
                 // If we get a dpad center event without any focused view, move
                 // the focus to the shutter button and press it.
@@ -1587,10 +1588,10 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
                 return true;
             }
-            
+
             return super.onKeyDown(keyCode, event);
         }
-    
+
     @Override
         public boolean onKeyUp(int keyCode, KeyEvent event) {
         switch (keyCode) {
@@ -1833,7 +1834,10 @@ public class Camera extends Activity implements View.OnClickListener,
         // request the preview size, the hardware may not honor it,
         // if we depended on it we would have to query the size again
         mParameters = mCameraDevice.getParameters();
-        mParameters.setPreviewSize(mViewFinderWidth, mViewFinderHeight);
+
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getMetrics(metrics);
+        mParameters.setPreviewSize(metrics.widthPixels, metrics.heightPixels);
 
         // Set picture size parameter.
         String pictureSize = mPreferences.getString(
@@ -2013,7 +2017,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 ((View) button.getParent()).setVisibility(View.VISIBLE);
             }
         }
-    } 
+    }
 
     private void hidePostCaptureAlert() {
         if (mIsImageCaptureIntent) {
@@ -2024,7 +2028,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 ((View) button.getParent()).setVisibility(View.GONE);
             }
         }
-    } 
+    }
     // The average block size of the Jpeg Image data used to calculate number
     // of images that can be stored in sdcard is hardcoded to 400Kb in MenuHelper.java.
     // The calculateRemaining API takes into account image size for
@@ -2079,10 +2083,10 @@ public class Camera extends Activity implements View.OnClickListener,
         mKeepAndRestartPreview = false;
         mHandler.removeMessages(RESTART_PREVIEW);
     }
- 
+
     private void zoomIn()
     {
-        // Zoom in upto 4x in steps of 0.5 
+        // Zoom in upto 4x in steps of 0.5
         if (mPreviewing) {
             mParameters = mCameraDevice.getParameters();
             int mMaxZoomValue;
@@ -2096,7 +2100,7 @@ public class Camera extends Activity implements View.OnClickListener,
             if (mZoom < mMaxZoomValue) {
                 mZoom += 1; // step size 1 :  for smooth zoom
 
-            // Set the "zoom" parameter 
+            // Set the "zoom" parameter
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
             }
@@ -2105,14 +2109,14 @@ public class Camera extends Activity implements View.OnClickListener,
 
     private void zoomOut()
     {
-        // Zoom out upto 1x in steps of 0.5 
+        // Zoom out upto 1x in steps of 0.5
         if (mPreviewing) {
             mParameters = mCameraDevice.getParameters();
             Log.v(TAG, "in zoomout mzoom "+ mZoom + ",  minzoom 0 ");
             if (mZoom > 0) {
                 mZoom -= 1; // step size 1 :  for smooth zoom
 
-            // Set the "zoom" parameter 
+            // Set the "zoom" parameter
             mParameters.set("zoom", String.valueOf(mZoom));
             mCameraDevice.setParameters(mParameters);
             }
@@ -2142,7 +2146,7 @@ public class Camera extends Activity implements View.OnClickListener,
             mZoomControlRunnable = new Runnable() {
                     public void run() {
                         mZoomControls.hide();
-                        
+
                     }
             };
             /*The zoom speed can be set here by the OEM to match their
@@ -2167,7 +2171,7 @@ public class Camera extends Activity implements View.OnClickListener,
         }
         return mZoomControls;
     }
-    
+
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
