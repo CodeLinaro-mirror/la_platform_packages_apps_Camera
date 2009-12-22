@@ -42,6 +42,7 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.StatFs;
+import android.os.SystemProperties;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Images;
 import android.util.Log;
@@ -352,6 +353,10 @@ public class GalleryPicker extends Activity {
         checkThumbBitmap(allItems);
         if (mAbort) return;
 
+        // QuIC Performance Profiling Log
+        if (SystemProperties.getInt("debug.log.enable", 0) == 1) {
+            Log.d(TAG, "Displayed all folder images");
+        }
         checkLowStorage();
     }
 
