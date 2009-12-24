@@ -72,7 +72,7 @@ public class CameraSettings extends PreferenceActivity implements
     public static final String KEY_AUTO_DETECTION = "pref_camera_autodetection_key";
     public static final boolean DEFAULT_AUTO_DETECTION_VALUE = false;
     */
-    public static final int DEFAULT_VIDEO_DURATION_VALUE = 1;  
+    public static final int DEFAULT_VIDEO_DURATION_VALUE = 1;
     public static final String KEY_WHITE_BALANCE = "pref_camera_whitebalance_key";
     public static final String DEFAULT_WHITE_BALANCE_VALUE = "Auto";
 
@@ -177,7 +177,7 @@ public class CameraSettings extends PreferenceActivity implements
 
     private void initUI() {
         mVideoQuality = (ListPreference) findPreference(KEY_VIDEO_QUALITY);
-        mVideoRecordFormat = (CheckBoxPreference) findPreference(KEY_RECORD_FORMAT); 
+        mVideoRecordFormat = (CheckBoxPreference) findPreference(KEY_RECORD_FORMAT);
         /* Uncomment to enable Auto focus UI setting
         mAutoFocus = (CheckBoxPreference) findPreference(KEY_AUTO_FOCUS);
         */
@@ -265,6 +265,12 @@ public class CameraSettings extends PreferenceActivity implements
             createSettings(mLedflash, Camera.SUPPORTED_LEDFLASH,
                             R.array.pref_camera_ledflash_entries,
                             R.array.pref_camera_ledflash_entryvalues);
+
+            // Create video quality settings
+            createSettings(mVideoQuality, VideoCamera.SUPPORTED_VIDEOQUALITY,
+                            R.array.pref_camera_videoquality_entries,
+                            R.array.pref_camera_videoquality_entryvalues);
+
             // Set default JPEG quality value if it is empty.
             if (mJpegQuality.getValue() == null) {
                 mJpegQuality.setValue(getString(
@@ -326,14 +332,14 @@ public class CameraSettings extends PreferenceActivity implements
 
     private void changeVideoFormat() {
         boolean VideoFormatValue = mVideoRecordFormat.isChecked();
-        mVideoRecordFormat.setSummary(VideoFormatValue ? "Recording in MPEG4 format" : "Recording in H263 format" );      
+        mVideoRecordFormat.setSummary(VideoFormatValue ? "Recording in MPEG4 format" : "Recording in H263 format" );
     }
- 
+
     /* Uncomment to enable Auto focus UI setting
     private void updateAutoFocus() {
         boolean autoFocusValue = mAutoFocus.isChecked();
         mAutoFocus.setSummary(autoFocusValue ? "Focus On" : "Focus Off");
-    } 
+    }
     */
 
     private void updateJpegQuality() {
@@ -346,7 +352,7 @@ public class CameraSettings extends PreferenceActivity implements
         String autoFlashValue = mAutoFlash.getValue();
         mAutoFlash.setSummary(autoFlashValue);
     }
-    */ 
+    */
 
     /* Uncomment to enable Auto Detection UI setting
     private void updateAutoDetection() {
@@ -396,7 +402,7 @@ public class CameraSettings extends PreferenceActivity implements
     }
 
 /*    private void updateBrightnessSummary() {
-        mBrightness.setSummary(mBrightness.getEntry()); 
+        mBrightness.setSummary(mBrightness.getEntry());
     }
 */
     private void updateVideoDurationSummary() {
