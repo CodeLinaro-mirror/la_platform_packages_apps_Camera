@@ -109,5 +109,26 @@
                 android:entries="@array/pref_camera_autoexposure_entries"
                 android:entryValues="@array/pref_camera_autoexposure_entryvalues"
                 android:dialogTitle="@string/pref_camera_autoexposure_dialogtitle" />
+        <ListPreference
+                android:key="pref_camera_sharpness_key"
+                android:defaultValue="@string/pref_camera_sharpness_default"
+                android:title="@string/pref_camera_sharpness_title"
+                android:entries="@array/pref_camera_multilevel_entries"
+                android:entryValues="@array/pref_camera_multilevel_entryvalues"
+                android:dialogTitle="@string/pref_camera_sharpness_dialogtitle" />
+        <ListPreference
+                android:key="pref_camera_contrast_key"
+                android:defaultValue="@string/pref_camera_contrast_default"
+                android:title="@string/pref_camera_contrast_title"
+                android:entries="@array/pref_camera_multilevel_entries"
+                android:entryValues="@array/pref_camera_multilevel_entryvalues"
+                android:dialogTitle="@string/pref_camera_contrast_dialogtitle" />
+        <ListPreference
+                android:key="pref_camera_saturation_key"
+                android:defaultValue="@string/pref_camera_saturation_default"
+                android:title="@string/pref_camera_saturation_title"
+                android:entries="@array/pref_camera_multilevel_entries"
+                android:entryValues="@array/pref_camera_multilevel_entryvalues"
+                android:dialogTitle="@string/pref_camera_saturation_dialogtitle" />
     </PreferenceCategory>
 </PreferenceScreen>
