@@ -595,7 +595,12 @@ class GridViewSpecial extends View {
                     }
                     break;
                 case KeyEvent.KEYCODE_DPAD_DOWN:
-                    sel = Math.min(mCount - 1, sel + mColumns);
+                    if( sel != (mCount - 1) ) {
+                       sel = Math.min(mCount - 1, sel + mColumns);
+                    }
+                    else {
+                       return super.onKeyDown(keyCode, event);
+                    }
                     break;
                 case KeyEvent.KEYCODE_DPAD_CENTER:
                     if (event.getRepeatCount() == 0) {
