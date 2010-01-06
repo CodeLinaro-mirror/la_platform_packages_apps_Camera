@@ -229,7 +229,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private final Handler mHandler = new MainHandler();
     private OnScreenSettings mSettings;
 
-    private DisplayMetrics mDisplayMetrics = null;
+    private static DisplayMetrics mDisplayMetrics = null;
 
     /**
      * This Handler is used to post message back onto the main thread of the
