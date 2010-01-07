@@ -1229,8 +1229,9 @@ public class Camera extends Activity implements View.OnClickListener,
          }
 
     private synchronized void decrementkeypress() {
-               keypresscount--;
-                               }
+        if(keypresscount > 0)
+            keypresscount--;
+    }
     private synchronized int keypressvalue() {
                return keypresscount;
                                }
