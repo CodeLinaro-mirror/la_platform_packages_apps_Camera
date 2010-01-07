@@ -784,4 +784,10 @@
     <!-- The messsage shown when video record reaches size limit. -->
     <string name="video_reach_size_limit">Size limit reached.</string>
 
+    <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
+    <string name="error_app_unsupported">Unsupported resolution for Video format</string>
+    <!-- acknowlegement button in a number of dialogs -->
+    <string name="button_ok">OK</string>
+    <!-- shown as error message in dialog -->
+    <string name="setting_error">Settings error</string>
 </resources>
