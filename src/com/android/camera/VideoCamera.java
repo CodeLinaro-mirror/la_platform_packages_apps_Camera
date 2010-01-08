@@ -78,6 +78,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
 
+import android.app.AlertDialog;
+import android.widget.Button;
 /**
  * The Camcorder activity.
  */
@@ -887,6 +889,15 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // unstable. We need to fix the MediaRecorder to disable the support
         // of setting frame rate for now.
         mMediaRecorder.setVideoFrameRate(mProfile.mVideoFps);
+        if ((mProfile.mVideoWidth == 1280) &&
+            (mProfile.mVideoHeight == 720) &&
+            (mProfile.mVideoEncoder == MediaRecorder.VideoEncoder.H263)) {
+             Log.e(TAG, "Error unsupported resolution for Video format ");
+             String errorMessage = getString(R.string.error_app_unsupported);
+             String title = getString(R.string.setting_error);
+             printError(errorMessage,title);
+             return;
+        }
         mMediaRecorder.setVideoSize(
                 mProfile.mVideoWidth, mProfile.mVideoHeight);
         mMediaRecorder.setParameters(String.format(
@@ -939,6 +950,16 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mMediaRecorder.release();
             mMediaRecorder = null;
         }
+    }
+
+    private void printError(String errorMessage,String title) {
+       // Display dialog window with the errorMessage and title
+       new AlertDialog.Builder(this)
+        .setTitle(title)
+        .setMessage(errorMessage)
+        .setPositiveButton(R.string.button_ok, null)
+        .setCancelable(false)
+        .show();
     }
 
     private int getIntPreference(String key, int defaultValue) {
