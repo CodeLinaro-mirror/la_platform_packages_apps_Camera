@@ -103,7 +103,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private static final String GPS_MODE_ON = "on";
     private static final String GPS_MODE_OFF = "off";
 
-    private static final int SCREEN_DELAY = 2 * 60 * 1000;
+    private static final int SCREEN_DELAY = 1000;
     private static final int FOCUS_BEEP_VOLUME = 100;
 
     private static final String SCENE_MODE_ON = "on";
