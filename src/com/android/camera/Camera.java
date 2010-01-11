@@ -2298,6 +2298,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 startReceivingLocationUpdates();
             } else {
                 stopReceivingLocationUpdates();
+                mGpsIndicator.setMode(GPS_MODE_OFF);
             }
         } else {
             // All preferences except RECORD_LOCATION are camera parameters.
