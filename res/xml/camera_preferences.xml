@@ -28,6 +28,13 @@
                 android:summary="@string/pref_camera_recordlocation_summary"
                 android:defaultValue="false"/>
 
+        <ListPreference
+                android:key="pref_camcorder_audioformat_key"
+                android:defaultValue="@string/pref_camcorder_audioformat_default"
+                android:title="@string/pref_camcorder_audioformat_title"
+                android:entries="@array/pref_camcorder_audioformat_entries"
+                android:entryValues="@array/pref_camcorder_audioformat_entryvalues"
+                android:dialogTitle="@string/pref_camcorder_audioformat_title" />
 
     </PreferenceCategory>
     

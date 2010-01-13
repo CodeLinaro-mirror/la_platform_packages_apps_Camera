@@ -440,6 +440,17 @@
     <!-- Settings screen, Switch Video Record Format title -->
     <string name="pref_camera_videoformat_title">Video Recording in MPEG4 Format</string>
 
+    <!-- Settings screen, Switch Audio Record Format title -->
+    <string name="pref_camcorder_audioformat_title">Select Audio Format</string>
+
+    <!-- Settings screen, Audio Format entries -->
+    <string name="pref_camcorder_audioformat_entry_0">AMRNB</string>
+    <string name="pref_camcorder_audioformat_entry_1">QCELP</string>
+    <string name="pref_camcorder_audioformat_entry_2">EVRC</string>
+
+    <!-- Default Audio Format -->
+    <string name="pref_camcorder_audioformat_default">AMRNB</string>
+
     <!-- Settings screen, Video codec dialog title -->
     <string name="pref_camera_videoquality_dialogtitle">Video quality</string>
 
