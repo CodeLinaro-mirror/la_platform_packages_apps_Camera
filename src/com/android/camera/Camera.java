@@ -233,7 +233,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private final Handler mHandler = new MainHandler();
     private OnScreenSettings mSettings;
 
-    private static DisplayMetrics mDisplayMetrics = null;
+    private DisplayMetrics mDisplayMetrics = null;
 
     /**
      * This Handler is used to post message back onto the main thread of the
@@ -986,6 +986,17 @@ public class Camera extends Activity implements View.OnClickListener,
         mShutterdownTime = 0;
         mShutterupTime = 0;
 
+        //Preview size is fixed to display size. So display
+        //size is also set in PreviewFrameLayout
+        mDisplayMetrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getMetrics(mDisplayMetrics);
+
+        PreviewFrameLayout frameLayout =
+                (PreviewFrameLayout) findViewById(R.id.frame_layout);
+        frameLayout.setPreviewSize(mDisplayMetrics.widthPixels,
+                mDisplayMetrics.heightPixels);
+
+
         /*
          * To reduce startup time, we start the preview in another thread.
          * We make sure the preview is started at the end of onCreate.
@@ -1049,15 +1060,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mWhitebalanceIndicator =
                 (IconIndicator) findViewById(R.id.whitebalance_icon);
 
-        //Preview size is fixed to display size. So display
-        //size is also set in PreviewFrameLayout
-        mDisplayMetrics = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getMetrics(mDisplayMetrics);
-
-        PreviewFrameLayout frameLayout =
-                (PreviewFrameLayout) findViewById(R.id.frame_layout);
-        frameLayout.setPreviewSize(mDisplayMetrics.widthPixels,
-                mDisplayMetrics.heightPixels);
 
         // Make sure preview is started.
         try {
