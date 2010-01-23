@@ -893,9 +893,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
             // Set GPS location.
             Location loc = null;
-            Boolean recordLocation =
-                    mPreferences.getBoolean("pref_camera_recordlocation_key", false);
-            if (recordLocation && (pictureFormat != null
+            mRecordLocation = RecordLocationPreference.get(mPreferences, getContentResolver());
+            if (mRecordLocation && (pictureFormat != null
                 &&  PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat))) {
                 loc = getCurrentLocation();
                 mParameters.setGpsStatus(1);
@@ -2148,9 +2147,8 @@ public class Camera extends Activity implements View.OnClickListener,
         }
 
         //Clearing previous GPS data if any
-        Boolean recordLocation =
-                mPreferences.getBoolean("pref_camera_recordlocation_key", false);
-        if(recordLocation) {
+        mRecordLocation = RecordLocationPreference.get(mPreferences, getContentResolver());
+        if(mRecordLocation) {
             //Reset the values when store location is selected
             mParameters.setGpsStatus(0);
             mParameters.setGpsLatitude(0);
