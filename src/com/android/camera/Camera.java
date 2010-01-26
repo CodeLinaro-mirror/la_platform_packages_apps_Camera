@@ -163,6 +163,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private int mbrightness = 3;
     private int mbrightness_step = 1;
     private ProgressBar brightnessProgressBar;
+    public static final String PREFS="CameraPrefs";
 
     private static final int MAX_SHARPNESS_LEVEL = 5;
     private static final int MAX_CONTRAST_LEVEL = 5;
@@ -1018,6 +1019,8 @@ public class Camera extends Activity implements View.OnClickListener,
         mSurfaceView = (SurfaceView) findViewById(R.id.camera_preview);
 
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
+        SharedPreferences ShPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        mbrightness = ShPrefs.getInt("pref_camera_brightness_key",mbrightness);
         CameraSettings.upgradePreferences(mPreferences);
 
         mShutterdownTime = 0;
@@ -1463,6 +1466,10 @@ public class Camera extends Activity implements View.OnClickListener,
     @Override
     protected void onPause() {
         mPausing = true;
+        SharedPreferences ShPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
+        SharedPreferences.Editor editor = ShPrefs.edit();
+        editor.putInt("pref_camera_brightness_key", mbrightness);
+        editor.commit();
         stopPreview();
         // Close the camera now because other activities may need to use it.
         closeCamera();
