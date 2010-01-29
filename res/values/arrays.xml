@@ -149,9 +149,9 @@
         <item>85</item>
         <item>95</item>
         <item>100</item>
-        <item>85</item>
-        <item>75</item>
-        <item>65</item>
+        <item>85_superfine</item>
+        <item>75_fine</item>
+        <item>65_normal</item>
      </string-array>
 
     <!-- Camera Preferences focus mode dialog box entries -->

@@ -1853,7 +1853,11 @@ public class Camera extends Activity implements View.OnClickListener,
         String jpegQuality = mPreferences.getString(
                 CameraSettings.KEY_JPEG_QUALITY,
                 getString(R.string.pref_camera_jpegquality_default));
-        mParameters.set(PARM_JPEG_QUALITY, jpegQuality);
+		int index = jpegQuality.indexOf('_',0);
+		if (index != -1) {
+		        jpegQuality = jpegQuality.substring(0,index);
+	    }
+		mParameters.set(PARM_JPEG_QUALITY, Integer.parseInt(jpegQuality));
         // Set white balance parameter.
         String whiteBalance = mPreferences.getString(
                 CameraSettings.KEY_WHITE_BALANCE,
