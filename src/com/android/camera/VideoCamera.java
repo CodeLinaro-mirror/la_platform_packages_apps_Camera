@@ -1564,6 +1564,11 @@ class MediaRecorderProfile {
            mVideoHeight = 720;
            mVideoBitrate = 6000000;
            Log.v(TAG, "Resolution - 1280x720");
+        } else if (videoquality.equals("d1")) {
+           mVideoWidth = 720;
+           mVideoHeight = 480;
+           mVideoBitrate = 3000000;
+           Log.v(TAG, "Resolution - 720x480");
         } else if (videoquality.equals("wvga")) {
            mVideoWidth = 800;
            mVideoHeight = 480;
