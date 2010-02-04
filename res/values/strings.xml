@@ -823,6 +823,9 @@
     <!-- The messsage shown when video record reaches size limit. -->
     <string name="video_reach_size_limit">Size limit reached.</string>
 
+    <!-- The message is shown in dialog when the app encounters a resolution higher than supported for 7625-->
+    <string name="error_app_7625res_unsupported">Unsupported resolution! use qvga or lower</string>
+    
     <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
     <string name="error_app_unsupported">Unsupported resolution for Video format</string>
     <!-- acknowlegement button in a number of dialogs -->

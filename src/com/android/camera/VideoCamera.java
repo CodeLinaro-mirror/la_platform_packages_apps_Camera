@@ -854,6 +854,18 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // If the mCameraDevice is null, then this activity is going to finish
         if (isAlertVisible() || mCameraDevice == null) return;
 
+	String  DEVICE_name = SystemProperties.get("ro.product.device");
+        if (DEVICE_name.equalsIgnoreCase("msm7625_surf") ||
+	    DEVICE_name.equalsIgnoreCase("msm7625_ffa")){
+        if ((mProfile.mVideoWidth > 320) &&
+            (mProfile.mVideoHeight > 240)){
+             String errorMessage = getString(R.string.error_app_7625res_unsupported);
+             String title = getString(R.string.setting_error);
+             printError(errorMessage,title);
+             return;
+        }
+        }
+
         Intent intent = getIntent();
         Bundle myExtras = intent.getExtras();
 
