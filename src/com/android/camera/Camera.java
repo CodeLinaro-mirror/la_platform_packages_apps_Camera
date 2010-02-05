@@ -393,7 +393,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mCameraDevice.setZoomCallback(mZoomCallback);
         mZoomButtons = new ZoomButtonsController(mSurfaceView);
         mZoomButtons.setAutoDismissed(true);
-	mZoomButtons.setFocusable(true);
         mZoomButtons.setZoomSpeed(100);
         mZoomButtons.setOnZoomListener(
                 new ZoomButtonsController.OnZoomListener() {
