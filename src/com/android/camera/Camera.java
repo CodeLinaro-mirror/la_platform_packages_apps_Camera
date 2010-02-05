@@ -709,7 +709,6 @@ public class Camera extends Activity implements View.OnClickListener,
             // shutter press and saving the JPEG too.
             calculatePicturesRemaining();
 
-            mStatus = IDLE;
             decrementkeypress();
         }
         }
