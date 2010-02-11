@@ -38,8 +38,6 @@ public class PreviewFrameLayout extends ViewGroup {
     private FrameLayout mFrame;
     private OnSizeChangedListener mSizeListener;
     private DisplayMetrics mMetrics = new DisplayMetrics();
-    private int mPreviewWidth;
-    private int mPreviewHeight;
 
     public PreviewFrameLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -70,18 +68,6 @@ public class PreviewFrameLayout extends ViewGroup {
         }
     }
 
-    public void setPreviewSize(int width, int height){
-        if(width <= 0 || height <= 0)
-            throw new IllegalArgumentException();
-
-        if(width != mPreviewWidth || height != mPreviewHeight){
-            mPreviewWidth = width;
-            mPreviewHeight = height;
-            mAspectRatio = ((double)mPreviewWidth)/mPreviewHeight;
-            requestLayout();
-        }
-    }
-
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -106,16 +92,6 @@ public class PreviewFrameLayout extends ViewGroup {
 
         int previewWidth = frameWidth - horizontalPadding;
         int previewHeight = frameHeight - verticalPadding;
-
-        //if actual preview width is less than allocated preview width
-        //set allocated preview width to actual
-        if(previewWidth > mPreviewWidth)
-            previewWidth = mPreviewWidth;
-
-        //if actual preview height is less than allocated preview height
-        //set allocated preview height to actual
-        if(previewHeight > mPreviewHeight)
-            previewHeight = mPreviewHeight;
 
         // resize frame and preview for aspect ratio
         if (previewWidth > previewHeight * mAspectRatio) {
@@ -150,8 +126,7 @@ public class PreviewFrameLayout extends ViewGroup {
             gripperWidth = mGripper.getMeasuredWidth();
             gripperHeight = mGripper.getMeasuredHeight();
             myLayoutChild(mGripper,
-                    //Math.max(l, l + (leftSpace - gripperWidth)),
-                    l, //Gripper button set to left always
+                    Math.max(l, l + (leftSpace - gripperWidth)),
                     t + ((b - t) - gripperHeight) / 2,
                     gripperWidth, gripperHeight);
         }

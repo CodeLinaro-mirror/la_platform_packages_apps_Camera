@@ -527,8 +527,10 @@ public class VideoCamera extends Activity implements View.OnClickListener,
     }
 
     private void resizeForPreviewAspectRatio() {
-        mPreviewFrameLayout.setPreviewSize(mProfile.mVideoWidth,
-                mProfile.mVideoHeight);
+        if(mProfile.mVideoWidth > 0 && mProfile.mVideoHeight > 0 ){
+            mPreviewFrameLayout.setAspectRatio(
+                    ((double) mProfile.mVideoWidth) / mProfile.mVideoHeight);
+        }
     }
 
     @Override

@@ -1031,8 +1031,8 @@ public class Camera extends Activity implements View.OnClickListener,
 
         PreviewFrameLayout frameLayout =
                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
-        frameLayout.setPreviewSize(mDisplayMetrics.widthPixels,
-                mDisplayMetrics.heightPixels);
+        frameLayout.setAspectRatio(((double)mDisplayMetrics.widthPixels)/
+                                            mDisplayMetrics.heightPixels);
 
 
         /*
