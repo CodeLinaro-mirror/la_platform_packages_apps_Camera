@@ -853,7 +853,11 @@ public class Camera extends Activity implements View.OnClickListener,
 
             // Quality 75 has visible artifacts, and quality 90 looks great but the files begin to
             // get large. 85 is a good compromise between the two.
-	    String jpegQuality = mPreferences.getString(CameraSettings.KEY_JPEG_QUALITY, CameraSettings.DEFAULT_JPEG_QUALITY_VALUE);
+	        String jpegQuality = mPreferences.getString(CameraSettings.KEY_JPEG_QUALITY, CameraSettings.DEFAULT_JPEG_QUALITY_VALUE);
+		    int index = jpegQuality.indexOf('_',0);
+		    if (index != -1) {
+		         jpegQuality = jpegQuality.substring(0,index);
+	        }
             mParameters.set("jpeg-quality",  Integer.parseInt(jpegQuality));
 
             String picture_size = mPreferences.getString(CameraSettings.KEY_PICTURE_SIZE, CameraSettings.DEFAULT_PICTURE_SIZE_VALUE);
