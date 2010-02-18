@@ -1024,17 +1024,6 @@ public class Camera extends Activity implements View.OnClickListener,
         mShutterdownTime = 0;
         mShutterupTime = 0;
 
-        //Preview size is fixed to display size. So display
-        //size is also set in PreviewFrameLayout
-        mDisplayMetrics = new DisplayMetrics();
-        getWindowManager().getDefaultDisplay().getMetrics(mDisplayMetrics);
-
-        PreviewFrameLayout frameLayout =
-                (PreviewFrameLayout) findViewById(R.id.frame_layout);
-        frameLayout.setAspectRatio(((double)mDisplayMetrics.widthPixels)/
-                                            mDisplayMetrics.heightPixels);
-
-
         /*
          * To reduce startup time, we start the preview in another thread.
          * We make sure the preview is started at the end of onCreate.
@@ -1977,7 +1966,7 @@ public class Camera extends Activity implements View.OnClickListener,
                     pictureSize, supported, mParameters);
         }
 
-        /*// Set the preview frame aspect ratio according to the picture size.
+        // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
         PreviewFrameLayout frameLayout =
                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
@@ -1990,13 +1979,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 sizes, (double) size.width / size.height);
         if (optimalSize != null) {
             mParameters.setPreviewSize(optimalSize.width, optimalSize.height);
-        }*/
-
-        //Disabling changing preview size on picture size selection, as multiple
-        //preview restarts are required in short interval. Fixing preview size
-        //to display size
-        mParameters.setPreviewSize(mDisplayMetrics.widthPixels,
-                                   mDisplayMetrics.heightPixels);
+        }
 
         // Set JPEG quality.
         String jpegQuality = mPreferences.getString(
