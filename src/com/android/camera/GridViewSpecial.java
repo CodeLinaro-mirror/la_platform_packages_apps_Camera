@@ -27,6 +27,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.media.AudioManager;
 import android.os.Handler;
+import android.os.SystemProperties;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
 import android.view.GestureDetector;
@@ -37,6 +38,7 @@ import android.view.ViewConfiguration;
 import android.view.GestureDetector.SimpleOnGestureListener;
 import android.widget.Scroller;
 
+import android.util.Log;
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
 
@@ -743,6 +745,8 @@ class ImageBlockManager {
     // Visible row range: [mStartRow, mEndRow). Set by setVisibleRows().
     private int mStartRow = 0;
     private int mEndRow = 0;
+    private boolean isVisibleDone = false;
+    private boolean isDebugPrint = false;
 
     ImageBlockManager(Handler handler, Runnable redrawCallback,
             IImageList imageList, ImageLoader loader,
@@ -763,6 +767,12 @@ class ImageBlockManager {
         mRows = (mCount + mColumns - 1) / mColumns;
         mCache = new HashMap<Integer, ImageBlock>();
         mPendingRequest = 0;
+
+        // Performance probe
+        // QuIC Performance Profiling Log
+        if( SystemProperties.getInt("debug.ui", 0) == 1 )
+            isDebugPrint = true;
+
         initGraphics();
     }
 
@@ -787,6 +797,7 @@ class ImageBlockManager {
     // may have changed (because the visible region changed, or some images
     // have been invalidated).
     private void startLoading() {
+        isVisibleDone = false ;
         clearLoaderQueue();
         continueLoading();
     }
@@ -812,6 +823,10 @@ class ImageBlockManager {
         for (int i = mStartRow; i < mEndRow; i++) {
             if (scanOne(i)) return;
         }
+
+        // Performance probe
+        // QuIC Performance Profiling Log
+        isVisibleDone = true;
 
         int range = (CACHE_ROWS - (mEndRow - mStartRow)) / 2;
         // Scan other rows.
@@ -1094,8 +1109,11 @@ class ImageBlockManager {
 
             if (isVisible()) {
                 mRedrawCallback.run();
+                // Performance probe
+                // QuIC Performance Profiling Log
+                if(isVisibleDone && isDebugPrint)
+                    Log.d(TAG, "One of the last few visible images is redrawn");
             }
-
             // Kick start next block loading.
             continueLoading();
         }
