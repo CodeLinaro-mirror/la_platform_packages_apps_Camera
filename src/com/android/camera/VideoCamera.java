@@ -77,6 +77,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.StringTokenizer;
 
 import android.app.AlertDialog;
 import android.widget.Button;
@@ -1585,42 +1586,23 @@ class MediaRecorderProfile {
         mVideoEncoder = VIDEO_ENCODER_TABLE.get(videocodec);
         mAudioEncoder = AUDIO_ENCODER_TABLE.get(audiocodec);
 
-        if (videoquality.equals("720p")) {
-           mVideoWidth = 1280;
-           mVideoHeight = 720;
-           mVideoBitrate = 6000000;
-           Log.v(TAG, "Resolution - 1280x720");
-        } else if (videoquality.equals("d1")) {
-           mVideoWidth = 720;
-           mVideoHeight = 480;
-           mVideoBitrate = 3000000;
-           Log.v(TAG, "Resolution - 720x480");
-        } else if (videoquality.equals("wvga")) {
-           mVideoWidth = 800;
-           mVideoHeight = 480;
-           mVideoBitrate = 2000000;
-           Log.v(TAG, "Resolution - 800x480");
-        } else if (videoquality.equals("vga")) {
-           mVideoWidth = 640;
-           mVideoHeight = 480;
-           mVideoBitrate = 2000000;
-           Log.v(TAG, "Resolution - 640x480");
-        } else if (videoquality.equals("cif")) {
-            mVideoWidth = 352;
-            mVideoHeight = 288;
-            mVideoBitrate = 360000;
-            Log.v(TAG, "Resolution - 352*288");
-        } else if (videoquality.equals("qvga")) {
+        StringTokenizer tokenizer = null;
+        if(videoquality != null
+                && (tokenizer = new StringTokenizer(
+                        videoquality, "x")).countTokens() == 2){
+            mVideoWidth = Integer.parseInt(tokenizer.nextToken());
+            mVideoHeight = Integer.parseInt(tokenizer.nextToken());
+            mVideoBitrate = VIDEOQUALITY_BITRATE_TABLE.get(videoquality);
+        } else {
             mVideoWidth = 320;
             mVideoHeight = 240;
             mVideoBitrate = 320000;
-            Log.v(TAG, "Resolution - 320*240");
-        } else {
-           mVideoWidth = 176;
-           mVideoHeight = 144;
-           mVideoBitrate = 192000;
-           Log.v(TAG, "Resolution - 176x144");
         }
+
+        Log.v(TAG, "Video Width: " + mVideoWidth + " Video Height: " +
+                mVideoHeight + " Bitrate: " + mVideoBitrate);
+        Log.v(TAG, "Video Codec: " + videocodec + " Audio Codec: "+ audiocodec);
+
         //Setting FPS to 30 for all dimensions
         mVideoFps = 30;
     }
@@ -1631,6 +1613,8 @@ class MediaRecorderProfile {
             VIDEO_ENCODER_TABLE = new DefaultHashMap<String, Integer>();
     private static final DefaultHashMap<String, Integer>
             AUDIO_ENCODER_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, Integer>
+            VIDEOQUALITY_BITRATE_TABLE = new DefaultHashMap<String, Integer>();
 
     static {
         OUTPUT_FORMAT_TABLE.put("3gp", MediaRecorder.OutputFormat.THREE_GPP);
@@ -1651,5 +1635,15 @@ class MediaRecorderProfile {
         AUDIO_ENCODER_TABLE.put("eaacplus",
                 MediaRecorder.AudioEncoder.EAAC_PLUS);
         AUDIO_ENCODER_TABLE.putDefault(MediaRecorder.AudioEncoder.DEFAULT);
+
+        VIDEOQUALITY_BITRATE_TABLE.put("1280x720", 6000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("720x480",  3000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("800x480",  2000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("640x480",  2000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("352x288",  360000);
+        VIDEOQUALITY_BITRATE_TABLE.put("320x240",  320000);
+        VIDEOQUALITY_BITRATE_TABLE.put("176x144",  192000);
+        VIDEOQUALITY_BITRATE_TABLE.putDefault(320000);
+
     }
 }

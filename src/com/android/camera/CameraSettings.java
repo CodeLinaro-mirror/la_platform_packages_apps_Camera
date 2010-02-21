@@ -153,6 +153,14 @@ public class CameraSettings {
         ListPreference autoExposure =
 		        (ListPreference) screen.findPreference(KEY_AUTOEXPOSURE);
 
+        ListPreference videoQuality =
+                (ListPreference) screen.findPreference(KEY_VIDEO_QUALITY);
+
+        if(videoQuality != null){
+            filterUnsupportedOptions(screen, videoQuality,
+                    sizeListToStringList(mParameters.getSupportedPreviewSizes()));
+        }
+
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
         if (videoDuration != null) {
