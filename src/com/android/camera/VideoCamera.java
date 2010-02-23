@@ -915,13 +915,25 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // of setting frame rate for now.
         mMediaRecorder.setVideoFrameRate(mProfile.mVideoFps);
         if ((mProfile.mVideoWidth == 1280) &&
-            (mProfile.mVideoHeight == 720) &&
-            (mProfile.mVideoEncoder == MediaRecorder.VideoEncoder.H263)) {
-             Log.e(TAG, "Error unsupported resolution for Video format ");
-             String errorMessage = getString(R.string.error_app_unsupported);
-             String title = getString(R.string.setting_error);
-             printError(errorMessage,title);
-             return;
+            (mProfile.mVideoHeight == 720)){
+            if (mProfile.mVideoEncoder == MediaRecorder.VideoEncoder.H263){
+                Log.e(TAG, "Error unsupported resolution for Video format ");
+                String errorMessage = getString(R.string.error_app_unsupported);
+                String title = getString(R.string.setting_error);
+                printError(errorMessage,title);
+                return;
+            }
+            else if ((DEVICE_name.equalsIgnoreCase("msm7627_surf") ||
+                  DEVICE_name.equalsIgnoreCase("msm7627_ffa") ||
+                  DEVICE_name.equalsIgnoreCase("qsd8250_surf") ||
+                  DEVICE_name.equalsIgnoreCase("qsd8250_ffa")) &&
+                  (mProfile.mVideoEncoder == MediaRecorder.VideoEncoder.H264)) {
+                  Log.e(TAG, "Error unsupported resolution for Video format ");
+                  String errorMessage = getString(R.string.error_app_unsupported);
+                  String title = getString(R.string.setting_error);
+                  printError(errorMessage,title);
+                  return;
+                  }
         }
         mMediaRecorder.setVideoSize(
                 mProfile.mVideoWidth, mProfile.mVideoHeight);
