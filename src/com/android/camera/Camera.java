@@ -381,7 +381,6 @@ public class Camera extends Activity implements View.OnClickListener,
     }
 
     private void initializeZoom() {
-        mParameters = mCameraDevice.getParameters();
         if (!mParameters.isZoomSupported()) return;
 
         mZoomMax = mParameters.getMaxZoom();
@@ -812,6 +811,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
 
                 String name = createName(dateTaken) + ext;
+                Log.v(TAG, "Current filename: " + name);
                 int[] degree = new int[1];
                 mLastContentUri = ImageManager.addImage(
                         mContentResolver,
@@ -881,7 +881,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 orientation += 90;
             }
             orientation = ImageManager.roundOrientation(orientation);
-            Log.v(TAG, "mLastOrientation = " + mLastOrientation
+            Log.i(TAG, "mLastOrientation = " + mLastOrientation
                     + ", orientation = " + orientation);
             mParameters.setRotation(orientation);
 
@@ -944,7 +944,7 @@ public class Camera extends Activity implements View.OnClickListener,
             long dateTaken = System.currentTimeMillis();
             if (dateTaken != 0) {
                 String datetime = DateFormat.format("yyyy:MM:dd kk:mm:ss", dateTaken).toString();
-                Log.e(TAG,"datetime : " +  datetime);
+                Log.i(TAG,"datetime : " +  datetime);
                 mParameters.setExifDateTime(datetime);
             }
             mCameraDevice.setParameters(mParameters);
@@ -1326,12 +1326,12 @@ public class Camera extends Activity implements View.OnClickListener,
         if(keydown==0 && pressed)
          {
             keyup = 1;
-            Log.v(TAG, "the keydown is  pressed first time");
+            Log.i(TAG, "the keydown is  pressed first time");
             mShutterdownTime = System.currentTimeMillis();
          }
          else if(keyup==1 && !pressed)
          {
-          Log.v(TAG, "the keyup is pressed first time ");
+          Log.i(TAG, "the keyup is pressed first time ");
           keyup = 0;
          }
         switch (button.getId()) {
@@ -1849,6 +1849,12 @@ public class Camera extends Activity implements View.OnClickListener,
         mZooming = false;
         mStatus = IDLE;
 
+        /* Get the correct max zoom value, as this varies with
+         * preview size/picture resolution
+         */
+        mParameters = mCameraDevice.getParameters();
+        mZoomMax = mParameters.getMaxZoom();
+
         long threadTimeEnd = Debug.threadCpuTimeNanos();
         long wallTimeEnd = SystemClock.elapsedRealtime();
         if ((wallTimeEnd - wallTimeStart) > 3000) {
@@ -1912,7 +1918,7 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
             }
         }
-        Log.v(TAG, String.format(
+        Log.i(TAG, String.format(
                 "Optimal preview size is %sx%s",
                 optimalSize.width, optimalSize.height));
         return optimalSize;
