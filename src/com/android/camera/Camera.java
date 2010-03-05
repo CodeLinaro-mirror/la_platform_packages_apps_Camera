@@ -949,7 +949,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         public void onSnap() {
             // If we are already in the middle of taking a snapshot then ignore.
-            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS) {
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS || !mPreviewing) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
@@ -1291,6 +1291,11 @@ public class Camera extends Activity implements View.OnClickListener,
         {
            return;
         }
+
+        if (!canTakePicture()){
+            return;
+        }
+
         switch (button.getId()) {
             case R.id.shutter_button:
                 if(mFirstTimeInitialized)
