@@ -1043,8 +1043,12 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             Uri videoTable = Uri.parse("content://media/external/video/media");
             mCurrentVideoValues.put(Video.Media.SIZE,
                     new File(mCurrentVideoFilename).length());
-            mCurrentVideoUri = mContentResolver.insert(videoTable,
-                    mCurrentVideoValues);
+            try {
+                mCurrentVideoUri = mContentResolver.insert(videoTable,
+                        mCurrentVideoValues);
+            } catch (IllegalStateException e) {
+                Log.e(TAG," File creation failed " + e);
+            }
             Log.v(TAG, "Current video URI: " + mCurrentVideoUri);
         }
         mCurrentVideoValues = null;
