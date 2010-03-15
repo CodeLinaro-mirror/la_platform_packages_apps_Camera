@@ -1292,8 +1292,9 @@ public class Camera extends Activity implements View.OnClickListener,
            return;
         }
 
-        if (!canTakePicture()){
-            return;
+        if (mStatus != IDLE)
+        {
+           return;
         }
 
         switch (button.getId()) {
