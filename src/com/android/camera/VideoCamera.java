@@ -1334,7 +1334,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             keepScreenOnAwhile();
             mGripper.setVisibility(View.VISIBLE);
         }
-        if (needToRegisterRecording && mStorageStatus == STORAGE_STATUS_OK) {
+        if (needToRegisterRecording && mStorageStatus == STORAGE_STATUS_OK && mCameraVideoFilename != null) {
             registerVideo();
         }
 
