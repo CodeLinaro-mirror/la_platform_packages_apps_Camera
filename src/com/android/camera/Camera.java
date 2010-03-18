@@ -637,30 +637,13 @@ public class Camera extends Activity implements View.OnClickListener,
         public void onPictureTaken(
                 byte [] rawData, android.hardware.Camera camera) {
             mRawPictureCallbackTime = System.currentTimeMillis();
-            long mShutterToRawCallbackTime = mRawPictureCallbackTime - mShutterCallbackTime;
             Log.v(TAG, "mShutterToRawCallbackTime = "
-                    + mShutterToRawCallbackTime + "ms");
+                    + (mRawPictureCallbackTime - mShutterCallbackTime) + "ms");
 
             if (mShutterdownTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
                         + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
-            if (!mIsImageCaptureIntent) {
-                String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
-                if((pictureFormat == null) ||
-                        PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
-                     //We want to show the taken picture for a while, so we wait
-                     //for at least 1.2 second before restarting the preview.
-                    long delay = 1200 - mShutterToRawCallbackTime;
-                    if (delay < 0) {
-                        restartPreview();
-                    } else {
-                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
-                    }
-                }
-                if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
-                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
-                }
-            }
+
         }
     }
 
@@ -700,6 +683,25 @@ public class Camera extends Activity implements View.OnClickListener,
             Log.v(TAG, "mPictureDisplayedToJpegCallbackTime = "
                     + mPictureDisplayedToJpegCallbackTime + "ms");
 
+
+            if (!mIsImageCaptureIntent) {
+                String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+
+                if((pictureFormat == null) ||
+                        PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
+                    // We want to show the taken picture for a while, so we wait
+                    // for at least 1.2 second before restarting the preview.
+                    long delay = 1200 - mPictureDisplayedToJpegCallbackTime;
+                        if (delay < 0) {
+                        restartPreview();
+                    } else {
+                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                    }
+                }
+                if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
+                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
+                }
+            }
             mImageCapture.storeImage(jpegData, camera, mLocation);
 
             // Calculate this in advance of each shot so we don't add to shutter
