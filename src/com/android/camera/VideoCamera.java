@@ -424,7 +424,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
                         stopVideoRecordingAndShowAlert();
                     } else {
                         stopVideoRecordingAndGetThumbnail();
-                        initializeRecorder();
+                        mHandler.sendEmptyMessage(INIT_RECORDER);
                     }
                 } else if (mMediaRecorder != null) {
                     // If the click comes before recorder initialization, it is
