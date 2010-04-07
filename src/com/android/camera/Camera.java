@@ -179,6 +179,7 @@ public class Camera extends Activity implements View.OnClickListener,
     private ImageCapture mImageCapture = null;
 
     private boolean mPreviewing;
+    private boolean mTakingPicture = false;
     private boolean mPausing;
     private boolean mFirstTimeInitialized;
     private static  int keypresscount = 0;
@@ -716,6 +717,7 @@ public class Camera extends Activity implements View.OnClickListener,
             calculatePicturesRemaining();
 
             decrementkeypress();
+            mTakingPicture = false;
         }
         }
      private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
@@ -957,6 +959,7 @@ public class Camera extends Activity implements View.OnClickListener,
             }
             mCameraDevice.setParameters(mParameters);
 
+            mTakingPicture = true;
             incrementkeypress();
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     mPostViewPictureCallback, new JpegPictureCallback(loc));
@@ -965,7 +968,7 @@ public class Camera extends Activity implements View.OnClickListener,
 
         public void onSnap() {
             // If we are already in the middle of taking a snapshot then ignore.
-            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS || !mPreviewing) {
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS || !mPreviewing || mTakingPicture) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
@@ -1444,6 +1447,7 @@ public class Camera extends Activity implements View.OnClickListener,
         super.onResume();
 
         mPausing = false;
+        mTakingPicture = false;
         mJpegPictureCallbackTime = 0;
         mZoomValue = 0;
         mImageCapture = new ImageCapture();
