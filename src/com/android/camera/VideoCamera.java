@@ -263,6 +263,9 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         });
         startPreviewThread.start();
 
+        // Broadcast intent to stop cacheservice
+        sendBroadcast(new Intent(Intent.ACTION_REQUEST_CACHESERVICE_STOP));
+
         mContentResolver = getContentResolver();
 
         requestWindowFeature(Window.FEATURE_PROGRESS);
@@ -1558,6 +1561,13 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             mSettings.updateLayout();
         }
 
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Broadcast intent to start cacheservice
+        sendBroadcast(new Intent(Intent.ACTION_REQUEST_CACHESERVICE_START));
+        super.onDestroy();
     }
 }
 
