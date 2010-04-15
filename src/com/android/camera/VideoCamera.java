@@ -1553,7 +1553,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // limit, we'll countdown the remaining time instead.
         boolean countdownRemainingTime = (mMaxVideoDurationInMs != 0
                 && delta >= mMaxVideoDurationInMs - 60000);
-
+        long next_update_delay = 1000 - (delta % 1000);
         if (countdownRemainingTime) {
             delta = Math.max(0, mMaxVideoDurationInMs - delta);
         }
@@ -1610,7 +1610,7 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         // manually refresh the entire surface view when changing any
         // overlapping view's contents.
         mVideoPreview.invalidate();
-        mHandler.sendEmptyMessageDelayed(UPDATE_RECORD_TIME, 1000);
+        mHandler.sendEmptyMessageDelayed(UPDATE_RECORD_TIME, next_update_delay);
     }
 
     public boolean onSwitchChanged(Switcher source, boolean onOff) {
