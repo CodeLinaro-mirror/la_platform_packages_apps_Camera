@@ -646,7 +646,10 @@ public class Camera extends Activity implements View.OnClickListener,
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
                         + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
 
-            if (!mIsImageCaptureIntent) {
+            String  DEVICE_name = SystemProperties.get("ro.product.device");
+            if ( !mIsImageCaptureIntent
+               && !(DEVICE_name.equalsIgnoreCase("msm7627_surf")
+               || DEVICE_name.equalsIgnoreCase("msm7627_ffa")) ) {
                 String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
 
                 if((pictureFormat == null) ||
@@ -703,7 +706,20 @@ public class Camera extends Activity implements View.OnClickListener,
 
             if (!mIsImageCaptureIntent) {
                 String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
-
+            String  DEVICE_name = SystemProperties.get("ro.product.device");
+                if( (DEVICE_name.equalsIgnoreCase("msm7627_surf")
+                  || DEVICE_name.equalsIgnoreCase("msm7627_ffa"))
+                  && ((pictureFormat == null)
+                  || PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)) ) {
+                    // We want to show the taken picture for a while, so we wait
+                    // for at least 1.2 second before restarting the preview.
+                    long delay = 1200 - mPictureDisplayedToJpegCallbackTime;
+                    if (delay < 0) {
+                        restartPreview();
+                    } else {
+                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                    }
+                }
                 if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
                     mHandler.sendEmptyMessage(RESTART_PREVIEW);
                 }
