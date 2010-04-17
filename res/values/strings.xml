@@ -190,6 +190,8 @@
     <string name="pref_camera_picturesize_title">Picture size</string>
 
     <!-- Settings screen, Picture size dialog radio button choices -->
+    <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>
+    <string name="pref_camera_picturesize_entry_3200x2400">8M Pixels</string>
     <string name="pref_camera_picturesize_entry_2592x1936">5M Pixels</string>
     <string name="pref_camera_picturesize_entry_2048x1536">3M Pixels</string>
     <string name="pref_camera_picturesize_entry_1920x1080">HD1080</string>
