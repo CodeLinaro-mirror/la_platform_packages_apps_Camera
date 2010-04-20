@@ -896,9 +896,10 @@ public class VideoCamera extends Activity implements View.OnClickListener,
             requestedSizeLimit = myExtras.getLong(MediaStore.EXTRA_SIZE_LIMIT);
         }
         mMediaRecorder = new MediaRecorder();
-
+        String recordSound = SystemProperties.get("persist.videorecord.noaudio");
         mMediaRecorder.setCamera(mCameraDevice);
-        mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+        if( !recordSound.equalsIgnoreCase("true") )
+            mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         mMediaRecorder.setOutputFormat(mProfile.mOutputFormat);
         mMediaRecorder.setMaxDuration(mMaxVideoDurationInMs);
@@ -948,7 +949,8 @@ public class VideoCamera extends Activity implements View.OnClickListener,
         mMediaRecorder.setParameters(String.format(
                 "video-param-encoding-bitrate=%d", mProfile.mVideoBitrate));
         mMediaRecorder.setVideoEncoder(mProfile.mVideoEncoder);
-        mMediaRecorder.setAudioEncoder(mProfile.mAudioEncoder);
+        if( !recordSound.equalsIgnoreCase("true") )
+            mMediaRecorder.setAudioEncoder(mProfile.mAudioEncoder);
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
 
         // Set maximum file size.
