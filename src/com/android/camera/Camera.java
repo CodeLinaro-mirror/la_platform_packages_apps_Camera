@@ -1,6 +1,6 @@
 /*
  * Copyright (C) 2007 The Android Open Source Project
- * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * Copyright (c) 2009-2010, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -2186,9 +2186,6 @@ public class Camera extends Activity implements View.OnClickListener,
                 }
             }
 
-            //Set Brightness.
-            mParameters.set("luma-adaptation", String.valueOf(mbrightness));
-
             // Set white balance parameter.
             whiteBalance = mPreferences.getString(
                     CameraSettings.KEY_WHITE_BALANCE,
@@ -2202,6 +2199,24 @@ public class Camera extends Activity implements View.OnClickListener,
                     whiteBalance = Parameters.WHITE_BALANCE_AUTO;
                 }
             }
+
+            // Set focus mode.
+            mFocusMode = mPreferences.getString(
+                    CameraSettings.KEY_FOCUS_MODE,
+                    getString(R.string.pref_camera_focusmode_default));
+            if (isSupported(mFocusMode, mParameters.getSupportedFocusModes())) {
+                mParameters.setFocusMode(mFocusMode);
+            } else {
+                mFocusMode = mParameters.getFocusMode();
+                if (mFocusMode == null) {
+                    mFocusMode = Parameters.FOCUS_MODE_AUTO;
+                }
+            }
+
+        }
+
+        //Set Brightness.
+        mParameters.set("luma-adaptation", String.valueOf(mbrightness));
 
         // Set anti banding parameter.
         String antiBanding = mPreferences.getString(
@@ -2220,21 +2235,8 @@ public class Camera extends Activity implements View.OnClickListener,
             mParameters.setGpsLongitude(0);
             mParameters.setGpsAltitude(0);
         }
-            // Set focus mode.
-            mFocusMode = mPreferences.getString(
-                    CameraSettings.KEY_FOCUS_MODE,
-                    getString(R.string.pref_camera_focusmode_default));
-            if (isSupported(mFocusMode, mParameters.getSupportedFocusModes())) {
-                mParameters.setFocusMode(mFocusMode);
-            } else {
-                mFocusMode = mParameters.getFocusMode();
-                if (mFocusMode == null) {
-                    mFocusMode = Parameters.FOCUS_MODE_AUTO;
-                }
-            }
 
-            mCameraDevice.setParameters(mParameters);
-        }
+        mCameraDevice.setParameters(mParameters);
 
         // We post the runner because this function can be called from
         // non-UI thread (i.e., startPreviewThread).

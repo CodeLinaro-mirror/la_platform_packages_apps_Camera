@@ -691,6 +691,16 @@
     <string name="pref_camera_scenemode_entry_steadyphoto">Steady Photo</string>
     <!-- Scene mode optimized for taking images of fireworks. -->
     <string name="pref_camera_scenemode_entry_fireworks">Fireworks</string>
+    <!-- Scene mode optimized for taking images during sports . -->
+    <string name="pref_camera_scenemode_entry_sports">Sports</string>
+    <!-- Scene mode for taking a photo at party. -->
+    <string name="pref_camera_scenemode_entry_party">Party</string>
+    <!-- Scene mode optimized for taking images in Candlelight. -->
+    <string name="pref_camera_scenemode_entry_candlelight">Candlelight</string>
+    <!-- Scene mode for taking a photo with backlight. -->
+    <string name="pref_camera_scenemode_entry_backlight">Backlight</string>
+    <!-- Scene mode optimized for taking images of flowers. -->
+    <string name="pref_camera_scenemode_entry_flowers">Flowers</string>
 
     <!-- Menu item to go to the settings screen -->
     <string name="camerasettings">Settings</string>
