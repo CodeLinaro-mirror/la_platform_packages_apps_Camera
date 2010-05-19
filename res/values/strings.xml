@@ -23,6 +23,12 @@
     <!-- message for the dialog showing the error of camera hardware -->
     <string name="cannot_connect_camera">Cannot connect to camera.</string>
 
+    <!-- title for the dialog showing the error of camera hardware -->
+    <string name="camera_application_stopped">Camera Stopped</string>
+
+    <!-- message for the dialog showing the error of camera hardware -->
+    <string name="camera_driver_needs_reset">Camera has stopped unexpectedly,need to restart.</string>
+
     <!-- label for the icon meaning 'show me all the images that were taken with the camera' -->
     <string name="camera_label">Camera</string>
 
