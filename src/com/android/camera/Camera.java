@@ -790,9 +790,15 @@ public class Camera extends Activity implements View.OnClickListener,
     private final class ErrorCallback
         implements android.hardware.Camera.ErrorCallback {
         public void onError(int error, android.hardware.Camera camera) {
-            if (error == android.hardware.Camera.CAMERA_ERROR_SERVER_DIED) {
-                 mMediaServerDied = true;
-                 Log.v(TAG, "media server died");
+            switch (error) {
+                case android.hardware.Camera.CAMERA_ERROR_SERVER_DIED:
+                     mMediaServerDied = true;
+                     Log.v(TAG, "media server died");
+                     break;
+                case android.hardware.Camera.CAMERA_ERROR_UNKNOWN:
+                     Log.d(TAG, "Camera Driver Error");
+                     showCameraStoppedAndFinish();
+                     break;
             }
         }
     }
@@ -1862,6 +1868,13 @@ public class Camera extends Activity implements View.OnClickListener,
         Util.showFatalErrorAndFinish(Camera.this,
                 ress.getString(R.string.camera_error_title),
                 ress.getString(R.string.cannot_connect_camera));
+    }
+
+    private void showCameraStoppedAndFinish() {
+        Resources ress = getResources();
+        Util.showFatalErrorAndFinish(Camera.this,
+                ress.getString(R.string.camera_application_stopped),
+                ress.getString(R.string.camera_driver_needs_reset));
     }
 
     private void restartPreview() {
