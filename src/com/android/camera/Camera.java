@@ -65,6 +65,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewGroup.LayoutParams;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.MenuItem.OnMenuItemClickListener;
@@ -243,6 +244,9 @@ public class Camera extends Activity implements View.OnClickListener,
     private OnScreenSettings mSettings;
 
     private DisplayMetrics mDisplayMetrics = null;
+
+    private int mImageWidth = 0;
+    private int mImageHeight = 0;
 
     /**
      * This Handler is used to post message back onto the main thread of the
@@ -958,6 +962,9 @@ public class Camera extends Activity implements View.OnClickListener,
             mCameraDevice.setParameters(mParameters);
 
             incrementkeypress();
+            Size pictureSize = mParameters.getPictureSize();
+            mImageWidth = pictureSize.width;
+            mImageHeight = pictureSize.height;
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     mPostViewPictureCallback, new JpegPictureCallback(loc));
             mPreviewing = false;
@@ -1005,6 +1012,13 @@ public class Camera extends Activity implements View.OnClickListener,
     private void setLastPictureThumb(byte[] data, int degree, Uri uri) {
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inSampleSize = 16;
+        if(mLastPictureButton != null && mImageWidth > 0 && mImageHeight > 0){
+            LayoutParams param = mLastPictureButton.getLayoutParams();
+            int miniThumbHeight = param.height - 2 * ThumbnailController.PADDING_HEIGHT;
+            if(miniThumbHeight > 0){
+                options.inSampleSize = mImageHeight/miniThumbHeight;
+            }
+        }
         Bitmap lastPictureThumb =
                 BitmapFactory.decodeByteArray(data, 0, data.length, options);
         lastPictureThumb = Util.rotate(lastPictureThumb, degree);
