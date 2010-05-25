@@ -64,6 +64,9 @@ public class ThumbnailController {
     private boolean mShouldAnimateThumb;
     private final Resources mResources;
 
+    public static final int PADDING_WIDTH = 2;
+    public static final int PADDING_HEIGHT = 2;
+
     // The "frame" is a drawable we want to put on top of the thumbnail.
     public ThumbnailController(Resources resources,
             ImageView button, ContentResolver contentResolver) {
@@ -162,8 +165,7 @@ public class ThumbnailController {
         // Make the mini-thumb size smaller than the button size so that the
         // image corners don't peek out from the rounded corners of the
         // frame_thumb graphic:
-        final int PADDING_WIDTH = 2;
-        final int PADDING_HEIGHT = 2;
+
         LayoutParams param = mButton.getLayoutParams();
         final int miniThumbWidth = param.width - 2 * PADDING_WIDTH;
         final int miniThumbHeight = param.height - 2 * PADDING_HEIGHT;
