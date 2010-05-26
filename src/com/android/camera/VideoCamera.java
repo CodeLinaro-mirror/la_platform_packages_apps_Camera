@@ -1747,6 +1747,14 @@ public class VideoCamera extends NoSearchActivity
             mParameters.setColorEffect(colorEffect);
         }
 
+        // Set continuous AF parameter.
+        if (mParameters.getSupportedContinuousAfModes() != null) {
+            String continuousAf = mPreferences.getString(
+                    CameraSettings.KEY_CONTINUOUS_AF,
+                    getString(R.string.pref_camera_continuousaf_default));
+            mParameters.setContinuousAf(continuousAf);
+        }
+
         mCameraDevice.setParameters(mParameters);
         // Keep preview size up to date.
         mParameters = mCameraDevice.getParameters();
