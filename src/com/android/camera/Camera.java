@@ -646,9 +646,9 @@ public class Camera extends Activity implements View.OnClickListener,
             Log.v(TAG, "mShutterToRawCallbackTime = "
                     + mShutterToRawCallbackTime + "ms");
 
-            if (mShutterdownTime != 0)
+            if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
-                        + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
+                        + (mRawPictureCallbackTime - mShutterupTime) + " ms");
 
             String  DEVICE_name = SystemProperties.get("ro.product.device");
             if ( !mIsImageCaptureIntent
@@ -685,9 +685,9 @@ public class Camera extends Activity implements View.OnClickListener,
             }
 
             mJpegPictureCallbackTime = System.currentTimeMillis();
-            if (mShutterdownTime != 0)
+            if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
-                        + (mJpegPictureCallbackTime - mShutterdownTime) + " ms");
+                        + (mJpegPictureCallbackTime - mShutterupTime) + " ms");
 
 
             // If postview callback has arrived, the captured image is displayed
