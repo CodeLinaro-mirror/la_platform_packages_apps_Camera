@@ -1,4 +1,5 @@
 /*
+
  * Copyright (C) 2007 The Android Open Source Project
  * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
  *
@@ -31,6 +32,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.drawable.Drawable;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.Size;
@@ -133,6 +135,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int ZOOM_STOPPING = 2;
 
     private int mZoomState = ZOOM_STOPPED;
+
+    private static final int DOUBLE_TAP_ZOOM_OFF = 0;
+    private static final int DOUBLE_TAP_ZOOM_ON = 1;
+
     // Constant from android.hardware.Camera.Parameters
     private static final String KEY_PICTURE_FORMAT = "picture-format";
 
@@ -143,6 +149,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private int mZoomValue;  // The current zoom value.
     private int mZoomMax;
     private int mTargetZoomValue;
+    private int doubleTapFlag = DOUBLE_TAP_ZOOM_OFF;
 
     private Parameters mParameters;
     private Parameters mInitialParams;
@@ -168,6 +175,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private FocusRectangle mFocusRectangle;
     private ToneGenerator mFocusToneGenerator;
     private GestureDetector mGestureDetector;
+    private GestureDetector mFocusGestureDetector;
     private Switcher mSwitcher;
     private boolean mStartPreviewFail = false;
     private CountDownLatch devlatch;
@@ -253,7 +261,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     // Focus mode. Options are pref_camera_focusmode_entryvalues.
     private String mFocusMode;
     private String mSceneMode;
-
     private final Handler mHandler = new MainHandler();
     private boolean mQuickCapture;
     private CameraHeadUpDisplay mHeadUpDisplay;
@@ -353,6 +360,24 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                         });
                     }
                 }
+                mParameters = mCameraDevice.getParameters();
+                String touchAfAec = mPreferences.getString(
+                       CameraSettings.KEY_TOUCH_AF_AEC,
+                        getString(R.string.pref_camera_touchafaec_default));
+                if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+                    if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+
+                      PreviewFrameLayout frameLayout =
+                          (PreviewFrameLayout) findViewById(R.id.frame_layout);
+                      resetFocusIndicator();
+                      mFocusRectangle.showStart();
+                      mFocusRectangle.showSuccess();
+                      mParameters.setTouchIndexAec(frameLayout.getActualWidth()/2, frameLayout.getActualHeight()/2);
+                      mParameters.setTouchAfAec(touchAfAec);
+                      mCameraDevice.setParameters(mParameters);
+                    }
+                }
+
             }
         };
         mOrientationListener.enable();
@@ -504,6 +529,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         public boolean onDoubleTap(MotionEvent e) {
             // Perform zoom only when preview is started and snapshot is not in
             // progress.
+
             if (mPausing || !isCameraIdle() || !mPreviewing
                     || mHeadUpDisplay == null || mZoomState != ZOOM_STOPPED) {
                 return false;
@@ -519,15 +545,25 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             setCameraParametersWhenIdle(UPDATE_PARAM_ZOOM);
 
             mHeadUpDisplay.setZoomIndex(mZoomValue);
+            doubleTapFlag = DOUBLE_TAP_ZOOM_ON;
+
             return true;
         }
     }
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent m) {
-        if (!super.dispatchTouchEvent(m) && mGestureDetector != null) {
-            return mGestureDetector.onTouchEvent(m);
+        if (!super.dispatchTouchEvent(m)) {
+        if (mGestureDetector != null) {
+             mGestureDetector.onTouchEvent(m);
         }
+
+        if (mFocusGestureDetector != null) {
+            mFocusGestureDetector.onTouchEvent(m);
+        }
+        return true;
+        }
+
         return true;
     }
 
@@ -1064,6 +1100,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         startPreviewThread.start();
 
         setContentView(R.layout.camera);
+
         mSurfaceView = (SurfaceView) findViewById(R.id.camera_preview);
 
         mPreferences = PreferenceManager.getDefaultSharedPreferences(this);
@@ -1622,8 +1659,24 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         updateFocusIndicator();
     }
 
+    private void resetFocusIndicator() {
+        if (mFocusRectangle == null) return;
+
+        mFocusRectangle.setVisibility(View.VISIBLE);
+        PreviewFrameLayout frameLayout =
+                (PreviewFrameLayout) findViewById(R.id.frame_layout);
+        int frameWidth = frameLayout.getActualWidth();
+        int frameHeight = frameLayout.getActualHeight();
+
+        if(mFirstTimeInitialized) {
+            mFocusRectangle.setPosition(frameWidth/2, frameHeight/2);
+        }
+    }
+
     private void updateFocusIndicator() {
         if (mFocusRectangle == null) return;
+
+         resetFocusIndicator();
 
         if (mFocusState == FOCUSING || mFocusState == FOCUSING_SNAP_ON_FINISH) {
             mFocusRectangle.showStart();
@@ -2010,7 +2063,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         PreviewFrameLayout frameLayout =
                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
         frameLayout.setAspectRatio((double) size.width / size.height);
-
         // Set a preview size that is closest to the viewfinder height and has
         // the right aspect ratio.
         List<Size> sizes = mParameters.getSupportedPreviewSizes();
@@ -2081,6 +2133,28 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
          if (isSupported(autoExposure, mParameters.getSupportedAutoexposure())) {
              mParameters.setAutoExposure(autoExposure);
          }
+
+        // Set Touch AF/AEC parameter.
+        String touchAfAec = mPreferences.getString(
+                CameraSettings.KEY_TOUCH_AF_AEC,
+                getString(R.string.pref_camera_touchafaec_default));
+        if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+            if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+                  if (mFocusGestureDetector == null) {
+                      mFocusGestureDetector = new GestureDetector(this, new FocusGestureListener(), mHandler);
+
+                      //Setting the touch index to negative value to
+                      //indicate that a touch event has not occured yet
+                      mParameters.setTouchIndexAec(-1,-1);
+                  }
+            }
+            else {
+                  if (mFocusRectangle != null)
+                      mFocusRectangle.clear();
+                  mFocusGestureDetector = null;
+            }
+            mParameters.setTouchAfAec(touchAfAec);
+        }
 
         // Set sharpness parameter.
         String sharpnessStr = mPreferences.getString(
@@ -2273,6 +2347,60 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
         } else {
             Log.e(TAG, "Can't view last image.");
+        }
+    }
+    private class FocusGestureListener extends
+            GestureDetector.SimpleOnGestureListener {
+        @Override
+        public boolean onDown(MotionEvent e) {
+            if (!mPausing && isCameraIdle() && mPreviewing
+                    && mFocusRectangle != null) {
+                 float x = e.getX();
+                 float y = e.getY();
+
+                 mFocusRectangle.setVisibility(View.VISIBLE);
+                 mFocusRectangle.setPosition((int)x,(int)y);
+                 mFocusRectangle.showStart();
+
+                 mParameters = mCameraDevice.getParameters();
+                 mParameters.setTouchIndexAec((int)x, (int)y);
+                 mCameraDevice.setParameters(mParameters);
+
+                 mFocusRectangle.showSuccess();
+
+                 if (doubleTapFlag == DOUBLE_TAP_ZOOM_ON) {
+                     mFocusRectangle.setVisibility(View.INVISIBLE);
+                     doubleTapFlag = DOUBLE_TAP_ZOOM_OFF;
+                 }
+           }
+           return true;
+        }
+
+        @Override
+        public void onLongPress(MotionEvent e) {
+            if (!mPausing && isCameraIdle() && mPreviewing
+                    && mFocusRectangle != null) {
+                mFocusRectangle.setVisibility(View.INVISIBLE);
+            }
+        return;
+        }
+
+        @Override
+        public boolean onSingleTapUp(MotionEvent e) {
+            if (!mPausing && isCameraIdle() && mPreviewing
+                    && mFocusRectangle != null) {
+                mFocusRectangle.setVisibility(View.INVISIBLE);
+            }
+        return true;
+        }
+
+        @Override
+        public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
+            if (!mPausing && isCameraIdle() && mPreviewing
+                    && mFocusRectangle != null) {
+                mFocusRectangle.setVisibility(View.INVISIBLE);
+            }
+            return true;
         }
     }
 
@@ -2517,6 +2645,8 @@ class FocusRectangle extends View {
 
     @SuppressWarnings("unused")
     private static final String TAG = "FocusRectangle";
+    private static final int SIZE = 50;
+    private int xActual, yActual;
 
     public FocusRectangle(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -2540,6 +2670,21 @@ class FocusRectangle extends View {
 
     public void clear() {
         setBackgroundDrawable(null);
+    }
+
+    public void setPosition(int x, int y) {
+       if (x >= 0 && y >= 0) {
+           xActual = x;
+           yActual = y;
+           this.layout(x - SIZE, y - SIZE, x + SIZE, y + SIZE);
+       }
+    }
+    public int getTouchIndexX() {
+        return xActual;
+    }
+
+    public int getTouchIndexY() {
+        return yActual;
     }
 }
 
