@@ -604,9 +604,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.v(TAG, "mShutterToRawCallbackTime = "
                     + (mRawPictureCallbackTime - mShutterCallbackTime) + "ms");
 
-            if (mShutterdownTime != 0)
+            if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Thumb Latency = "
-                        + (mRawPictureCallbackTime - mShutterdownTime) + " ms");
+                        + (mRawPictureCallbackTime - mShutterupTime) + " ms");
 
 
         }
@@ -644,9 +644,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     + mPictureDisplayedToJpegCallbackTime + "ms");
             mHeadUpDisplay.setEnabled(true);
 
-            if (mShutterdownTime != 0)
+            if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
-                        + (mJpegPictureCallbackTime - mShutterdownTime) + " ms");
+                        + (mJpegPictureCallbackTime - mShutterupTime) + " ms");
 
 
             if (!mIsImageCaptureIntent) {
