@@ -902,7 +902,6 @@ public class VideoCamera extends NoSearchActivity
     protected void onPause() {
         super.onPause();
         mPausing = true;
-
         changeHeadUpDisplayState();
 
         // Hide the preview now. Otherwise, the preview may be rotated during
@@ -921,6 +920,13 @@ public class VideoCamera extends NoSearchActivity
         } else {
             stopVideoRecording();
         }
+        //Nullify the record-size parameter, so that it won't be
+        //taken into effect when switching to camera application
+        mCameraDevice.lock();
+        mParameters = mCameraDevice.getParameters();
+        mParameters.set("record-size", "");
+        mCameraDevice.setParameters(mParameters);
+        mCameraDevice.unlock();
         closeCamera();
 
         if (mReceiver != null) {
@@ -1701,13 +1707,24 @@ public class VideoCamera extends NoSearchActivity
     private void setCameraParameters() {
         mParameters = mCameraDevice.getParameters();
 
+        int videoWidth, videoHeight;
         if(mProfile != null) {
-            mParameters.setPreviewSize(mProfile.videoFrameWidth, mProfile.videoFrameHeight);
+            videoWidth = mProfile.videoFrameWidth;
+            videoHeight = mProfile.videoFrameHeight;
             mParameters.setPreviewFrameRate(mProfile.videoFrameRate);
         } else {
-            mParameters.setPreviewSize(mVideoWidth, mVideoHeight);
+            videoWidth = mVideoWidth;
+            videoHeight = mVideoHeight;
             mParameters.setPreviewFrameRate(mVideoFps);
         }
+        if( (videoWidth == 1280) && (videoHeight == 720) )
+            mParameters.setPreviewSize(768, 432);
+        else
+            mParameters.setPreviewSize(videoWidth, videoHeight);
+
+        String recordSize = videoWidth + "x" + videoHeight;
+        mParameters.set("record-size", recordSize);
+
         updateProfileInHud();
 
         // Set flash mode.
