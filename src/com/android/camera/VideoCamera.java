@@ -58,6 +58,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.OrientationEventListener;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
@@ -129,6 +130,8 @@ public class VideoCamera extends NoSearchActivity
     private final static String EXTRA_QUICK_CAPTURE =
             "android.intent.extra.quickCapture";
 
+    private OrientationEventListener mOrientationListener;
+    private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
     private SharedPreferences mPreferences;
 
     private PreviewFrameLayout mPreviewFrameLayout;
@@ -393,6 +396,22 @@ public class VideoCamera extends NoSearchActivity
             }
         });
         startPreviewThread.start();
+
+        // Create orientation listenter. This should be done first because it
+        // takes some time to get first orientation.
+        mOrientationListener =
+                new OrientationEventListener(this) {
+            @Override
+            public void onOrientationChanged(int orientation) {
+                // We keep the last known orientation. So if the user
+                // first orient the camera then point the camera to
+                // floor/sky, we still have the correct orientation.
+                if (orientation != ORIENTATION_UNKNOWN) {
+                    mLastOrientation = orientation;
+                }
+            }
+        };
+        mOrientationListener.enable();
 
         mContentResolver = getContentResolver();
 
@@ -913,6 +932,8 @@ public class VideoCamera extends NoSearchActivity
         }
         keepScreenOnAwhile();
 
+        mOrientationListener.enable();
+
         // install an intent filter to receive SD card related events.
         IntentFilter intentFilter =
                 new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
@@ -1047,6 +1068,8 @@ public class VideoCamera extends NoSearchActivity
             mZoomButtons.setVisible(false);
         }
 
+
+        mOrientationListener.disable();
 
         mHandler.removeMessages(INIT_RECORDER);
 
@@ -1498,6 +1521,20 @@ public class VideoCamera extends NoSearchActivity
                 Log.e(TAG, "MediaRecorder is not initialized.");
                 return;
             }
+
+            // Set rotation.
+            int orientation = mLastOrientation;
+            if (orientation != OrientationEventListener.ORIENTATION_UNKNOWN) {
+                orientation += 90;
+            }
+            orientation = ImageManager.roundOrientation(orientation);
+            Log.i(TAG, "mLastOrientation = " + mLastOrientation
+                    + ", orientation = " + orientation);
+            mParameters.setRotation(orientation);
+            //Pass current orientation information through mediaRecorder, as
+            //it is holding the camera object now.
+            String s = mParameters.flatten();
+            mMediaRecorder.setCameraParameters(s);
 
             pauseAudioPlayback();
 
