@@ -1147,22 +1147,26 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void overrideHudSettings(final String flashMode,
-            final String whiteBalance, final String focusMode) {
+            final String whiteBalance, final String focusMode,
+            final String sceneDetect) {
         mHeadUpDisplay.overrideSettings(
                 CameraSettings.KEY_FLASH_MODE, flashMode,
                 CameraSettings.KEY_WHITE_BALANCE, whiteBalance,
-                CameraSettings.KEY_FOCUS_MODE, focusMode);
+                CameraSettings.KEY_FOCUS_MODE, focusMode,
+                CameraSettings.KEY_SCENE_DETECT, sceneDetect);
     }
 
     private void updateSceneModeInHud() {
         // If scene mode is set, we cannot set flash mode, white balance, and
         // focus mode, instead, we read it from driver
         if (!Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
+            mParameters.setSceneDetectMode(getString(R.string.pref_camera_scenedetect_default));
             overrideHudSettings(getString(R.string.pref_camera_flashmode_default),
                                 getString(R.string.pref_camera_whitebalance_default),
-                                getString(R.string.pref_camera_focusmode_default));
+                                getString(R.string.pref_camera_focusmode_default),
+                                getString(R.string.pref_camera_scenedetect_default));
         } else {
-            overrideHudSettings(null, null, null);
+            overrideHudSettings(null, null, null, null);
         }
     }
 
@@ -2291,6 +2295,19 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mFocusMode = mParameters.getFocusMode();
                 if (mFocusMode == null) {
                     mFocusMode = Parameters.FOCUS_MODE_AUTO;
+                }
+            }
+
+            // Set auto scene detect.
+            String sceneDetect = mPreferences.getString(
+                    CameraSettings.KEY_SCENE_DETECT,
+                    getString(R.string.pref_camera_scenedetect_default));
+            if (isSupported(sceneDetect, mParameters.getSupportedSceneDetectModes())) {
+                mParameters.setSceneDetectMode(sceneDetect);
+            } else {
+                sceneDetect = mParameters.getSceneDetectMode();
+                if (sceneDetect == null) {
+                    sceneDetect = Parameters.SCENE_DETECT_OFF;
                 }
             }
         } else {
