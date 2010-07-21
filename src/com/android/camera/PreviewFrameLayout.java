@@ -64,7 +64,7 @@ public class PreviewFrameLayout extends ViewGroup {
         }
         mFocus = (FocusRectangle) findViewById(R.id.focus_rectangle);
         if (mFocus == null) {
-            throw new IllegalStateException("Invalid resource id");
+             Log.v(TAG,"Cannot find resource");
         }
     }
 
@@ -92,10 +92,6 @@ public class PreviewFrameLayout extends ViewGroup {
 
         FrameLayout f = mFrame;
         int horizontalPadding = f.getPaddingLeft() + f.getPaddingRight();
-        FocusRectangle mFocusRectangle = mFocus;
-        int x = mFocusRectangle.getTouchIndexX();
-        int y = mFocusRectangle.getTouchIndexY();
-
         int verticalPadding = f.getPaddingBottom() + f.getPaddingTop();
         int previewHeight = frameHeight - verticalPadding;
         int previewWidth = frameWidth - horizontalPadding;
@@ -120,7 +116,12 @@ public class PreviewFrameLayout extends ViewGroup {
                 MeasureSpec.makeMeasureSpec(frameHeight, MeasureSpec.EXACTLY));
         mFrame.layout(l + hSpace, t + vSpace, r - hSpace, b - vSpace);
 
-        mFocus.layout(x - SIZE, y - SIZE,x + SIZE,y + SIZE);
+        if (mFocus != null) {
+            FocusRectangle mFocusRectangle = mFocus;
+            int x = mFocusRectangle.getTouchIndexX();
+            int y = mFocusRectangle.getTouchIndexY();
+            mFocus.layout(x - SIZE, y - SIZE,x + SIZE,y + SIZE);
+        }
 
         if (mSizeListener != null) {
             mSizeListener.onSizeChanged();
