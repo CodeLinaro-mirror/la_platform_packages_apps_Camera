@@ -81,9 +81,6 @@ public class CameraSettings {
     public static final String KEY_AUDIO_ENCODER = "pref_camera_audioencoder_key";
     public static final String KEY_VIDEO_DURATION = "pref_camera_video_duration_key";
 
-    // MMS video length
-    public static final int DEFAULT_VIDEO_DURATION_VALUE = -1;
-
     @SuppressWarnings("unused")
     private static final String TAG = "CameraSettings";
 

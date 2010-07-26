@@ -777,15 +777,15 @@ public class VideoCamera extends NoSearchActivity
             mAudioEncoder = AUDIO_ENCODER_TABLE.get(audioEncoder);
 
             String minutesStr = mPreferences.getString(CameraSettings.KEY_VIDEO_DURATION,
-                              CameraSettings.DEFAULT_VIDEO_DURATION_VALUE+"");
+                                    getString(R.string.pref_camera_video_duration_default));
 
             int minutes = -1;
             try{
-	        minutes = Integer.parseInt(minutesStr);
-	    }catch(NumberFormatException npe){
-	        // use default value continue
-	        minutes = CameraSettings.DEFAULT_VIDEO_DURATION_VALUE;
-        }
+                minutes = Integer.parseInt(minutesStr);
+            }catch(NumberFormatException npe){
+                // use default value continue
+                minutes = Integer.parseInt(getString(R.string.pref_camera_video_duration_default));
+            }
 
             if (minutes == -1) {
                 // This is a special case: the value -1 means we want to use the
