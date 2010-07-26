@@ -53,6 +53,7 @@ import android.provider.MediaStore;
 import android.provider.Settings;
 import android.provider.MediaStore.Video;
 import android.util.Log;
+import android.view.GestureDetector;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -64,12 +65,14 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.MenuItem.OnMenuItemClickListener;
+import android.view.MotionEvent;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
+import android.widget.ZoomButtonsController;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -168,6 +171,13 @@ public class VideoCamera extends NoSearchActivity
     private String mOutputFormat = "3gp";
     private int mVideoFps = 30;
 
+    private boolean mZooming = false;
+    private boolean mSmoothZoomSupported = false;
+    private int mZoomValue;  // The current zoom value.
+    private int mZoomMax;
+    private ZoomButtonsController mZoomButtons;
+    private GestureDetector mGestureDetector;
+    private final ZoomListener mZoomListener = new ZoomListener();
 
     //
     // DefaultHashMap is a HashMap which returns a default value if the specified
@@ -439,6 +449,7 @@ public class VideoCamera extends NoSearchActivity
         mShutterButton.setOnShutterButtonListener(this);
         mShutterButton.requestFocus();
 
+
         // Make sure preview is started.
         try {
             startPreviewThread.join();
@@ -448,6 +459,145 @@ public class VideoCamera extends NoSearchActivity
             }
         } catch (InterruptedException ex) {
             // ignore
+        }
+        initializeZoom();
+    }
+
+    private void initializeZoom() {
+        String zoomStr = mParameters.get("video-zoom-support");
+        boolean zoomSupported = "true".equalsIgnoreCase(zoomStr);
+        if (!zoomSupported) return;
+
+        mZoomMax = mParameters.getMaxZoom();
+        Log.v(TAG, "Max zoom=" + mZoomMax);
+        String zoomSmooth = mParameters.get("video-smooth-zoom-support");
+        mSmoothZoomSupported = "true".equalsIgnoreCase(zoomSmooth);
+        Log.v(TAG, "Smooth zoom supported=" + mSmoothZoomSupported);
+
+        mGestureDetector = new GestureDetector(this, new ZoomGestureListener());
+        mCameraDevice.setZoomChangeListener(mZoomListener);
+        mZoomButtons = new ZoomButtonsController(mVideoPreview);
+        mZoomButtons.setAutoDismissed(true);
+        mZoomButtons.setZoomSpeed(100);
+        mZoomButtons.setOnZoomListener(
+                new ZoomButtonsController.OnZoomListener() {
+            public void onVisibilityChanged(boolean visible) {
+                if (visible) {
+                    updateZoomButtonsEnabled();
+                }
+            }
+
+            public void onZoom(boolean zoomIn) {
+                if (isZooming()) return;
+
+                if (zoomIn) {
+                    if (mZoomValue < mZoomMax) {
+                        if (mSmoothZoomSupported) {
+                            mCameraDevice.startSmoothZoom(mZoomValue + 1);
+                            mZooming = true;
+                        } else {
+                            mParameters.setZoom(++mZoomValue);
+                            if(mMediaRecorder != null){
+                                String s = mParameters.flatten();
+                                mMediaRecorder.setCameraParameters(s);
+                            }
+                            updateZoomButtonsEnabled();
+                        }
+                    }
+                } else {
+                    if (mZoomValue > 0) {
+                        if (mSmoothZoomSupported) {
+                            mCameraDevice.startSmoothZoom(mZoomValue - 1);
+                            mZooming = true;
+                        } else {
+                            mParameters.setZoom(--mZoomValue);
+                            if(mMediaRecorder != null){
+                                String s = mParameters.flatten();
+                                mMediaRecorder.setCameraParameters(s);
+                            }
+                            updateZoomButtonsEnabled();
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    private boolean isZooming() {
+        Log.v(TAG, "mZooming=" + mZooming);
+        return mZooming;
+    }
+
+    private void updateZoomButtonsEnabled() {
+        mZoomButtons.setZoomInEnabled(mZoomValue < mZoomMax);
+        mZoomButtons.setZoomOutEnabled(mZoomValue > 0);
+    }
+
+    private class ZoomGestureListener extends
+            GestureDetector.SimpleOnGestureListener {
+        @Override
+        public boolean onDown(MotionEvent e) {
+            if (!mPausing && mPreviewing
+                    && mZoomButtons != null) {
+                mZoomButtons.setVisible(true);
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onDoubleTap(MotionEvent e) {
+            if (mPausing || !mPreviewing
+                    || mZoomButtons == null || isZooming()) {
+                return false;
+            }
+
+            if (mZoomValue < mZoomMax) {
+                while (mZoomValue < mZoomMax) {
+                    mParameters.setZoom(++mZoomValue);
+                    if(mMediaRecorder != null){
+                        String s = mParameters.flatten();
+                        mMediaRecorder.setCameraParameters(s);
+                    }
+                    try {
+                        Thread.sleep(5);
+                    } catch (InterruptedException ex) {
+                    }
+                }
+            } else {
+                while (mZoomValue > 0) {
+                    mParameters.setZoom(--mZoomValue);
+                    if(mMediaRecorder != null){
+                        String s = mParameters.flatten();
+                        mMediaRecorder.setCameraParameters(s);
+                    }
+                    try {
+                        Thread.sleep(5);
+                    } catch (InterruptedException ex) {
+                    }
+                }
+            }
+            updateZoomButtonsEnabled();
+            return true;
+        }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent m) {
+        if (!super.dispatchTouchEvent(m) && mGestureDetector != null) {
+            return mGestureDetector.onTouchEvent(m);
+        }
+        return true;
+    }
+
+    private final class ZoomListener
+            implements android.hardware.Camera.OnZoomChangeListener {
+        public void onZoomChange(
+                int value, boolean stopped, android.hardware.Camera camera) {
+            Log.v(TAG, "Zoom changed: value=" + value + ". stopped="+ stopped);
+            mZoomValue = value;
+            mParameters.setZoom(value);
+            if (stopped) mZooming = false;
+            updateZoomButtonsEnabled();
         }
     }
 
@@ -747,6 +897,8 @@ public class VideoCamera extends NoSearchActivity
     protected void onResume() {
         super.onResume();
         mPausing = false;
+        mZoomValue = 0;
+
 
         mVideoPreview.setVisibility(View.VISIBLE);
         readVideoPreferences();
@@ -815,10 +967,14 @@ public class VideoCamera extends NoSearchActivity
         try {
             mCameraDevice.startPreview();
             mPreviewing = true;
+            mZooming = false;
         } catch (Throwable ex) {
             closeCamera();
             throw new RuntimeException("startPreview failed", ex);
         }
+
+        mParameters = mCameraDevice.getParameters();
+        mZoomMax = mParameters.getMaxZoom();
 
         // If setPreviewDisplay has been set with a valid surface, unlock now.
         // If surface is null, unlock later. Otherwise, setPreviewDisplay in
@@ -837,6 +993,7 @@ public class VideoCamera extends NoSearchActivity
         // If we don't lock the camera, release() will fail.
         mCameraDevice.lock();
         CameraHolder.instance().release();
+        mCameraDevice.setZoomChangeListener(null);
         mCameraDevice = null;
         mPreviewing = false;
     }
@@ -886,6 +1043,10 @@ public class VideoCamera extends NoSearchActivity
             mStorageHint.cancel();
             mStorageHint = null;
         }
+        if (mZoomButtons != null) {
+            mZoomButtons.setVisible(false);
+        }
+
 
         mHandler.removeMessages(INIT_RECORDER);
 
@@ -1662,6 +1823,12 @@ public class VideoCamera extends NoSearchActivity
                     CameraSettings.KEY_CONTINUOUS_AF,
                     getString(R.string.pref_camera_continuousaf_default));
             mParameters.setContinuousAf(continuousAf);
+        }
+
+        String zoomStr = mParameters.get("video-zoom-support");
+        boolean zoomSupported = "true".equalsIgnoreCase(zoomStr);
+        if (zoomSupported) {
+            mParameters.setZoom(mZoomValue);
         }
 
         mCameraDevice.setParameters(mParameters);
