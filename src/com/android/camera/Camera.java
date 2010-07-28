@@ -37,6 +37,7 @@ import android.graphics.drawable.Drawable;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.Size;
+import android.hardware.Camera.Coordinate;
 import android.location.Location;
 import android.location.LocationManager;
 import android.location.LocationProvider;
@@ -112,6 +113,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int RESTART_PREVIEW = 3;
     private static final int CLEAR_SCREEN_DELAY = 4;
     private static final int SET_CAMERA_PARAMETERS_WHEN_IDLE = 5;
+    private static final int CLEAR_FOCUS_INDICATOR = 6;
 
     // The subset of parameters we need to update in setCameraParameters().
     private static final int UPDATE_PARAM_INITIALIZE = 1;
@@ -128,6 +130,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final float DEFAULT_CAMERA_BRIGHTNESS = 0.7f;
 
     private static final int SCREEN_DELAY = 1000;
+    private static final int CLEAR_DELAY = 2000;
     private static final int FOCUS_BEEP_VOLUME = 100;
 
     private static final int ZOOM_STOPPED = 0;
@@ -135,9 +138,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int ZOOM_STOPPING = 2;
 
     private int mZoomState = ZOOM_STOPPED;
-
-    private static final int DOUBLE_TAP_ZOOM_OFF = 0;
-    private static final int DOUBLE_TAP_ZOOM_ON = 1;
 
     // Constant from android.hardware.Camera.Parameters
     private static final String KEY_PICTURE_FORMAT = "picture-format";
@@ -149,7 +149,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private int mZoomValue;  // The current zoom value.
     private int mZoomMax;
     private int mTargetZoomValue;
-    private int doubleTapFlag = DOUBLE_TAP_ZOOM_OFF;
 
     private Parameters mParameters;
     private Parameters mInitialParams;
@@ -219,6 +218,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int FOCUSING_SNAP_ON_FINISH = 2;
     private static final int FOCUS_SUCCESS = 3;
     private static final int FOCUS_FAIL = 4;
+    private static final int FOCUS_SNAP_IMPENDING = 5;
     private int mFocusState = FOCUS_NOT_STARTED;
 
     private ContentResolver mContentResolver;
@@ -307,6 +307,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
                 case SET_CAMERA_PARAMETERS_WHEN_IDLE: {
                     setCameraParametersWhenIdle(0);
+                    break;
+                }
+                case CLEAR_FOCUS_INDICATOR: {
+                    if (mFocusState == FOCUS_SNAP_IMPENDING) {
+                        clearFocusIndicator();
+                    }
                     break;
                 }
             }
@@ -478,6 +484,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         @Override
         public boolean onDoubleTap(MotionEvent e) {
+
             // Perform zoom only when preview is started and snapshot is not in
             // progress.
 
@@ -496,7 +503,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             setCameraParametersWhenIdle(UPDATE_PARAM_ZOOM);
 
             mHeadUpDisplay.setZoomIndex(mZoomValue);
-            doubleTapFlag = DOUBLE_TAP_ZOOM_ON;
 
             return true;
         }
@@ -727,6 +733,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 boolean focused, android.hardware.Camera camera) {
             mFocusCallbackTime = System.currentTimeMillis();
             mAutoFocusTime = mFocusCallbackTime - mFocusStartTime;
+
+            Coordinate touchIndex = mParameters.getTouchIndexAec();
+            int x = touchIndex.xCoordinate;
+            int y = touchIndex.yCoordinate;
+
+            String touchAfAec = currentTouchAfAecMode();
+
             Log.e(TAG, "<PROFILE> mAutoFocusTime = " + mAutoFocusTime + "ms");
             if (mFocusState == FOCUSING_SNAP_ON_FINISH) {
                 // Take the picture no matter focus succeeds or fails. No need
@@ -737,10 +750,26 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 } else {
                     mFocusState = FOCUS_FAIL;
                 }
-                mImageCapture.onSnap();
+                if (touchAfAec != null) {
+                    if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_OFF)) {
+                        mImageCapture.onSnap();
+                    } else {
+                        if ((x < 0) && (y < 0)) {
+                            mImageCapture.onSnap();
+                        }
+                        else {
+                            mFocusState = FOCUS_SNAP_IMPENDING;
+                            mHeadUpDisplay.setEnabled(true);
+                        }
+                    }
+                }
+                else {
+                    mImageCapture.onSnap();
+                }
             } else if (mFocusState == FOCUSING) {
                 // User is half-pressing the focus key. Play the focus tone.
                 // Do not take the picture now.
+
                 ToneGenerator tg = mFocusToneGenerator;
                 if (tg != null) {
                     tg.startTone(ToneGenerator.TONE_PROP_BEEP2);
@@ -749,6 +778,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     mFocusState = FOCUS_SUCCESS;
                 } else {
                     mFocusState = FOCUS_FAIL;
+                }
+
+                if (touchAfAec != null) {
+                    if(touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)
+                            && (x >=0 && y >= 0))  {
+                        mFocusState = FOCUS_SNAP_IMPENDING;
+                        mHeadUpDisplay.setEnabled(true);
+                    }
                 }
             } else if (mFocusState == FOCUS_NOT_STARTED) {
                 // User has released the focus key before focus completes.
@@ -1233,21 +1270,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 }
                 mHeadUpDisplay.setOrientation(mOrientationCompensation);
             }
-            mParameters = mCameraDevice.getParameters();
-            String touchAfAec = mPreferences.getString(
-                   CameraSettings.KEY_TOUCH_AF_AEC,
-                    getString(R.string.pref_camera_touchafaec_default));
-            if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
-                if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
 
-                  PreviewFrameLayout frameLayout =
-                      (PreviewFrameLayout) findViewById(R.id.frame_layout);
-                  resetFocusIndicator();
-                  mFocusRectangle.showStart();
-                  mFocusRectangle.showSuccess();
-                  mParameters.setTouchIndexAec(frameLayout.getActualWidth()/2, frameLayout.getActualHeight()/2);
-                  mParameters.setTouchAfAec(touchAfAec);
-                  mCameraDevice.setParameters(mParameters);
+            String touchAfAec = currentTouchAfAecMode();
+            if (touchAfAec != null) {
+                if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+                    resetFocusIndicator();
+                    doFocus(true);
+                    mFocusState = FOCUS_SNAP_IMPENDING;
+                    mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY); 
                 }
             }
         }
@@ -1430,7 +1460,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
          }
         switch (button.getId()) {
             case R.id.shutter_button:
-                doFocus(pressed);
+
+                if (mFocusState != FOCUS_SNAP_IMPENDING) {
+                    resetFocusIndicator();
+                    doFocus(pressed);
+                }
                 break;
         }
     }
@@ -1559,6 +1593,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         SharedPreferences.Editor editor = ShPrefs.edit();
         editor.putInt("pref_camera_brightness_key", mbrightness);
         editor.commit();
+
         stopPreview();
         // Close the camera now because other activities may need to use it.
         closeCamera();
@@ -1598,7 +1633,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // Remove the messages in the event queue.
         mHandler.removeMessages(RESTART_PREVIEW);
         mHandler.removeMessages(FIRST_TIME_INIT);
-
+        mHandler.removeMessages(CLEAR_FOCUS_INDICATOR);
         super.onPause();
     }
 
@@ -1645,7 +1680,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void cancelAutoFocus() {
         // User releases half-pressed focus key.
         if (mStatus != SNAPSHOT_IN_PROGRESS && (mFocusState == FOCUSING
-                || mFocusState == FOCUS_SUCCESS || mFocusState == FOCUS_FAIL)) {
+                || mFocusState == FOCUS_SUCCESS || mFocusState == FOCUS_FAIL
+                || mFocusState == FOCUS_SNAP_IMPENDING)) {
             Log.v(TAG, "Cancel autofocus.");
             mHeadUpDisplay.setEnabled(true);
             mCameraDevice.cancelAutoFocus();
@@ -1660,33 +1696,62 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         updateFocusIndicator();
     }
 
+    private void clearFocusIndicator() {
+        if(mFocusRectangle != null) {
+            mFocusRectangle.clear();
+        }
+    }
+
+    private String currentTouchAfAecMode() {
+        mParameters = mCameraDevice.getParameters();
+        String touchAfAec = mPreferences.getString(
+                CameraSettings.KEY_TOUCH_AF_AEC,
+                getString(R.string.pref_camera_touchafaec_default));
+        if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec()))
+            return touchAfAec;
+        else
+            return null;
+    }
+
     private void resetFocusIndicator() {
         if (mFocusRectangle == null) return;
 
-        mFocusRectangle.setVisibility(View.VISIBLE);
-        PreviewFrameLayout frameLayout =
-                (PreviewFrameLayout) findViewById(R.id.frame_layout);
-        int frameWidth = frameLayout.getActualWidth();
-        int frameHeight = frameLayout.getActualHeight();
-
         if(mFirstTimeInitialized) {
-            mFocusRectangle.setPosition(frameWidth/2, frameHeight/2);
+            PreviewFrameLayout frameLayout =
+                     (PreviewFrameLayout) findViewById(R.id.frame_layout);
+            int frameWidth = frameLayout.getActualWidth();
+            int frameHeight = frameLayout.getActualHeight();
+            String touchAfAec = currentTouchAfAecMode();
+
+            if (touchAfAec!= null) {
+                if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+                    mFocusRectangle.setPosition(frameWidth/2, frameHeight/2);
+                    mParameters.setTouchIndexAec(-1, -1);
+                    mParameters.setTouchIndexAf(-1, -1);
+                    mParameters.setTouchAfAec(touchAfAec);
+                    mCameraDevice.setParameters(mParameters);
+                }
+                else {
+                    mFocusRectangle.setPosition(frameWidth/2, frameHeight/2);
+                }
+            }
+            else {
+                    mFocusRectangle.setPosition(frameWidth/2, frameHeight/2);
+            }
         }
     }
 
     private void updateFocusIndicator() {
         if (mFocusRectangle == null) return;
 
-         resetFocusIndicator();
-
         if (mFocusState == FOCUSING || mFocusState == FOCUSING_SNAP_ON_FINISH) {
             mFocusRectangle.showStart();
-        } else if (mFocusState == FOCUS_SUCCESS) {
+        } else if (mFocusState == FOCUS_SUCCESS || mFocusState == FOCUS_SNAP_IMPENDING) {
             mFocusRectangle.showSuccess();
-        } else if (mFocusState == FOCUS_FAIL) {
+        } else if (mFocusState == FOCUS_FAIL || mFocusState == FOCUS_SNAP_IMPENDING) {
             mFocusRectangle.showFail();
         } else {
-            mFocusRectangle.clear();
+           mFocusRectangle.clear();
         }
     }
 
@@ -1705,7 +1770,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         switch (keyCode) {
             case KeyEvent.KEYCODE_FOCUS:
                 if (mFirstTimeInitialized && event.getRepeatCount() == 0) {
-                    doFocus(true);
+
+                    if (mFocusState != FOCUS_SNAP_IMPENDING) {
+                        resetFocusIndicator();
+                        doFocus(true);
+                    }
                 }
                 return true;
             case KeyEvent.KEYCODE_CAMERA:
@@ -1756,7 +1825,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     // the shutter button gets the focus, doFocus() will be
                     // called again but it is fine.
                     if (mHeadUpDisplay.collapse()) return true;
-                    doFocus(true);
+
+                    if (mFocusState != FOCUS_SNAP_IMPENDING) {
+                        resetFocusIndicator();
+                        doFocus(true);
+                    }
                     if (mShutterButton.isInTouchMode()) {
                         mShutterButton.requestFocusFromTouch();
                     } else {
@@ -1766,7 +1839,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 }
                 return true;
         }
-
         return super.onKeyDown(keyCode, event);
     }
 
@@ -1793,7 +1865,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 || mFocusMode.equals(Parameters.FOCUS_MODE_FIXED)
                 || mFocusMode.equals(Parameters.FOCUS_MODE_EDOF)
                 || (mFocusState == FOCUS_SUCCESS
-                || mFocusState == FOCUS_FAIL)) {
+                || mFocusState == FOCUS_FAIL || mFocusState == FOCUS_SNAP_IMPENDING)) {
             mImageCapture.onSnap();
         } else if (mFocusState == FOCUSING) {
             // Half pressing the shutter (i.e. the focus button event) will
@@ -2158,6 +2230,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                       //Setting the touch index to negative value to
                       //indicate that a touch event has not occured yet
                       mParameters.setTouchIndexAec(-1,-1);
+                      mParameters.setTouchIndexAf(-1,-1);
                   }
             }
             else {
@@ -2332,7 +2405,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         if ((updateSet & UPDATE_PARAM_PREFERENCE) != 0) {
             updateCameraParametersPreference();
         }
-
         mCameraDevice.setParameters(mParameters);
     }
 
@@ -2377,6 +2449,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.e(TAG, "Can't view last image.");
         }
     }
+
     private class FocusGestureListener extends
             GestureDetector.SimpleOnGestureListener {
         @Override
@@ -2386,49 +2459,18 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                  float x = e.getX();
                  float y = e.getY();
 
-                 mFocusRectangle.setVisibility(View.VISIBLE);
                  mFocusRectangle.setPosition((int)x,(int)y);
                  mFocusRectangle.showStart();
 
                  mParameters = mCameraDevice.getParameters();
                  mParameters.setTouchIndexAec((int)x, (int)y);
+                 mParameters.setTouchIndexAf((int)x, (int)y);
                  mCameraDevice.setParameters(mParameters);
 
                  mFocusRectangle.showSuccess();
-
-                 if (doubleTapFlag == DOUBLE_TAP_ZOOM_ON) {
-                     mFocusRectangle.setVisibility(View.INVISIBLE);
-                     doubleTapFlag = DOUBLE_TAP_ZOOM_OFF;
-                 }
+                 doFocus(true);
            }
            return true;
-        }
-
-        @Override
-        public void onLongPress(MotionEvent e) {
-            if (!mPausing && isCameraIdle() && mPreviewing
-                    && mFocusRectangle != null) {
-                mFocusRectangle.setVisibility(View.INVISIBLE);
-            }
-        return;
-        }
-
-        @Override
-        public boolean onSingleTapUp(MotionEvent e) {
-            if (!mPausing && isCameraIdle() && mPreviewing
-                    && mFocusRectangle != null) {
-                mFocusRectangle.setVisibility(View.INVISIBLE);
-            }
-        return true;
-        }
-
-        @Override
-        public boolean onFling(MotionEvent e1, MotionEvent e2, float velocityX, float velocityY) {
-            if (!mPausing && isCameraIdle() && mPreviewing
-                    && mFocusRectangle != null) {
-                mFocusRectangle.setVisibility(View.INVISIBLE);
-            }
-            return true;
         }
     }
 
@@ -2481,7 +2523,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private boolean isCameraIdle() {
-        return mStatus == IDLE && mFocusState == FOCUS_NOT_STARTED;
+        return (mStatus == IDLE)
+               && (mFocusState == FOCUS_NOT_STARTED
+                   || mFocusState == FOCUS_SNAP_IMPENDING);
     }
 
     private boolean isImageCaptureIntent() {
@@ -2655,6 +2699,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public void onUserInteraction() {
         super.onUserInteraction();
         keepScreenOnAwhile();
+        mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY);
     }
 
     private void resetScreenOn() {
