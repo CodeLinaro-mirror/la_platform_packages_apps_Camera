@@ -257,6 +257,7 @@ public class VideoCamera extends NoSearchActivity
     private TextView mRecordingTimeView;
     private Switcher mSwitcher;
     private boolean mRecordingTimeCountsDown = false;
+    private boolean mUnsupportedResolution = false;
 
     private final ArrayList<MenuItem> mGalleryItems = new ArrayList<MenuItem>();
 
@@ -1072,6 +1073,7 @@ public class VideoCamera extends NoSearchActivity
 
         Intent intent = getIntent();
         Bundle myExtras = intent.getExtras();
+        mUnsupportedResolution = false;
 
         long requestedSizeLimit = 0;
         if (mIsVideoCaptureIntent && myExtras != null) {
@@ -1132,6 +1134,7 @@ public class VideoCamera extends NoSearchActivity
         }
 
         mMediaRecorder.setPreviewDisplay(mSurfaceHolder.getSurface());
+        mMediaRecorder.setOnInfoListener(this);
 
         // Set maximum file size.
         // remaining >= LOW_STORAGE_THRESHOLD at this point, reserve a quarter
@@ -1294,6 +1297,12 @@ public class VideoCamera extends NoSearchActivity
             Toast.makeText(VideoCamera.this, R.string.video_reach_size_limit,
                            Toast.LENGTH_LONG).show();
         }
+        else if (what == MediaRecorder.MEDIA_RECORDER_UNSUPPORTED_RESOLUTION) {
+            Toast.makeText(VideoCamera.this, R.string.error_app_unsupported,
+                    Toast.LENGTH_LONG).show();
+            mUnsupportedResolution = true;
+            return;
+        }
     }
 
     /*
@@ -1315,6 +1324,11 @@ public class VideoCamera extends NoSearchActivity
 
             if (mStorageStatus != STORAGE_STATUS_OK) {
                 Log.v(TAG, "Storage issue, ignore the start request");
+                return;
+            }
+
+            if (mUnsupportedResolution == true) {
+                Log.v(TAG, "Unsupported Resolution according to target");
                 return;
             }
 
