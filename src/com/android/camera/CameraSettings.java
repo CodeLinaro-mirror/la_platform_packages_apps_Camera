@@ -46,7 +46,6 @@ public class CameraSettings {
     public static final String KEY_TOUCH_AF_AEC = "pref_camera_touchafaec_key";
     public static final String KEY_WHITE_BALANCE = "pref_camera_whitebalance_key";
     public static final String KEY_SCENE_MODE = "pref_camera_scenemode_key";
-    public static final String KEY_SCENE_DETECT = "pref_camera_scenedetect_key";
     public static final String KEY_QUICK_CAPTURE = "pref_camera_quickcapture_key";
     public static final String KEY_EXPOSURE = "pref_camera_exposure_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
@@ -151,7 +150,6 @@ public class CameraSettings {
         ListPreference colorEffect = group.findPreference(KEY_COLOR_EFFECT);
         ListPreference touchAfAec = group.findPreference(KEY_TOUCH_AF_AEC);
         ListPreference sceneMode = group.findPreference(KEY_SCENE_MODE);
-        ListPreference sceneDetect = group.findPreference(KEY_SCENE_DETECT);
         ListPreference flashMode = group.findPreference(KEY_FLASH_MODE);
         ListPreference focusMode = group.findPreference(KEY_FOCUS_MODE);
         ListPreference exposure = group.findPreference(KEY_EXPOSURE);
@@ -200,10 +198,6 @@ public class CameraSettings {
         if (sceneMode != null) {
             filterUnsupportedOptions(group,
                     sceneMode, mParameters.getSupportedSceneModes());
-        }
-        if (sceneDetect != null) {
-            filterUnsupportedOptions(group,
-                    sceneDetect, mParameters.getSupportedSceneDetectModes());
         }
         if (flashMode != null) {
             filterUnsupportedOptions(group,

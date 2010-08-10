@@ -1186,8 +1186,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void overrideHudSettings(final String flashMode,
-            final String whiteBalance, final String focusMode,
-            final String sceneDetect) {
+            final String whiteBalance, final String focusMode) {
         mGLRootView.queueEvent(new Runnable() {
             public void run() {
                 mHeadUpDisplay.overrideSettings(
@@ -1196,8 +1195,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                         CameraSettings.KEY_WHITE_BALANCE, whiteBalance);
                 mHeadUpDisplay.overrideSettings(
                         CameraSettings.KEY_FOCUS_MODE, focusMode);
-                mHeadUpDisplay.overrideSettings(
-                        CameraSettings.KEY_SCENE_DETECT, sceneDetect);
             }});
     }
 
@@ -1205,13 +1202,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // If scene mode is set, we cannot set flash mode, white balance, and
         // focus mode, instead, we read it from driver
         if (!Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
-            mParameters.setSceneDetectMode(getString(R.string.pref_camera_scenedetect_default));
             overrideHudSettings(getString(R.string.pref_camera_flashmode_default),
                                 getString(R.string.pref_camera_whitebalance_default),
-                                getString(R.string.pref_camera_focusmode_default),
-                                getString(R.string.pref_camera_scenedetect_default));
+                                getString(R.string.pref_camera_focusmode_default));
         } else {
-            overrideHudSettings(null, null, null, null);
+            overrideHudSettings(null, null, null);
         }
     }
 
@@ -2288,19 +2283,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mFocusMode = mParameters.getFocusMode();
                 if (mFocusMode == null) {
                     mFocusMode = Parameters.FOCUS_MODE_AUTO;
-                }
-            }
-
-            // Set auto scene detect.
-            String sceneDetect = mPreferences.getString(
-                    CameraSettings.KEY_SCENE_DETECT,
-                    getString(R.string.pref_camera_scenedetect_default));
-            if (isSupported(sceneDetect, mParameters.getSupportedSceneDetectModes())) {
-                mParameters.setSceneDetectMode(sceneDetect);
-            } else {
-                sceneDetect = mParameters.getSceneDetectMode();
-                if (sceneDetect == null) {
-                    sceneDetect = Parameters.SCENE_DETECT_OFF;
                 }
             }
         } else {

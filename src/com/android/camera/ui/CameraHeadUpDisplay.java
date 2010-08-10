@@ -44,7 +44,6 @@ public class CameraHeadUpDisplay extends HeadUpDisplay {
                 CameraSettings.KEY_FOCUS_MODE,
                 CameraSettings.KEY_EXPOSURE,
                 CameraSettings.KEY_SCENE_MODE,
-                CameraSettings.KEY_SCENE_DETECT,
                 CameraSettings.KEY_PICTURE_SIZE,
                 CameraSettings.KEY_JPEG_QUALITY,
                 CameraSettings.KEY_COLOR_EFFECT,
