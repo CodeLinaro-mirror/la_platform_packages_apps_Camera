@@ -953,11 +953,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     String lonRef= "E";
                     if(lat < 0) {
                         latRef = "S";
-                        lat *= -1;
                     }
                     if (lon < 0) {
                         lonRef = "W";
-                        lon *= -1;
                     }
                     mParameters.setGpsLatitudeRef(latRef);
                     mParameters.setGpsLatitude(lat);
