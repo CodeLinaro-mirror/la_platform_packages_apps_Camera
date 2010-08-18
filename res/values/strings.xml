@@ -317,23 +317,34 @@
     <string name="pref_camera_sharpness_entry_level3">Level 3</string>
     <string name="pref_camera_sharpness_entry_level4">Level 4</string>
     <string name="pref_camera_sharpness_entry_level5">Level 5</string>
+    <string name="pref_camera_sharpness_entry_level6">Level 6</string>
 
     <!-- Settings screen, Multiple levels entries -->
     <string name="pref_camera_contrast_entry_level0">Level 0</string>
     <string name="pref_camera_contrast_entry_level1">Level 1</string>
     <string name="pref_camera_contrast_entry_level2">Level 2</string>
-    <string name="pref_camera_contrast_entry_level3">Level 3(Default)</string>
+    <string name="pref_camera_contrast_entry_level3">Level 3</string>
     <string name="pref_camera_contrast_entry_level4">Level 4</string>
-    <string name="pref_camera_contrast_entry_level5">Level 5</string>
+    <string name="pref_camera_contrast_entry_level5">Level 5(Default)</string>
+    <string name="pref_camera_contrast_entry_level6">Level 6</string>
+    <string name="pref_camera_contrast_entry_level7">Level 7</string>
+    <string name="pref_camera_contrast_entry_level8">Level 8</string>
+    <string name="pref_camera_contrast_entry_level9">Level 9</string>
+    <string name="pref_camera_contrast_entry_level10">Level 10</string>
 
 
     <!-- Settings screen, Multiple levels entries -->
     <string name="pref_camera_saturation_entry_level0">Level 0</string>
     <string name="pref_camera_saturation_entry_level1">Level 1</string>
     <string name="pref_camera_saturation_entry_level2">Level 2</string>
-    <string name="pref_camera_saturation_entry_level3">Level 3(Default)</string>
+    <string name="pref_camera_saturation_entry_level3">Level 3</string>
     <string name="pref_camera_saturation_entry_level4">Level 4</string>
-    <string name="pref_camera_saturation_entry_level5">Level 5</string>
+    <string name="pref_camera_saturation_entry_level5">Level 5(Default)</string>
+    <string name="pref_camera_saturation_entry_level6">Level 6</string>
+    <string name="pref_camera_saturation_entry_level7">Level 7</string>
+    <string name="pref_camera_saturation_entry_level8">Level 8</string>
+    <string name="pref_camera_saturation_entry_level9">Level 9</string>
+    <string name="pref_camera_saturation_entry_level10">Level 10</string>
 
     <!-- Default sharpness setting. Do not translate. -->
     <string name="pref_camera_sharpness_default">2</string>
@@ -342,13 +353,13 @@
     <string name="pref_camera_sharpness_title">Sharpness</string>
 
     <!-- Default contrast setting. Do not translate. -->
-    <string name="pref_camera_contrast_default">3</string>
+    <string name="pref_camera_contrast_default">5</string>
 
     <!-- Settings screen, Select contrast title -->
     <string name="pref_camera_contrast_title">Contrast</string>
 
     <!-- Default saturation setting. Do not translate. -->
-    <string name="pref_camera_saturation_default">3</string>
+    <string name="pref_camera_saturation_default">5</string>
 
     <!-- Settings screen, Select saturation title -->
     <string name="pref_camera_saturation_title">Saturation</string>
