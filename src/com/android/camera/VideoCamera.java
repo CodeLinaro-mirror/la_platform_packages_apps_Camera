@@ -246,6 +246,7 @@ public class VideoCamera extends NoSearchActivity
                 MediaRecorder.AudioEncoder.EAAC_PLUS);
         AUDIO_ENCODER_TABLE.putDefault(MediaRecorder.AudioEncoder.DEFAULT);
 
+        VIDEOQUALITY_BITRATE_TABLE.put("1920x1088", 6000000);
         VIDEOQUALITY_BITRATE_TABLE.put("1280x720", 6000000);
         VIDEOQUALITY_BITRATE_TABLE.put("720x480",  2000000);
         VIDEOQUALITY_BITRATE_TABLE.put("800x480",  2000000);
@@ -1807,7 +1808,7 @@ public class VideoCamera extends NoSearchActivity
             videoHeight = mVideoHeight;
             mParameters.setPreviewFrameRate(mVideoFps);
         }
-        if( (videoWidth == 1280) && (videoHeight == 720) )
+        if( ((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
             mParameters.setPreviewSize(768, 432);
         else
             mParameters.setPreviewSize(videoWidth, videoHeight);
