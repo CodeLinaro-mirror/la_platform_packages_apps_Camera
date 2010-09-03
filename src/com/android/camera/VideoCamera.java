@@ -34,6 +34,8 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.text.format.DateFormat;
 import android.graphics.drawable.Drawable;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.Size;
@@ -74,6 +76,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ZoomButtonsController;
+
+import android.location.Location;
+import android.location.LocationManager;
+import android.location.LocationProvider;
+import android.media.MediaRecorder.PictureCallback;
 
 import java.io.File;
 import java.io.FileDescriptor;
@@ -133,6 +140,12 @@ public class VideoCamera extends NoSearchActivity
     private OrientationEventListener mOrientationListener;
     private int mLastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
     private SharedPreferences mPreferences;
+    private boolean mTakingPicture = false;
+    private long mJpegPictureCallbackTime;
+    private int mImageWidth = 0;
+    private int mImageHeight = 0;
+    private boolean mRecordLocation;
+    private LocationManager mLocationManager = null;
 
     private PreviewFrameLayout mPreviewFrameLayout;
     private SurfaceView mVideoPreview;
@@ -340,6 +353,14 @@ public class VideoCamera extends NoSearchActivity
         }
     }
 
+    private String createImageName(long dateTaken) {
+        Date date = new Date(dateTaken);
+        SimpleDateFormat dateFormat = new SimpleDateFormat(
+                "'Img'_yyyyMMdd_HHmmss");
+
+        return dateFormat.format(date);
+    }
+
     private String createName(long dateTaken) {
         Date date = new Date(dateTaken);
         SimpleDateFormat dateFormat = new SimpleDateFormat(
@@ -376,6 +397,12 @@ public class VideoCamera extends NoSearchActivity
         CameraSettings.upgradePreferences(mPreferences);
 
         readVideoPreferences();
+        // Initialize location sevice.
+        mLocationManager = (LocationManager)
+                getSystemService(Context.LOCATION_SERVICE);
+        mRecordLocation = RecordLocationPreference.get(
+                mPreferences, getContentResolver());
+        if (mRecordLocation) startReceivingLocationUpdates();
 
         /*
          * To reduce startup time, we start the preview in another thread.
@@ -734,6 +761,79 @@ public class VideoCamera extends NoSearchActivity
         }
     }
 
+    private final class JpegPictureCallback implements PictureCallback {
+        Location mLocation;
+        private Uri mLastContentUri;
+
+        public JpegPictureCallback(Location loc) {
+            mLocation = loc;
+        }
+
+        public void onPictureTaken(
+                final byte [] jpegData, final android.media.MediaRecorder mediarecorder) {
+
+            mJpegPictureCallbackTime = System.currentTimeMillis();
+            storeImage(jpegData, mediarecorder, mLocation);
+            Log.v(TAG, "Liveshot done");
+            mTakingPicture = false;
+        }
+
+        private int storeImage(byte[] data, Location loc) {
+            try {
+                long dateTaken = System.currentTimeMillis();
+                String ext = ".jpg";
+                //String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+                String store_location = ImageManager.CAMERA_IMAGE_BUCKET_NAME;
+
+                String title = createImageName(dateTaken);
+                String filename = title + ext;
+                int[] degree = new int[1];
+                mLastContentUri = ImageManager.addImage(
+                        mContentResolver,
+                        title,
+                        dateTaken,
+                        loc, // location from gps/network
+                        store_location, filename,
+                        null, data,
+                        degree);
+                return degree[0];
+            } catch (Exception ex) {
+                Log.e(TAG, "Exception while compressing image.", ex);
+                return 0;
+            }
+        }
+
+        public void storeImage(final byte[] data,
+                android.media.MediaRecorder mediarecorder, Location loc) {
+
+                int degree = storeImage(data, loc);
+                sendBroadcast(new Intent(
+                        "com.android.camera.NEW_PICTURE", mLastContentUri));
+                setLastPictureThumb(data, degree,
+                        getLastCaptureUri());
+                mThumbController.updateDisplayIfNeeded();
+        }
+
+        public Uri getLastCaptureUri() {
+            return mLastContentUri;
+        }
+    }
+
+    private void setLastPictureThumb(byte[] data, int degree, Uri uri) {
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = 16;
+        if(mThumbController != null && mImageWidth > 0 && mImageHeight > 0){
+            int miniThumbHeight = mThumbController.getThumbnailHeight();
+            if(miniThumbHeight > 0){
+                options.inSampleSize = mImageHeight/miniThumbHeight;
+            }
+        }
+        Bitmap lastPictureThumb =
+                BitmapFactory.decodeByteArray(data, 0, data.length, options);
+        lastPictureThumb = Util.rotate(lastPictureThumb, degree);
+        mThumbController.setData(uri, lastPictureThumb);
+    }
+
     public void onShutterButtonFocus(ShutterButton button, boolean pressed) {
         // Do nothing (everything happens in onShutterButtonClick).
     }
@@ -770,6 +870,103 @@ public class VideoCamera extends NoSearchActivity
                         ENABLE_SHUTTER_BUTTON, SHUTTER_BUTTON_TIMEOUT);
                 break;
         }
+    }
+
+    private class LocationListener
+            implements android.location.LocationListener {
+        Location mLastLocation;
+        boolean mValid = false;
+        String mProvider;
+
+        public LocationListener(String provider) {
+            mProvider = provider;
+            mLastLocation = new Location(mProvider);
+        }
+
+        public void onLocationChanged(Location newLocation) {
+            if (newLocation.getLatitude() == 0.0
+                    && newLocation.getLongitude() == 0.0) {
+                // Hack to filter out 0.0,0.0 locations
+                return;
+            }
+            mLastLocation.set(newLocation);
+            mValid = true;
+        }
+
+        public void onProviderEnabled(String provider) {
+        }
+
+        public void onProviderDisabled(String provider) {
+            mValid = false;
+        }
+
+        public void onStatusChanged(
+                String provider, int status, Bundle extras) {
+            switch(status) {
+                case LocationProvider.OUT_OF_SERVICE:
+                case LocationProvider.TEMPORARILY_UNAVAILABLE: {
+                    mValid = false;
+                    break;
+                }
+            }
+        }
+
+        public Location current() {
+            return mValid ? mLastLocation : null;
+        }
+    }
+
+    LocationListener [] mLocationListeners = new LocationListener[] {
+        new LocationListener(LocationManager.GPS_PROVIDER),
+        new LocationListener(LocationManager.NETWORK_PROVIDER)
+    };
+
+    private void startReceivingLocationUpdates() {
+        if (mLocationManager != null) {
+            try {
+                mLocationManager.requestLocationUpdates(
+                        LocationManager.NETWORK_PROVIDER,
+                        1000,
+                        0F,
+                        mLocationListeners[1]);
+            } catch (java.lang.SecurityException ex) {
+                Log.i(TAG, "fail to request location update, ignore", ex);
+            } catch (IllegalArgumentException ex) {
+                Log.d(TAG, "provider does not exist " + ex.getMessage());
+            }
+            try {
+                mLocationManager.requestLocationUpdates(
+                        LocationManager.GPS_PROVIDER,
+                        1000,
+                        0F,
+                        mLocationListeners[0]);
+            } catch (java.lang.SecurityException ex) {
+                Log.i(TAG, "fail to request location update, ignore", ex);
+            } catch (IllegalArgumentException ex) {
+                Log.d(TAG, "provider does not exist " + ex.getMessage());
+            }
+        }
+    }
+
+    private void stopReceivingLocationUpdates() {
+        if (mLocationManager != null) {
+            for (int i = 0; i < mLocationListeners.length; i++) {
+                try {
+                    mLocationManager.removeUpdates(mLocationListeners[i]);
+                } catch (Exception ex) {
+                    Log.i(TAG, "fail to remove location listners, ignore", ex);
+                }
+            }
+        }
+    }
+
+    private Location getCurrentLocation() {
+        // go in best to worst order
+        for (int i = 0; i < mLocationListeners.length; i++) {
+            Location l = mLocationListeners[i].current();
+            if (l != null) return l;
+        }
+        return null;
     }
 
     private void discardCurrentVideoAndInitRecorder() {
@@ -817,6 +1014,8 @@ public class VideoCamera extends NoSearchActivity
     }
 
     private void readVideoPreferences() {
+        mRecordLocation = RecordLocationPreference.get(
+                mPreferences, getContentResolver());
         String quality = mPreferences.getString(
                 CameraSettings.KEY_VIDEO_QUALITY,
                 CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
@@ -1118,6 +1317,15 @@ public class VideoCamera extends NoSearchActivity
                     return true;
                 }
                 break;
+            case KeyEvent.KEYCODE_6:
+                Log.v(TAG,"This is key event for keycode_6");
+                if(mMediaRecorderRecording && !mTakingPicture) {
+                    takeLiveSnapshot();
+                    return true;
+                }
+                else if(mTakingPicture)
+                    Log.i(TAG,"Liveshot in progress");
+                break;
         }
 
         return super.onKeyDown(keyCode, event);
@@ -1131,6 +1339,97 @@ public class VideoCamera extends NoSearchActivity
                 return true;
         }
         return super.onKeyUp(keyCode, event);
+    }
+
+    private void takeLiveSnapshot() {
+        Log.v(TAG, "takeLiveSnapshot");
+
+        Location loc = null;
+        if (mRecordLocation) {
+            loc = getCurrentLocation();
+        }
+
+        if (loc != null) {
+            double lat = loc.getLatitude();
+            double lon = loc.getLongitude();
+            boolean hasLatLon = (lat != 0.0d) || (lon != 0.0d);
+            Log.v(TAG, "in capture lat = " + lat + " lon = " + lon);
+
+            if (hasLatLon) {
+                String latRef= "N";
+                String lonRef= "E";
+                if(lat < 0) {
+                    latRef = "S";
+                }
+                if (lon < 0) {
+                    lonRef = "W";
+                }
+                mParameters.setGpsLatitudeRef(latRef);
+                mParameters.setGpsLatitude(lat);
+                mParameters.setGpsLongitudeRef(lonRef);
+                mParameters.setGpsLongitude(lon);
+                mParameters.setGpsProcessingMethod(loc.getProvider().toUpperCase());
+                if (loc.hasAltitude()) {
+                    Double altitude = loc.getAltitude();
+                    Double altitudeX1000 = altitude * 1000;
+                    long altitudeDividend = altitudeX1000.longValue();
+                    if(altitudeDividend < 0) {
+                        altitudeDividend *= -1;
+                        mParameters.setGpsAltitudeRef(1);
+                    }
+                    else
+                        mParameters.setGpsAltitudeRef(0);
+                    mParameters.setGpsAltitude(altitude);
+                } else {
+                    // for NETWORK_PROVIDER location provider, we may have
+                    // no altitude information, but the driver needs it, so
+                    // we fake one.
+                    mParameters.setGpsAltitude(0);
+                }
+                if (loc.getTime() != 0) {
+                    // Location.getTime() is UTC in milliseconds.
+                    // gps-timestamp is UTC in seconds.
+                    long utcTimeSeconds = loc.getTime() / 1000;
+                    mParameters.setGpsTimestamp(utcTimeSeconds);
+                }
+            } else {
+                loc = null;
+            }
+        }
+        long dateTaken = System.currentTimeMillis();
+        if (dateTaken != 0) {
+            String datetime = DateFormat.format("yyyy:MM:dd kk:mm:ss", dateTaken).toString();
+            Log.v(TAG,"datetime : " +  datetime);
+            mParameters.setExifDateTime(datetime);
+        }
+        if(mProfile != null) {
+            mImageWidth = mProfile.videoFrameWidth;
+            mImageHeight = mProfile.videoFrameHeight;
+        }
+        else {
+            mImageWidth = mVideoWidth;
+            mImageHeight = mVideoWidth;
+        }
+
+        if(mMediaRecorderRecording && !mTakingPicture) {
+            String s = mParameters.flatten();
+            mMediaRecorder.setCameraParameters(s);
+
+            try {
+                mTakingPicture = true;
+                boolean result = mMediaRecorder.takeLiveSnapshot(new JpegPictureCallback(loc));
+                if(result)
+                    Log.v(TAG,"Liveshot triggered");
+                else {
+                    mTakingPicture = false;
+                    Log.v(TAG,"Liveshot trigger failed");
+                }
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Could not take LiveSnapshot ", e);
+                mTakingPicture = false;
+                return;
+            }
+        }
     }
 
     public void surfaceChanged(SurfaceHolder holder, int format, int w, int h) {
@@ -1989,7 +2288,19 @@ public class VideoCamera extends NoSearchActivity
     private void onSharedPreferencesChanged() {
         // ignore the events after "onPause()" or preview has not started yet
         if (mPausing) return;
+        boolean recordLocation;
         synchronized (mPreferences) {
+            recordLocation = RecordLocationPreference.get(
+                    mPreferences, getContentResolver());
+            mQuickCapture = getQuickCaptureSettings();
+            if (mRecordLocation != recordLocation) {
+                mRecordLocation = recordLocation;
+                if (mRecordLocation) {
+                    startReceivingLocationUpdates();
+                } else {
+                    stopReceivingLocationUpdates();
+                }
+            }
             readVideoPreferences();
             // If mCameraDevice is not ready then we can set the parameter in
             // startPreview().
@@ -1997,4 +2308,12 @@ public class VideoCamera extends NoSearchActivity
             resetCameraParameters();
         }
     }
+
+    private boolean getQuickCaptureSettings() {
+        String value = mPreferences.getString(
+                CameraSettings.KEY_QUICK_CAPTURE,
+                getString(R.string.pref_camera_quickcapture_default));
+        return CameraSettings.QUICK_CAPTURE_ON.equals(value);
+    }
 }
+
