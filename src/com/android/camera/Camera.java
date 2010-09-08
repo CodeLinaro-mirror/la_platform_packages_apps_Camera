@@ -1700,6 +1700,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private String currentTouchAfAecMode() {
+        if ( mCameraDevice == null) {
+           return null;
+        }
+
         mParameters = mCameraDevice.getParameters();
         String touchAfAec = mPreferences.getString(
                 CameraSettings.KEY_TOUCH_AF_AEC,
