@@ -577,6 +577,24 @@
      <string name="pref_camera_autoexposure_value_centerweighted">center-weighted</string>
      <string name="pref_camera_autoexposure_value_spotmetering">spot-metering</string>
 
+     <!-- Default selectable zone af setting. Do not translate. -->
+     <string name="pref_camera_selectablezoneaf_default">auto</string>
+
+     <!-- Settings screen, Selectable zone af title -->
+     <string name="pref_camera_selectablezoneaf_title"> Selectable Zone Auto Focus</string>
+
+     <!-- Settings screen, Selectable Zone Af dialog radio button choices -->
+     <string name="pref_camera_selectablezoneaf_entry_auto">Auto</string>
+     <string name="pref_camera_selectablezoneaf_entry_spotmetering">Spot Metering</string>
+     <string name="pref_camera_selectablezoneaf_entry_centerweighted">Center Weighted</string>
+     <string name="pref_camera_selectablezoneaf_entry_frameaverage">Frame Average</string>
+
+     <!-- Auto exposure entry values. Do not translate. -->
+     <string name="pref_camera_selectablezoneaf_value_auto">auto</string>
+     <string name="pref_camera_selectablezoneaf_value_spotmetering">spot-metering</string>
+     <string name="pref_camera_selectablezoneaf_value_centerweighted">center-weighted</string>
+     <string name="pref_camera_selectablezoneaf_value_frameaverage">frame-average</string>
+
      <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
      <string name="error_app_unsupported">Unsupported resolution for Video format</string>
 
