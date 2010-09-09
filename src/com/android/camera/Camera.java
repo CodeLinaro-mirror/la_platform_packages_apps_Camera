@@ -1246,6 +1246,31 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void overrideAfHudSettings(final String touchAfAec) {
+        mHeadUpDisplay.overrideSettings(
+                CameraSettings.KEY_TOUCH_AF_AEC, touchAfAec);
+    }
+
+    private void updateAfSettingsInHud() {
+         String selectableZoneAf = mPreferences.getString(
+                 CameraSettings.KEY_SELECTABLE_ZONE_AF,
+                 getString(R.string.pref_camera_selectablezoneaf_default));
+         if (!Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf)) {
+            mParameters.setTouchAfAec(getString(R.string.pref_camera_touchafaec_default));
+            mCameraDevice.setParameters(mParameters);
+
+            mFocusState = FOCUS_NOT_STARTED;
+
+            if (mFocusRectangle != null)
+                mFocusRectangle.clear();
+            mFocusGestureDetector = null;
+
+            overrideAfHudSettings(getString(R.string.pref_camera_touchafaec_default));
+         } else {
+            overrideAfHudSettings(null);;
+         }
+    }
+
     private void initializeHeadUpDisplay() {
         CameraSettings settings = new CameraSettings(this, mInitialParams,
                 CameraHolder.instance().getCameraInfo());
@@ -1261,6 +1286,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             });
         }
         updateSceneModeInHud();
+        updateAfSettingsInHud();
     }
 
     private void attachHeadUpDisplay() {
@@ -2292,28 +2318,39 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
              mParameters.setAutoExposure(autoExposure);
          }
 
-        // Set Touch AF/AEC parameter.
-        String touchAfAec = mPreferences.getString(
-                CameraSettings.KEY_TOUCH_AF_AEC,
-                getString(R.string.pref_camera_touchafaec_default));
-        if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
-            if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
-                  if (mFocusGestureDetector == null) {
-                      mFocusGestureDetector = new GestureDetector(this, new FocusGestureListener(), mHandler);
+         // Set Selectable Zone Af parameter.
+         String selectableZoneAf = mPreferences.getString(
+                 CameraSettings.KEY_SELECTABLE_ZONE_AF,
+                 getString(R.string.pref_camera_selectablezoneaf_default));
+         List<String> str = mParameters.getSupportedSelectableZoneAf();
+         if (isSupported(selectableZoneAf, mParameters.getSupportedSelectableZoneAf())) {
+             mParameters.setSelectableZoneAf(selectableZoneAf);
+         }
 
-                      //Setting the touch index to negative value to
-                      //indicate that a touch event has not occured yet
-                      mParameters.setTouchIndexAec(-1,-1);
-                      mParameters.setTouchIndexAf(-1,-1);
-                  }
-            }
-            else {
-                  if (mFocusRectangle != null)
-                      mFocusRectangle.clear();
-                  mFocusGestureDetector = null;
-            }
-            mParameters.setTouchAfAec(touchAfAec);
-        }
+         if (Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf)) {
+             // Set Touch AF/AEC parameter.
+             String touchAfAec = mPreferences.getString(
+                     CameraSettings.KEY_TOUCH_AF_AEC,
+                     getString(R.string.pref_camera_touchafaec_default));
+             if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+                 if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+                     if (mFocusGestureDetector == null) {
+                         mFocusGestureDetector = new GestureDetector(this, new FocusGestureListener(), mHandler);
+
+                         //Setting the touch index to negative value to
+                         //indicate that a touch event has not occured yet
+                         mParameters.setTouchIndexAec(-1,-1);
+                         mParameters.setTouchIndexAf(-1,-1);
+                     }
+                 }
+                 else {
+                     if (mFocusRectangle != null)
+                         mFocusRectangle.clear();
+                     mFocusGestureDetector = null;
+                 }
+                 mParameters.setTouchAfAec(touchAfAec);
+             }
+         }
 
         // Set sharpness parameter.
         String sharpnessStr = mPreferences.getString(
@@ -2398,7 +2435,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 getString(R.string.pref_camera_picture_format_default));
         mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
 
-        if (mHeadUpDisplay != null) updateSceneModeInHud();
+        if (mHeadUpDisplay != null) {
+            updateAfSettingsInHud();
+            updateSceneModeInHud();
+        }
 
         if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
             // Set flash mode.
