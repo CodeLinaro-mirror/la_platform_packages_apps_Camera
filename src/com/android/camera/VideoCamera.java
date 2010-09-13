@@ -361,6 +361,13 @@ public class VideoCamera extends NoSearchActivity
         return dateFormat.format(date);
     }
 
+    private void showResourceErrorAndFinish() {
+        Resources res = getResources();
+        Util.showFatalErrorAndFinish(VideoCamera.this,
+                res.getString(R.string.camera_application_stopped),
+                res.getString(R.string.camera_driver_needs_reset));
+    }
+
     private String createName(long dateTaken) {
         Date date = new Date(dateTaken);
         SimpleDateFormat dateFormat = new SimpleDateFormat(
@@ -1576,7 +1583,8 @@ public class VideoCamera extends NoSearchActivity
             requestedSizeLimit = myExtras.getLong(MediaStore.EXTRA_SIZE_LIMIT);
         }
         mMediaRecorder = new MediaRecorder();
-
+        mMediaRecorder.setOnErrorListener(this);
+        mMediaRecorder.setOnInfoListener(this);
         mMediaRecorder.setCamera(mCameraDevice);
         mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.MIC);
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
@@ -1767,6 +1775,11 @@ public class VideoCamera extends NoSearchActivity
             stopVideoRecording();
             updateAndShowStorageHint(true);
         }
+        if (what == MediaRecorder.MEDIA_RECORDER_ERROR_RESOURCE) {
+            Log.e(TAG, "Resource Error, stop recording and show error notification");
+            stopVideoRecording();
+            showResourceErrorAndFinish();
+        }
     }
 
     // from MediaRecorder.OnInfoListener
@@ -1839,8 +1852,6 @@ public class VideoCamera extends NoSearchActivity
             pauseAudioPlayback();
 
             try {
-                mMediaRecorder.setOnErrorListener(this);
-                mMediaRecorder.setOnInfoListener(this);
                 mMediaRecorder.start(); // Recording is now started
             } catch (RuntimeException e) {
                 Log.e(TAG, "Could not start media recorder. ", e);
