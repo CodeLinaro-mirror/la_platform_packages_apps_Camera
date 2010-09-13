@@ -343,6 +343,14 @@ public class VideoCamera extends NoSearchActivity
         }
     }
 
+
+    private void showResourceErrorAndFinish() {
+        Resources res = getResources();
+        Util.showFatalErrorAndFinish(VideoCamera.this,
+                res.getString(R.string.camera_application_stopped),
+                res.getString(R.string.camera_driver_needs_reset));
+    }
+
     private String createName(long dateTaken) {
         Date date = new Date(dateTaken);
         SimpleDateFormat dateFormat = new SimpleDateFormat(
@@ -1561,6 +1569,11 @@ public class VideoCamera extends NoSearchActivity
             // We may have run out of space on the sdcard.
             stopVideoRecording();
             updateAndShowStorageHint(true);
+        }
+        if (what == MediaRecorder.MEDIA_RECORDER_ERROR_RESOURCE) {
+            Log.e(TAG, "Resource Error, stop recording and show error notification");
+            stopVideoRecording();
+            showResourceErrorAndFinish();
         }
     }
 
