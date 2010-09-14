@@ -868,6 +868,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 // Do nothing.
             }
             updateFocusIndicator();
+            mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY);
         }
     }
 
