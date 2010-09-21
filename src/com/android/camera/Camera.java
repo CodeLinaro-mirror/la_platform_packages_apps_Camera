@@ -2550,21 +2550,49 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    void transformCoordinate(float []Coordinate, int []SurfaceViewLocation) {
+        float x = Coordinate[0] - SurfaceViewLocation[0];
+        float y = Coordinate[1] - SurfaceViewLocation[1];
+
+        int SurfaceViewWidth = mSurfaceView.getWidth();
+        int SurfaceViewHeight = mSurfaceView.getHeight();
+        Size s = mParameters.getPreviewSize();
+
+        Coordinate[0] = (s.width * x) / SurfaceViewWidth;
+        Coordinate[1] = (s.height * y) / SurfaceViewHeight;
+    }
+
     private class FocusGestureListener extends
             GestureDetector.SimpleOnGestureListener {
         @Override
         public boolean onDown(MotionEvent e) {
             if (!mPausing && isCameraIdle() && mPreviewing
                     && mFocusRectangle != null) {
-                 float x = e.getX();
-                 float y = e.getY();
+                 float [] Coordinate = new float[2];
+                 Coordinate[0] = e.getX();
+                 Coordinate[1] = e.getY();
 
-                 mFocusRectangle.setPosition((int)x,(int)y);
+                 int [] SurfaceViewLocation = new int[2];
+                 mSurfaceView.getLocationOnScreen(SurfaceViewLocation);
+
+                 if (Coordinate[0] <= SurfaceViewLocation[0]
+                     || Coordinate[1] <= SurfaceViewLocation[1]
+                     || Coordinate[0] >= mSurfaceView.getWidth()
+                     || Coordinate[1] >= mSurfaceView.getHeight()) {
+                     return true;
+                 }
+
+                 //Scale the touch co-ordinates to match the current preview size
+                 transformCoordinate(Coordinate, SurfaceViewLocation);
+
+                 //Pass the actual touch co-ordinated to display focus rectangle
+                 mFocusRectangle.setPosition((int)e.getX() - SurfaceViewLocation[0],
+                                             (int)e.getY() - SurfaceViewLocation[1]);
                  mFocusRectangle.showStart();
 
                  mParameters = mCameraDevice.getParameters();
-                 mParameters.setTouchIndexAec((int)x, (int)y);
-                 mParameters.setTouchIndexAf((int)x, (int)y);
+                 mParameters.setTouchIndexAec((int)Coordinate[0], (int)Coordinate[1]);
+                 mParameters.setTouchIndexAf((int)Coordinate[0], (int)Coordinate[1]);
                  mCameraDevice.setParameters(mParameters);
 
                  mFocusRectangle.showSuccess();
