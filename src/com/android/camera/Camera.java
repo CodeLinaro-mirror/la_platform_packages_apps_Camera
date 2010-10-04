@@ -36,6 +36,7 @@ import android.graphics.drawable.Drawable;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.CameraDataCallback;
+import android.hardware.Camera.CameraMetaDataCallback;
 import android.hardware.Camera.Size;
 import android.hardware.Camera.Coordinate;
 import android.location.Location;
@@ -121,6 +122,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public static int statsdata[] = new int[257];
     public static boolean mHiston = false;
 
+    private static int MAX_FACES_DETECTED = 2;
+    private static int ENTRIES_PER_FACE = 4;
+    public static int facemetadata[] = new int[MAX_FACES_DETECTED*ENTRIES_PER_FACE+1];
+    public static boolean mFaceDetect = false;
+    public static int facesDetected;
+
     private static final int CROP_MSG = 1;
     private static final int FIRST_TIME_INIT = 2;
     private static final int RESTART_PREVIEW = 3;
@@ -187,6 +194,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private SurfaceHolder mSurfaceHolder = null;
     private ShutterButton mShutterButton;
     private FocusRectangle mFocusRectangle;
+    public  static FaceRectangle mFaceRectangle[] = new FaceRectangle[MAX_FACES_DETECTED];
     private ToneGenerator mFocusToneGenerator;
     private GestureDetector mGestureDetector;
     private GestureDetector mFocusGestureDetector;
@@ -255,6 +263,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             new RawPictureCallback();
     private final AutoFocusCallback mAutoFocusCallback =
             new AutoFocusCallback();
+    private final MetaDataCallback mMetaDataCallback = new MetaDataCallback();
     private final StatsCallback mStatsCallback = new StatsCallback();
     private final ZoomListener mZoomListener = new ZoomListener();
     // Use the ErrorCallback to capture the crash count
@@ -439,6 +448,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         mShutterButton.setVisibility(View.VISIBLE);
 
         mFocusRectangle = (FocusRectangle) findViewById(R.id.focus_rectangle);
+        mFaceRectangle[0] = (FaceRectangle) findViewById(R.id.face_rectangle1);
+        mFaceRectangle[1] = (FaceRectangle) findViewById(R.id.face_rectangle2);
+
         updateFocusIndicator();
 
         initializeScreenBrightness();
@@ -703,6 +715,27 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
             if(mGraphView != null)
                 mGraphView.PreviewChanged();
+        }
+    }
+    private final class MetaDataCallback
+           implements CameraMetaDataCallback {
+        public void onCameraMetaData(final int [] metaData, android.hardware.Camera camera) {
+            if(!mPreviewing || !mFaceDetect){
+                return;
+            }
+
+            /* The integer array has face meta data store as x,y,dx,dy consecutively for MAX_FACES_DETECTED */
+            synchronized(facemetadata) {
+                if(metaData != null)
+                    System.arraycopy(metaData,0,facemetadata,0,(MAX_FACES_DETECTED*ENTRIES_PER_FACE+1));
+            }
+
+            if(isFaceRectangleValid()) {
+                facesDetected = facemetadata[0]/ENTRIES_PER_FACE;
+                clearFaceRectangles();
+                redrawFaceRectangles(facemetadata);
+            }
+            mCameraDevice.sendMetaData();
         }
     }
 
@@ -1400,7 +1433,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
          String selectableZoneAf = mPreferences.getString(
                  CameraSettings.KEY_SELECTABLE_ZONE_AF,
                  getString(R.string.pref_camera_selectablezoneaf_default));
-         if (!Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf)) {
+         String faceDetection = mPreferences.getString(
+                CameraSettings.KEY_FACE_DETECTION,
+                getString(R.string.pref_camera_facedetection_default));
+
+         if ((!Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf))
+             || (Parameters.FACE_DETECTION_ON.equals(faceDetection))) {
             mParameters.setTouchAfAec(getString(R.string.pref_camera_touchafaec_default));
             mCameraDevice.setParameters(mParameters);
 
@@ -1775,7 +1813,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     @Override
     protected void onResume() {
         super.onResume();
-
         mPausing = false;
         mJpegPictureCallbackTime = 0;
         mZoomValue = 0;
@@ -1955,6 +1992,51 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             return null;
     }
 
+    private void clearFaceRectangles() {
+        for (int i=0; i< MAX_FACES_DETECTED; i++) {
+            if(mFaceRectangle[i] != null) {
+                mFaceRectangle[i].clear();
+            }
+        }
+    }
+
+    private boolean isFaceRectangleValid() {
+        for (int i=0; i< MAX_FACES_DETECTED; i++) {
+            if(mFaceRectangle[i] == null) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    void transformFaceCoordinate(int []FaceCoordinate) {
+        int x = FaceCoordinate[0]; //TBD may not need this added factor
+        int y = FaceCoordinate[1];
+        int x1 = FaceCoordinate[0] + FaceCoordinate[2];
+        int y1 = FaceCoordinate[1] + FaceCoordinate[3];
+        int SurfaceViewWidth = mSurfaceView.getWidth();
+        int SurfaceViewHeight = mSurfaceView.getHeight();
+        Size s = mParameters.getPreviewSize();
+
+        FaceCoordinate[0] = (SurfaceViewWidth * x) / s.width;
+        FaceCoordinate[1] = (SurfaceViewHeight * y) / s.height;
+        FaceCoordinate[2] = (SurfaceViewWidth * x1) / s.width;
+        FaceCoordinate[3] = (SurfaceViewHeight * y1) / s.height;
+    }
+
+    private void redrawFaceRectangles(int facemetadata[]){
+        for (int i=0, j = 1; i< facesDetected; i++, j = j+ENTRIES_PER_FACE) {
+                int [] FaceCoordinate = new int[ENTRIES_PER_FACE];
+                FaceCoordinate[0] = facemetadata[j];
+                FaceCoordinate[1] = facemetadata[j+1];
+                FaceCoordinate[2] = facemetadata[j+2];
+                FaceCoordinate[3] = facemetadata[j+3];
+                transformFaceCoordinate(FaceCoordinate);
+                mFaceRectangle[i].drawFaceRectangle(FaceCoordinate[0], FaceCoordinate[1],
+                FaceCoordinate[2], FaceCoordinate[3]);
+                mFaceRectangle[i].showSuccess();
+        }
+    }
     private void resetFocusIndicator() {
         if (mFocusRectangle == null) return;
 
@@ -2122,6 +2204,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void doFocus(boolean pressed) {
         // Do the focus if the mode is not infinity.
         if (mHeadUpDisplay.collapse()) return;
+
+        if(mFaceDetect) {
+            mFaceDetect = false;
+            mCameraDevice.setFaceDetectionCb(null);
+            clearFaceRectangles();
+        }
+
         if (!mFocusMode.equals(Parameters.FOCUS_MODE_INFINITY)) {
             if (pressed) {  // Focus key down.
                 autoFocus();
@@ -2289,12 +2378,17 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.v(TAG, "Stop Histogram if enabled");
             if(mHiston)
                 mCameraDevice.setHistogramMode(null);
+            if(mFaceDetect) {
+                mCameraDevice.setFaceDetectionCb(null);
+                clearFaceRectangles();
+            }
             Log.v(TAG, "stopPreview");
             if(mPreviewing)
                 mCameraDevice.stopPreview();
         }
         mPreviewing = false;
         mHiston = false;
+        mFaceDetect = false;
         // If auto focus was in progress, it would have been canceled.
         clearFocusState();
     }
@@ -2519,7 +2613,25 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
              mParameters.setSelectableZoneAf(selectableZoneAf);
          }
 
-         if (Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf)) {
+        // Set face detetction parameter.
+        String faceDetection = mPreferences.getString(
+                CameraSettings.KEY_FACE_DETECTION,
+                getString(R.string.pref_camera_facedetection_default));
+
+        if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
+            mParameters.setFaceDetectionMode(faceDetection);
+            if(faceDetection.equals(Parameters.FACE_DETECTION_ON)) {
+                mCameraDevice.setFaceDetectionCb(mMetaDataCallback);
+                mFaceDetect = true;
+            } else {
+                mCameraDevice.setFaceDetectionCb(null);
+                clearFaceRectangles();
+                mFaceDetect = false;
+            }
+        }
+
+        if ((Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf))
+            || (Parameters.FACE_DETECTION_OFF.equals(faceDetection))) {
              // Set Touch AF/AEC parameter.
              String touchAfAec = mPreferences.getString(
                      CameraSettings.KEY_TOUCH_AF_AEC,
@@ -3190,6 +3302,31 @@ class FocusRectangle extends View {
 
     public int getTouchIndexY() {
         return yActual;
+    }
+}
+
+class FaceRectangle extends FocusRectangle {
+    @SuppressWarnings("unused")
+    private int faceData[] = new int[4];
+
+    public FaceRectangle(Context context, AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    public int[] getFaceData() {
+        return this.faceData;
+    }
+
+    public void drawFaceRectangle(int x, int y, int x1, int y1) {
+        this.faceData[0] = x;
+        this.faceData[1] = y;
+        this.faceData[2] = x1;
+        this.faceData[3] = y1;
+
+        //Face co-ordinates passed by facial framework correspond to top-left corner
+        if (x!= -1 && y != -1) {
+            this.layout(x, y, x1, y1);
+        }
     }
 }
 

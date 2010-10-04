@@ -37,9 +37,12 @@ public class PreviewFrameLayout extends ViewGroup {
     }
     private static final String TAG = "PreviewFrameLayout";
     private static final int SIZE = 50;
+    private static final int MAX_FACES_DETECTED = 2;
+    private static final int ENTRIES_PER_FACE = 4;
     private double mAspectRatio = 4.0 / 3.0;
     private FrameLayout mFrame;
     private FocusRectangle mFocus;
+    private FaceRectangle mFace[] = Camera.mFaceRectangle;
     private OnSizeChangedListener mSizeListener;
     private final DisplayMetrics mMetrics = new DisplayMetrics();
     private int actualWidth;
@@ -64,7 +67,12 @@ public class PreviewFrameLayout extends ViewGroup {
         }
         mFocus = (FocusRectangle) findViewById(R.id.focus_rectangle);
         if (mFocus == null) {
-             Log.v(TAG,"Cannot find resource");
+            Log.v(TAG,"Cannot find resource");
+        }
+        for (int i=0; i< MAX_FACES_DETECTED; i++) {
+            if(mFace[i] == null) {
+                Log.v(TAG,"Cannot find resource");
+            }
         }
     }
 
@@ -131,6 +139,14 @@ public class PreviewFrameLayout extends ViewGroup {
             int x = mFocusRectangle.getTouchIndexX();
             int y = mFocusRectangle.getTouchIndexY();
             mFocus.layout(x - SIZE, y - SIZE,x + SIZE,y + SIZE);
+        }
+
+        int faceData [] = new int[ENTRIES_PER_FACE];
+        for(int i=0; i< Camera.facesDetected; i++) {
+            if (mFace[i] != null) {
+                faceData = mFace[i].getFaceData();
+                mFace[i].layout(faceData[0], faceData[1], faceData[2], faceData[3]);
+            }
         }
 
         if (mSizeListener != null) {

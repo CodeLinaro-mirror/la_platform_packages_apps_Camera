@@ -38,7 +38,17 @@
                     android:layout_width="100dip"
                     android:layout_height="100dip"
                     android:layout_gravity="center" />
-              <RelativeLayout android:id="@+id/relative"
+            <com.android.camera.FaceRectangle
+                    android:id="@+id/face_rectangle1"
+                    android:layout_width="100dip"
+                    android:layout_height="100dip"
+                    android:layout_gravity="center" />
+            <com.android.camera.FaceRectangle
+                    android:id="@+id/face_rectangle2"
+                    android:layout_width="100dip"
+                    android:layout_height="100dip"
+                    android:layout_gravity="center" />
+             <RelativeLayout android:id="@+id/relative"
                     android:orientation="vertical"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
