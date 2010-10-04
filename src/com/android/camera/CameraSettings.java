@@ -62,6 +62,7 @@ public class CameraSettings {
     public static final String KEY_CONTRAST = "pref_camera_contrast_key";
     public static final String KEY_SATURATION = "pref_camera_saturation_key";
     public static final String KEY_SELECTABLE_ZONE_AF = "pref_camera_selectablezoneaf_key";
+    public static final String KEY_FACE_DETECTION = "pref_camera_facedetection_key";
 
     public static final String KEY_CONTINUOUS_AF = "pref_camera_continuousaf_key";
 
@@ -174,6 +175,7 @@ public class CameraSettings {
         ListPreference autoExposure = group.findPreference(KEY_AUTOEXPOSURE);
         ListPreference continuousAf = group.findPreference(KEY_CONTINUOUS_AF);
         ListPreference selectableZoneAf = group.findPreference(KEY_SELECTABLE_ZONE_AF);
+        ListPreference faceDetection = group.findPreference(KEY_FACE_DETECTION);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -266,6 +268,10 @@ public class CameraSettings {
         if (selectableZoneAf != null) {
             filterUnsupportedOptions(group,
                     selectableZoneAf, mParameters.getSupportedSelectableZoneAf());
+        }
+        if (faceDetection != null) {
+            filterUnsupportedOptions(group,
+                    faceDetection, mParameters.getSupportedFaceDetectionModes());
         }
     }
 
