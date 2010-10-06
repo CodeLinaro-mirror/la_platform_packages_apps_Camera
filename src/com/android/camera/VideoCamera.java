@@ -92,6 +92,8 @@ import java.util.List;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.StringTokenizer;
+import java.util.concurrent.CountDownLatch;
+import java.lang.InterruptedException;
 
 
 /**
@@ -129,6 +131,7 @@ public class VideoCamera extends NoSearchActivity
 
     private static final long SHUTTER_BUTTON_TIMEOUT = 500L; // 500ms
 
+    private CountDownLatch devlatch;
     /**
      * An unpublished intent flag requesting to start recording straight away
      * and return as soon as recording is stopped.
@@ -387,6 +390,39 @@ public class VideoCamera extends NoSearchActivity
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
+        devlatch = new CountDownLatch(1);
+
+        /*
+         * To reduce startup time, we start the preview in another thread.
+         * We make sure the preview is started at the end of onCreate.
+         */
+        Thread startPreviewThread = new Thread(new Runnable() {
+            CountDownLatch tlatch = devlatch;
+            public void run() {
+                try {
+                    mStartPreviewFail = false;
+                    ensureCameraDevice();
+
+                    // Wait for framework initialization to be complete before
+                    // starting preview
+                    try {
+                        tlatch.await();
+                        } catch (InterruptedException ie) {
+                        mStartPreviewFail = true;
+                    }
+                    startPreview();
+                } catch (CameraHardwareException e) {
+                    // In eng build, we throw the exception so that test tool
+                    // can detect it and report it
+                    if ("eng".equals(Build.TYPE)) {
+                        throw new RuntimeException(e);
+                    }
+                    mStartPreviewFail = true;
+                }
+            }
+        });
+        startPreviewThread.start();
+
         Window win = getWindow();
 
         // Overright the brightness settings if it is automatic
@@ -411,26 +447,8 @@ public class VideoCamera extends NoSearchActivity
                 mPreferences, getContentResolver());
         if (mRecordLocation) startReceivingLocationUpdates();
 
-        /*
-         * To reduce startup time, we start the preview in another thread.
-         * We make sure the preview is started at the end of onCreate.
-         */
-        Thread startPreviewThread = new Thread(new Runnable() {
-            public void run() {
-                try {
-                    mStartPreviewFail = false;
-                    startPreview();
-                } catch (CameraHardwareException e) {
-                    // In eng build, we throw the exception so that test tool
-                    // can detect it and report it
-                    if ("eng".equals(Build.TYPE)) {
-                        throw new RuntimeException(e);
-                    }
-                    mStartPreviewFail = true;
-                }
-            }
-        });
-        startPreviewThread.start();
+        // Let thread know it's ok to continue
+        devlatch.countDown();
 
         // Create orientation listenter. This should be done first because it
         // takes some time to get first orientation.
@@ -514,6 +532,7 @@ public class VideoCamera extends NoSearchActivity
         } catch (InterruptedException ex) {
             // ignore
         }
+        devlatch = null;
         initializeZoom();
     }
 
@@ -1181,12 +1200,7 @@ public class VideoCamera extends NoSearchActivity
             // After recording a video, preview is not stopped. So just return.
             return;
         }
-
-        if (mCameraDevice == null) {
-            // If the activity is paused and resumed, camera device has been
-            // released and we need to open the camera.
-            mCameraDevice = CameraHolder.instance().open();
-        }
+        ensureCameraDevice();
 
         mCameraDevice.lock();
         setCameraParameters();
@@ -1225,6 +1239,15 @@ public class VideoCamera extends NoSearchActivity
         mCameraDevice = null;
         mPreviewing = false;
     }
+
+    private void ensureCameraDevice() throws CameraHardwareException {
+        if (mCameraDevice == null) {
+            // If the activity is paused and resumed, camera device has been
+            // released and we need to open the camera.
+            mCameraDevice = CameraHolder.instance().open();
+        }
+    }
+
 
     @Override
     protected void onPause() {
