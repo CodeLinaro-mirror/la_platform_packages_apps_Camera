@@ -104,6 +104,7 @@ public class VideoCamera extends NoSearchActivity
     private static final int CLEAR_SCREEN_DELAY = 4;
     private static final int UPDATE_RECORD_TIME = 5;
     private static final int ENABLE_SHUTTER_BUTTON = 6;
+    private static final int DELAYED_ONRESUME_FUNCTION = 7;
 
     private static final int SCREEN_DELAY = 1000;
 
@@ -288,6 +289,10 @@ public class VideoCamera extends NoSearchActivity
         public void handleMessage(Message msg) {
             switch (msg.what) {
 
+                case DELAYED_ONRESUME_FUNCTION: {
+                    delayedOnResume();
+                    break;
+                }
                 case ENABLE_SHUTTER_BUTTON:
                     mShutterButton.setEnabled(true);
                     break;
@@ -946,7 +951,6 @@ public class VideoCamera extends NoSearchActivity
         mPausing = false;
         mZoomValue = 0;
 
-
         mVideoPreview.setVisibility(View.VISIBLE);
         readVideoPreferences();
         resizeForPreviewAspectRatio();
@@ -959,6 +963,14 @@ public class VideoCamera extends NoSearchActivity
             }
         }
         keepScreenOnAwhile();
+
+        /* Postpone the non-critical functionality till after the
+         * activity is displayed, so that the camera frames are
+         * displayed sooner on the screen.*/
+        mHandler.sendEmptyMessageDelayed(DELAYED_ONRESUME_FUNCTION, 200);
+    }
+
+    private void delayedOnResume() {
 
         mOrientationListener.enable();
 
