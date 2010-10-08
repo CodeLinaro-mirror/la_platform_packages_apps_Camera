@@ -38,11 +38,10 @@
                     android:layout_width="100dip"
                     android:layout_height="100dip"
                     android:layout_gravity="center" />
-             <LinearLayout android:id="@+id/linear"
+             <RelativeLayout android:id="@+id/relative"
                     android:orientation="vertical"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
-
                  <ProgressBar
                      style="?android:attr/progressBarStyleHorizontal"
                      android:id="@+id/progress"
@@ -59,8 +58,43 @@
                      android:layout_height="290dip"
                      android:layout_marginTop="255dip"
                      android:layout_marginLeft="15dip" />
-
-                 </LinearLayout>
+                 <RelativeLayout android:id="@+id/relative"
+                    android:orientation="vertical"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+                    <TextView
+                      android:layout_width="fill_parent"
+                      android:layout_height="wrap_content"
+                      android:id="@+id/skintonetitle"
+                      android:textSize="22.0sp"
+                      android:textStyle="bold"
+                      android:layout_marginLeft="80dip"/>
+                    <SeekBar
+                      android:id="@+id/skintoneseek"
+                      android:layout_below="@+id/skintonetitle"
+                      android:layout_width="match_parent"
+                      android:layout_height="35dip"
+                      android:layout_marginTop="2dip"
+                      android:layout_marginRight="80dip"
+                      android:layout_marginLeft="80dip"/>
+                    <TextView
+                      android:layout_width="fill_parent"
+                      android:layout_height="wrap_content"
+                      android:id="@+id/skintoneleft"
+                      android:layout_below="@+id/skintoneseek"
+                      android:textSize="22.0sp"
+                      android:textStyle="bold"
+                      android:layout_marginLeft="80dip"/>
+                    <TextView
+                      android:layout_width="fill_parent"
+                      android:layout_height="wrap_content"
+                      android:id="@+id/skintoneright"
+                      android:layout_below="@+id/skintoneseek"
+                      android:textSize="22.0sp"
+                      android:textStyle="bold"
+                      android:layout_marginLeft="700dip"/>
+                 </RelativeLayout>
+            </RelativeLayout>
         </FrameLayout>
     </com.android.camera.PreviewFrameLayout>
 </LinearLayout>
