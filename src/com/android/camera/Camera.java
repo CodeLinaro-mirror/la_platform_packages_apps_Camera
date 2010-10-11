@@ -2380,7 +2380,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
              }
           }
        } else {
-          skinToneSeekBar.setVisibility(View.INVISIBLE);
+            if(skinToneSeekBar !=null)
+                skinToneSeekBar.setVisibility(View.INVISIBLE);
+
        }
 
          // Set auto exposure parameter.
