@@ -58,10 +58,11 @@
                      android:layout_height="290dip"
                      android:layout_marginTop="255dip"
                      android:layout_marginLeft="15dip" />
-                 <RelativeLayout android:id="@+id/relative"
-                    android:orientation="vertical"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent">
+                 <RelativeLayout android:id="@+id/relative_seek"
+                     android:orientation="vertical"
+                     android:layout_width="match_parent"
+                     android:layout_height="match_parent"
+                     android:scrollbarAlwaysDrawHorizontalTrack="true">
                     <TextView
                       android:layout_width="fill_parent"
                       android:layout_height="wrap_content"
@@ -73,7 +74,7 @@
                       android:id="@+id/skintoneseek"
                       android:layout_below="@+id/skintonetitle"
                       android:layout_width="match_parent"
-                      android:layout_height="35dip"
+                      android:layout_height="33dip"
                       android:layout_marginTop="2dip"
                       android:layout_marginRight="80dip"
                       android:layout_marginLeft="80dip"/>
