@@ -1645,7 +1645,7 @@ public class VideoCamera extends NoSearchActivity
                        " Audio Encoder "  + mAudioEncoder);
         }
 
-
+        updateAndShowStorageHint(true);
         // Set output file.
         if (mStorageStatus != STORAGE_STATUS_OK) {
             mMediaRecorder.setOutputFile("/dev/null");
