@@ -725,7 +725,7 @@ public class VideoCamera extends NoSearchActivity
         if (config.orientation == Configuration.ORIENTATION_LANDSCAPE
                 && !mPausing && mGLRootView == null) {
             initializeHeadUpDisplay();
-        } else if (mGLRootView != null) {
+        } else if (mGLRootView != null && mPausing) {
             finalizeHeadUpDisplay();
         }
     }
