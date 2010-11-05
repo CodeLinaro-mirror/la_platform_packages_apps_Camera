@@ -50,6 +50,7 @@ public class CameraHeadUpDisplay extends HeadUpDisplay {
                 CameraSettings.KEY_COLOR_EFFECT,
                 CameraSettings.KEY_ISO,
                 CameraSettings.KEY_LENSSHADING,
+                CameraSettings.KEY_SKIN_TONE_ENHANCEMENT,
                 CameraSettings.KEY_AUTOEXPOSURE,
                 CameraSettings.KEY_TOUCH_AF_AEC,
                 CameraSettings.KEY_ANTIBANDING,
