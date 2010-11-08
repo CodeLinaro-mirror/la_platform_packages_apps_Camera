@@ -1340,7 +1340,12 @@ public class VideoCamera extends NoSearchActivity
         mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         if(mProfile != null){
+           try {
             mMediaRecorder.setProfile(mProfile);
+            } catch (RuntimeException exception) {
+              releaseMediaRecorder();
+              return;
+            }
             mMediaRecorder.setMaxDuration(mMaxVideoDurationInMs);
         }
         else {
@@ -1351,7 +1356,12 @@ public class VideoCamera extends NoSearchActivity
             mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
             mMediaRecorder.setVideoEncodingBitRate(mVideoBitrate);
             mMediaRecorder.setVideoEncoder(mVideoEncoder);
+            try {
             mMediaRecorder.setAudioEncoder(mAudioEncoder);
+            } catch (RuntimeException exception) {
+              releaseMediaRecorder();
+              return;
+            }
             Log.v(TAG, "Custom format " +
                        " output format " + OUTPUT_FORMAT_TABLE.get(mOutputFormat) +
                        " Video Fps " +  mVideoFps +
