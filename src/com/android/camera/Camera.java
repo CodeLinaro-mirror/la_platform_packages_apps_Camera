@@ -114,6 +114,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int CLEAR_SCREEN_DELAY = 4;
     private static final int SET_CAMERA_PARAMETERS_WHEN_IDLE = 5;
     private static final int CLEAR_FOCUS_INDICATOR = 6;
+    private static final int SET_SKIN_TONE_FACTOR = 7;
 
     // The subset of parameters we need to update in setCameraParameters().
     private static final int UPDATE_PARAM_INITIALIZE = 1;
@@ -217,6 +218,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private boolean mIsImageCaptureIntent;
     private boolean mRecordLocation;
     private boolean mSkinToneSeekBar= false;
+    private boolean mSeekBarInitialized = false;
 
     private static final int FOCUS_NOT_STARTED = 0;
     private static final int FOCUSING = 1;
@@ -316,6 +318,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                         clearFocusIndicator();
                     }
                     break;
+                }
+                case SET_SKIN_TONE_FACTOR: {
+                     setSkinToneFactor();
+                     mSeekBarInitialized = true;
+                     break;
                 }
             }
         }
@@ -1221,7 +1228,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
         brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
         brightnessProgressBar.setProgress(mbrightness);
-
         skinToneSeekBar = (SeekBar) findViewById(R.id.skintoneseek);
         skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
         skinToneSeekBar.setVisibility(View.INVISIBLE);
@@ -1590,6 +1596,24 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void setSkinToneFactor(){
+       if (skinToneSeekBar == null) return;
+
+       String skinToneEnhancementPref = mPreferences.getString(
+                CameraSettings.KEY_SKIN_TONE_ENHANCEMENT,
+       getString(R.string.pref_camera_skinToneEnhancement_default));
+       if(isSupported(skinToneEnhancementPref,
+               mParameters.getSupportedSkinToneEnhancementModes())){
+         if(skinToneEnhancementPref.equals("enable")) {
+               enableSkinToneSeekBar();
+          } else {
+               disableSkinToneSeekBar();
+          }
+       } else {
+          skinToneSeekBar.setVisibility(View.INVISIBLE);
+       }
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -1609,6 +1633,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 return;
             }
         }
+
+       //Check if the skinTone SeekBar could not be enabled during updateCameraParametersPreference()
+       //due to the finite latency of loading the seekBar layout when switching modes
+       // for same Camera Device instance
+        if (mSkinToneSeekBar != true)
+            mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
 
         if (mSurfaceHolder != null) {
             // If first time initialization is not finished, put it in the
@@ -1835,7 +1865,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             if ( (mPreviewing) &&
                  (mFocusState != FOCUSING) &&
                  (mFocusState != FOCUSING_SNAP_ON_FINISH)&&
-                 (mSkinToneSeekBar != true)) {
+                 (mSkinToneSeekBar != true) ){
                 if (mbrightness > MINIMUM_BRIGHTNESS) {
                     mbrightness-=mbrightness_step;
 
@@ -2172,7 +2202,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void enableSkinToneSeekBar() {
         int progress;
-        brightnessProgressBar.setVisibility(View.INVISIBLE);
+        if(brightnessProgressBar != null)
+           brightnessProgressBar.setVisibility(View.INVISIBLE);
         skinToneSeekBar.setMax(MAX_SCE_FACTOR-MIN_SCE_FACTOR);
         skinToneSeekBar.setVisibility(View.VISIBLE);
         skinToneSeekBar.requestFocus();
@@ -2193,7 +2224,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void disableSkinToneSeekBar() {
-         brightnessProgressBar.setVisibility(View.VISIBLE);
+        if(brightnessProgressBar != null)
+           brightnessProgressBar.setVisibility(View.VISIBLE);
          skinToneSeekBar.setVisibility(View.INVISIBLE);
          Title.setVisibility(View.INVISIBLE);
          RightValue.setVisibility(View.INVISIBLE);
@@ -2281,24 +2313,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         //Set Brightness.
         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
 
-       //Set Skin Tone Correction factor
-       String skinToneEnhancement = mPreferences.getString(
-                CameraSettings.KEY_SKIN_TONE_ENHANCEMENT,
-       getString(R.string.pref_camera_skinToneEnhancement_default));
-       if(isSupported(skinToneEnhancement,
-               mParameters.getSupportedSkinToneEnhancementModes())) {
-         if(skinToneEnhancement.equals("enable")) {
-            if(skinToneSeekBar !=null) {
-               enableSkinToneSeekBar();
-            }
-          } else {
-            if(skinToneSeekBar !=null) {
-               disableSkinToneSeekBar();
-             }
-          }
-       } else {
-          skinToneSeekBar.setVisibility(View.INVISIBLE);
-       }
+        //Set Skin Tone Correction factor
+        if(mSeekBarInitialized == true)
+           setSkinToneFactor();
 
          // Set auto exposure parameter.
          String autoExposure = mPreferences.getString(
