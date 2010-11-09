@@ -727,6 +727,7 @@ public class VideoCamera extends NoSearchActivity
     private void finalizeHeadUpDisplay() {
         mHeadUpDisplay.collapse();
         ((ViewGroup) mGLRootView.getParent()).removeView(mGLRootView);
+        mHeadUpDisplay = null;
         mGLRootView = null;
     }
 
