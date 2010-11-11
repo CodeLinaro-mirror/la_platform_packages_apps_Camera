@@ -1596,8 +1596,8 @@ public class VideoCamera extends NoSearchActivity
                 Log.e(TAG, "Could not start media recorder. ", e);
                 return;
             }
-            mHeadUpDisplay.setEnabled(false);
-
+            if (mHeadUpDisplay != null )
+                mHeadUpDisplay.setEnabled(false);
             mMediaRecorderRecording = true;
             mRecordingStartTime = SystemClock.uptimeMillis();
             updateRecordingIndicator(false);
@@ -1704,7 +1704,8 @@ public class VideoCamera extends NoSearchActivity
                 } catch (RuntimeException e) {
                     Log.e(TAG, "stop fail: " + e.getMessage());
                 }
-                mHeadUpDisplay.setEnabled(true);
+                if (mHeadUpDisplay != null)
+                    mHeadUpDisplay.setEnabled(true);
                 mCurrentVideoFilename = mCameraVideoFilename;
                 Log.v(TAG, "Setting current video filename: "
                         + mCurrentVideoFilename);
