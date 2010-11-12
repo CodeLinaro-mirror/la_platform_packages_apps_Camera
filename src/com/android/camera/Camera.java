@@ -78,6 +78,7 @@ import android.widget.ImageView;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.SeekBar.OnSeekBarChangeListener;
+import android.widget.TextView;
 
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
@@ -190,6 +191,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private int mbrightness = 3;
     private int mbrightness_step = 1;
     private ProgressBar brightnessProgressBar;
+    private static final int MIN_SCE_FACTOR = -10;
+    private static final int MAX_SCE_FACTOR = +10;
+    private int SCE_FACTOR_STEP = 10;
+    private int mskinToneValue = 0;
+    private SeekBar skinToneSeekBar;
+    private TextView Title;
+    private TextView RightValue;
+    private TextView LeftValue;
     public static final String PREFS="CameraPrefs";
 
     private static final int MAX_SHARPNESS_LEVEL = 6;
@@ -207,6 +216,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static  int keyup = 0;
     private boolean mIsImageCaptureIntent;
     private boolean mRecordLocation;
+    private boolean mSkinToneSeekBar= false;
 
     private static final int FOCUS_NOT_STARTED = 0;
     private static final int FOCUSING = 1;
@@ -759,10 +769,32 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
      private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
         public void onStartTrackingTouch(SeekBar bar) {
-		// no support
-    }
+        // no support
+        }
         public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
         }
+        public void onStopTrackingTouch(SeekBar bar) {
+        }
+    };
+
+     private OnSeekBarChangeListener mskinToneSeekListener = new OnSeekBarChangeListener() {
+        public void onStartTrackingTouch(SeekBar bar) {
+        // no support
+        }
+
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
+               mskinToneValue = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
+               if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
+                  RightValue.setText(String.valueOf(mskinToneValue));
+                  } else if (progress < (MAX_SCE_FACTOR -MIN_SCE_FACTOR)/2){
+                  LeftValue.setText(String.valueOf(mskinToneValue));
+                }
+
+               mParameters = mCameraDevice.getParameters();
+               mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
+               mCameraDevice.setParameters(mParameters);
+        }
+
         public void onStopTrackingTouch(SeekBar bar) {
         }
     };
@@ -1023,6 +1055,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 Log.e(TAG,"datetime : " +  datetime);
                 mParameters.setExifDateTime(datetime);
             }
+
             mCameraDevice.setParameters(mParameters);
 
             incrementkeypress();
@@ -1182,6 +1215,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
         brightnessProgressBar.setProgress(mbrightness);
 
+        skinToneSeekBar = (SeekBar) findViewById(R.id.skintoneseek);
+        skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
+        Title = (TextView)findViewById(R.id.skintonetitle);
+        RightValue = (TextView)findViewById(R.id.skintoneright);
+        LeftValue = (TextView)findViewById(R.id.skintoneleft);
 
         // Make sure preview is started.
         try {
@@ -2121,6 +2159,28 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void enableSkinToneSeekBar() {
+        brightnessProgressBar.setVisibility(View.INVISIBLE);
+        skinToneSeekBar.setMax(MAX_SCE_FACTOR-MIN_SCE_FACTOR);
+        skinToneSeekBar.setProgress((MAX_SCE_FACTOR-MIN_SCE_FACTOR)/2);
+        skinToneSeekBar.setVisibility(View.VISIBLE);
+        Title.setText("Skin Tone Enhancement");
+        Title.setVisibility(View.VISIBLE);
+        RightValue.setText("");
+        RightValue.setVisibility(View.VISIBLE);
+        LeftValue.setText("");
+        LeftValue.setVisibility(View.VISIBLE);
+        mSkinToneSeekBar = true;
+    }
+
+    private void disableSkinToneSeekBar() {
+         brightnessProgressBar.setVisibility(View.VISIBLE);
+         skinToneSeekBar.setVisibility(View.INVISIBLE);
+         Title.setVisibility(View.INVISIBLE);
+         RightValue.setVisibility(View.INVISIBLE);
+         LeftValue.setVisibility(View.INVISIBLE);
+         mSkinToneSeekBar = false;
+    }
     private void updateCameraParametersPreference() {
         // Set picture size.
         String pictureSize = mPreferences.getString(
@@ -2200,6 +2260,25 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         //Set Brightness.
         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+
+       //Set Skin Tone Correction factor
+       String skinToneEnhancement = mPreferences.getString(
+                CameraSettings.KEY_SKIN_TONE_ENHANCEMENT,
+       getString(R.string.pref_camera_skinToneEnhancement_default));
+       if(isSupported(skinToneEnhancement,
+               mParameters.getSupportedSkinToneEnhancementModes())) {
+         if(skinToneEnhancement.equals("enable")) {
+            if(skinToneSeekBar !=null) {
+               enableSkinToneSeekBar();
+            }
+          } else {
+            if(skinToneSeekBar !=null) {
+               disableSkinToneSeekBar();
+             }
+          }
+       } else {
+          skinToneSeekBar.setVisibility(View.INVISIBLE);
+       }
 
          // Set auto exposure parameter.
          String autoExposure = mPreferences.getString(
