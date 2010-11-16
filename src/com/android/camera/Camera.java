@@ -1312,6 +1312,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void overrideSkinToneHudSettings(final String skinToneMode) {
+        mGLRootView.queueEvent(new Runnable() {
+            public void run() {
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_SKIN_TONE_ENHANCEMENT, skinToneMode);
+            }});
+    }
+
     private void overrideHudSettings(final String flashMode,
             final String whiteBalance, final String focusMode,
             final String sceneDetect) {
@@ -1339,6 +1347,44 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                                 getString(R.string.pref_camera_scenedetect_default));
         } else {
             overrideHudSettings(null, null, null, null);
+        }
+          if(!Parameters.SCENE_MODE_AUTO.equals(mSceneMode) &&
+             !Parameters.SCENE_MODE_PARTY.equals(mSceneMode)&&
+             !Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode)) {
+             mParameters.set("skinToneEnhancement","disable");
+             overrideSkinToneHudSettings(getString
+                     (R.string.pref_camera_skinToneEnhancement_default));
+            if(skinToneSeekBar != null)
+              disableSkinToneSeekBar();
+           } else {
+             overrideSkinToneHudSettings(null);
+
+           }
+    }
+
+
+    private void updateColorEffectSettingsInHud() {
+        String colorEffect = mPreferences.getString(
+                CameraSettings.KEY_COLOR_EFFECT,
+                getString(R.string.pref_camera_coloreffect_default));
+        if (!Parameters.EFFECT_NONE.equals(colorEffect)) {
+            mParameters.set("skinToneEnhancement","disable");
+            overrideSkinToneHudSettings(getString
+                        (R.string.pref_camera_skinToneEnhancement_default));
+            if (skinToneSeekBar != null)
+            disableSkinToneSeekBar();
+        } else {
+            if(!Parameters.SCENE_MODE_AUTO.equals(mSceneMode) &&
+               !Parameters.SCENE_MODE_PARTY.equals(mSceneMode)&&
+               !Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode)) {
+               mParameters.set("skinToneEnhancement","disable");
+               overrideSkinToneHudSettings(getString
+                        (R.string.pref_camera_skinToneEnhancement_default));
+               if (skinToneSeekBar != null)
+                  disableSkinToneSeekBar();
+            } else {
+               overrideSkinToneHudSettings(null);
+            }
         }
     }
 
@@ -1370,6 +1416,39 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
          }
     }
 
+    private void overrideSkinToneSaturationHudSettings(final String saturation) {
+        mGLRootView.queueEvent(new Runnable() {
+            public void run() {
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_SATURATION, saturation);
+            }});
+    }
+    private void overrideSkinToneWhiteBalanceHudSettings(final String whiteBalance) {
+        mGLRootView.queueEvent(new Runnable() {
+            public void run() {
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_WHITE_BALANCE, whiteBalance);
+            }});
+    }
+
+   private void updateSkinToneSettingsInHud() {
+       if (mSkinToneSeekBar == true) {
+            overrideSkinToneWhiteBalanceHudSettings(getString
+                       (R.string.pref_camera_whitebalance_default));
+            overrideSkinToneSaturationHudSettings(getString
+                       (R.string.pref_camera_saturation_default));
+        } else {
+           if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
+               overrideSkinToneWhiteBalanceHudSettings(null);
+            overrideSkinToneSaturationHudSettings(null);
+           }else{
+             overrideSkinToneWhiteBalanceHudSettings(getString
+                        (R.string.pref_camera_whitebalance_default));
+            overrideSkinToneSaturationHudSettings(null);
+           }
+        }
+    }
+
     private void initializeHeadUpDisplay() {
         FrameLayout frame = (FrameLayout) findViewById(R.id.frame);
         mGLRootView = new GLRootView(this);
@@ -1399,6 +1478,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         updateSceneModeInHud();
         updateAfSettingsInHud();
+        updateColorEffectSettingsInHud();
+        updateSkinToneSettingsInHud();
         mGLRootView.setContentPane(mHeadUpDisplay);
     }
 
@@ -2311,14 +2392,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void disableSkinToneSeekBar() {
-        if(brightnessProgressBar != null)
-           brightnessProgressBar.setVisibility(View.VISIBLE);
          skinToneSeekBar.setVisibility(View.INVISIBLE);
          Title.setVisibility(View.INVISIBLE);
          RightValue.setVisibility(View.INVISIBLE);
          LeftValue.setVisibility(View.INVISIBLE);
          mskinToneValue = 0;
          mSkinToneSeekBar = false;
+        if(brightnessProgressBar != null)
+           brightnessProgressBar.setVisibility(View.VISIBLE);
     }
     private void updateCameraParametersPreference() {
         // Set picture size.
@@ -2421,10 +2502,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         //Set Brightness.
         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
 
-        //Set Skin Tone Correction factor
-        if(mSeekBarInitialized == true)
-           setSkinToneFactor();
-
          // Set auto exposure parameter.
          String autoExposure = mPreferences.getString(
                  CameraSettings.KEY_AUTOEXPOSURE,
@@ -2488,14 +2565,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             mParameters.setContrast(contrast);
 
 
-        // Set saturation parameter.
-        String saturationStr = mPreferences.getString(
-                CameraSettings.KEY_SATURATION,
-                getString(R.string.pref_camera_saturation_default));
-        int saturation = Integer.parseInt(saturationStr);
-        if((0 <= saturation) &&
-                (saturation <= mParameters.getMaxSaturation()))
-            mParameters.setSaturation(saturation);
 
          // Set anti banding parameter.
          String antiBanding = mPreferences.getString(
@@ -2553,6 +2622,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         if (mGLRootView != null) {
             updateSceneModeInHud();
             updateAfSettingsInHud();
+            updateColorEffectSettingsInHud();
         }
 
         if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
@@ -2610,9 +2680,35 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     sceneDetect = Parameters.SCENE_DETECT_OFF;
                 }
             }
+
         } else {
             mFocusMode = mParameters.getFocusMode();
         }
+
+        // skin tone ie enabled only for auto,party and portrait BSM
+        // when color effects are not enabled
+        if((Parameters.SCENE_MODE_AUTO.equals(mSceneMode) ||
+            Parameters.SCENE_MODE_PARTY.equals(mSceneMode) |
+            Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode))&&
+            (Parameters.EFFECT_NONE.equals(colorEffect))) {
+            //Set Skin Tone Correction factor
+            if(mSeekBarInitialized == true)
+            setSkinToneFactor();
+        }
+        if (mGLRootView != null)
+            updateSkinToneSettingsInHud();
+
+        if (mSkinToneSeekBar == false) {
+           // Set saturation parameter.
+            String saturationStr = mPreferences.getString(
+                CameraSettings.KEY_SATURATION,
+                getString(R.string.pref_camera_saturation_default));
+            int saturation = Integer.parseInt(saturationStr);
+            if((0 <= saturation) &&
+                (saturation <= mParameters.getMaxSaturation()))
+            mParameters.setSaturation(saturation);
+        }
+
     }
 
     // We separate the parameters into several subsets, so we can update only
