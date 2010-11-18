@@ -1339,40 +1339,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
-    private void overrideSkinToneSaturationHudSettings(final String saturation) {
-        mGLRootView.queueEvent(new Runnable() {
-            public void run() {
-                mHeadUpDisplay.overrideSettings(
-                        CameraSettings.KEY_SATURATION, saturation);
-            }});
-    }
-    private void overrideSkinToneWhiteBalanceHudSettings(final String whiteBalance) {
-        mGLRootView.queueEvent(new Runnable() {
-            public void run() {
-                mHeadUpDisplay.overrideSettings(
-                        CameraSettings.KEY_WHITE_BALANCE, whiteBalance);
-            }});
-    }
-
-   private void updateSkinToneSettingsInHud() {
-       if (mSkinToneSeekBar == true) {
-            overrideSkinToneWhiteBalanceHudSettings(getString
-                       (R.string.pref_camera_whitebalance_default));
-            overrideSkinToneSaturationHudSettings(getString
-                       (R.string.pref_camera_saturation_default));
-        } else {
-           if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
-               overrideSkinToneWhiteBalanceHudSettings(null);
-            overrideSkinToneSaturationHudSettings(null);
-           }else{
-             overrideSkinToneWhiteBalanceHudSettings(getString
-                        (R.string.pref_camera_whitebalance_default));
-            overrideSkinToneSaturationHudSettings(null);
-           }
-        }
-    }
-
-    private void initializeHeadUpDisplay() {
+   private void initializeHeadUpDisplay() {
         FrameLayout frame = (FrameLayout) findViewById(R.id.frame);
         mGLRootView = new GLRootView(this);
         frame.addView(mGLRootView);
@@ -1401,7 +1368,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         updateSceneModeInHud();
         updateColorEffectSettingsInHud();
-        updateSkinToneSettingsInHud();
         mGLRootView.setContentPane(mHeadUpDisplay);
     }
 
@@ -2574,10 +2540,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             if(mSeekBarInitialized == true)
             setSkinToneFactor();
         }
-        if (mGLRootView != null)
-            updateSkinToneSettingsInHud();
 
-        if (mSkinToneSeekBar == false) {
            // Set saturation parameter.
             String saturationStr = mPreferences.getString(
                 CameraSettings.KEY_SATURATION,
@@ -2586,7 +2549,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             if((0 <= saturation) &&
                 (saturation <= mParameters.getMaxSaturation()))
             mParameters.setSaturation(saturation);
-        }
 
     }
 
