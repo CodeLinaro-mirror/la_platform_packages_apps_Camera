@@ -1436,6 +1436,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void updateAfSettingsInHud() {
+         String faceDetection = mPreferences.getString(
+                CameraSettings.KEY_FACE_DETECTION,
+                getString(R.string.pref_camera_facedetection_default));
          String touchAfAec = mPreferences.getString(
                 CameraSettings.KEY_TOUCH_AF_AEC,
                 getString(R.string.pref_camera_touchafaec_default));
@@ -1444,19 +1447,17 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             mParameters.setFaceDetectionMode(getString(R.string.pref_camera_facedetection_default));
             mCameraDevice.setParameters(mParameters);
 
-            mCameraDevice.setFaceDetectionCb(null);
-            clearFaceRectangles();
-            mFaceDetect = FACE_DETECTION_OFF;
-
+            if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
+                mCameraDevice.setFaceDetectionCb(null);
+                clearFaceRectangles();
+                mFaceDetect = FACE_DETECTION_OFF;
+            }
             overrideAfHudSettings(getString(R.string.pref_camera_selectablezoneaf_default),
                                   getString(R.string.pref_camera_facedetection_default));
          } else {
              String selectableZonAf  = mPreferences.getString(
                      CameraSettings.KEY_SELECTABLE_ZONE_AF,
                      getString(R.string.pref_camera_selectablezoneaf_default));
-             String faceDetection = mPreferences.getString(
-                     CameraSettings.KEY_FACE_DETECTION,
-                     getString(R.string.pref_camera_facedetection_default));
 
              if (!Parameters.FACE_DETECTION_OFF.equals(faceDetection)) {
                  mParameters.setSelectableZoneAf(getString(R.string.pref_camera_selectablezoneaf_default));
@@ -1467,10 +1468,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                  mParameters.setFaceDetectionMode(getString(R.string.pref_camera_facedetection_default));
                  mCameraDevice.setParameters(mParameters);
 
-                 mCameraDevice.setFaceDetectionCb(null);
-                 clearFaceRectangles();
-                 mFaceDetect = FACE_DETECTION_OFF;
-
+                 if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
+                     mCameraDevice.setFaceDetectionCb(null);
+                     clearFaceRectangles();
+                     mFaceDetect = FACE_DETECTION_OFF;
+                 }
                  overrideAfHudSettings(null,
                          getString(R.string.pref_camera_facedetection_default));
 
