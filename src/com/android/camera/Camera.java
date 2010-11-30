@@ -808,7 +808,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                   RightValue.setText("");
                }
 
-               mParameters = mCameraDevice.getParameters();
                mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
                mCameraDevice.setParameters(mParameters);
         }
@@ -1721,6 +1720,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         editor.putInt("pref_camera_brightness_key", mbrightness);
         editor.putInt("pref_camera_skin_tone_enhancement_key", mskinToneValue);
         editor.commit();
+        mSeekBarInitialized = false;
 
         stopPreview();
         // Close the camera now because other activities may need to use it.
