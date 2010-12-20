@@ -882,7 +882,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             if (mRecordLocation && (pictureFormat != null
                 &&  PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat))) {
                 loc = getCurrentLocation();
-                mParameters.setGpsStatus(1);
             }
 
             if (loc != null) {
@@ -923,6 +922,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                         // no altitude information, but the driver needs it, so
                         // we fake one.
                         mParameters.setGpsAltitude(0);
+                    }
+                    if (loc.getTime() != 0) {
+                        // Location.getTime() is UTC in milliseconds.
+                        // gps-timestamp is UTC in seconds.
+                        long utcTimeSeconds = loc.getTime() / 1000;
+                        mParameters.setGpsTimestamp(utcTimeSeconds);
                     }
                 } else {
                     loc = null;
@@ -2197,10 +2202,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             //Clearing previous GPS data if any
             if(mRecordLocation) {
                 //Reset the values when store location is selected
-                mParameters.setGpsStatus(0);
                 mParameters.setGpsLatitude(0);
                 mParameters.setGpsLongitude(0);
                 mParameters.setGpsAltitude(0);
+                mParameters.setGpsTimestamp(0);
             }
 
             // Set focus mode.
