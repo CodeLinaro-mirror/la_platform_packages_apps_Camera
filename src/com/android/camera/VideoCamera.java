@@ -1518,7 +1518,8 @@ public class VideoCamera extends NoSearchActivity
             updateRecordingIndicator(true);
             mRecordingTimeView.setVisibility(View.GONE);
             keepScreenOnAwhile();
-            if (needToRegisterRecording && mStorageStatus == STORAGE_STATUS_OK) {
+            if (needToRegisterRecording && mStorageStatus == STORAGE_STATUS_OK
+                        && mVideoFilename != null) {
                 registerVideo();
             }
             mVideoFilename = null;
