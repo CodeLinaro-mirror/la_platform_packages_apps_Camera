@@ -133,6 +133,12 @@ public class ImageManager {
     public static final String CAMERA_IMAGE_BUCKET_ID =
             getBucketId(CAMERA_IMAGE_BUCKET_NAME);
 
+    public static final String CAMERA_RAW_IMAGE_BUCKET_NAME =
+            Environment.getExternalStorageDirectory().toString()
+            + "/DCIM/Camera/raw";
+    public static final String CAMERA_RAW_IMAGE_BUCKET_ID =
+            getBucketId(CAMERA_RAW_IMAGE_BUCKET_NAME);
+
     /**
      * Matches code in MediaProvider.computeBucketValues. Should be a common
      * function.

@@ -777,13 +777,16 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 long dateTaken = System.currentTimeMillis();
                 String ext = null;
                 String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+                String store_location = ImageManager.CAMERA_IMAGE_BUCKET_NAME;
 
                 if(pictureFormat == null ||
                         PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
                     ext = ".jpg";
                 }
+
                 if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
                     ext = ".raw";
+                    store_location = ImageManager.CAMERA_RAW_IMAGE_BUCKET_NAME;
                 }
 
                 String title = createName(dateTaken);
@@ -794,7 +797,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                         title,
                         dateTaken,
                         loc, // location from gps/network
-                        ImageManager.CAMERA_IMAGE_BUCKET_NAME, filename,
+                        store_location, filename,
                         null, data,
                         degree);
                 return degree[0];
