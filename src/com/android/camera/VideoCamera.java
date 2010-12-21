@@ -543,6 +543,8 @@ public class VideoCamera extends NoSearchActivity
                             if(mMediaRecorder != null){
                                 String s = mParameters.flatten();
                                 mMediaRecorder.setCameraParameters(s);
+                            } else if(mCameraDevice != null) {
+                                mCameraDevice.setParameters(mParameters);
                             }
                             updateZoomButtonsEnabled();
                         }
@@ -557,6 +559,8 @@ public class VideoCamera extends NoSearchActivity
                             if(mMediaRecorder != null){
                                 String s = mParameters.flatten();
                                 mMediaRecorder.setCameraParameters(s);
+                            } else if(mCameraDevice != null) {
+                                mCameraDevice.setParameters(mParameters);
                             }
                             updateZoomButtonsEnabled();
                         }
@@ -600,6 +604,8 @@ public class VideoCamera extends NoSearchActivity
                     if(mMediaRecorder != null){
                         String s = mParameters.flatten();
                         mMediaRecorder.setCameraParameters(s);
+                    } else if(mCameraDevice != null) {
+                        mCameraDevice.setParameters(mParameters);
                     }
                     try {
                         Thread.sleep(5);
@@ -612,6 +618,8 @@ public class VideoCamera extends NoSearchActivity
                     if(mMediaRecorder != null){
                         String s = mParameters.flatten();
                         mMediaRecorder.setCameraParameters(s);
+                    } else if(mCameraDevice != null) {
+                        mCameraDevice.setParameters(mParameters);
                     }
                     try {
                         Thread.sleep(5);
