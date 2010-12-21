@@ -246,8 +246,8 @@ public class VideoCamera extends NoSearchActivity
                 MediaRecorder.AudioEncoder.EAAC_PLUS);
         AUDIO_ENCODER_TABLE.putDefault(MediaRecorder.AudioEncoder.DEFAULT);
 
-        VIDEOQUALITY_BITRATE_TABLE.put("1920x1088", 6000000);
-        VIDEOQUALITY_BITRATE_TABLE.put("1280x720", 6000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("1920x1088", 20000000);
+        VIDEOQUALITY_BITRATE_TABLE.put("1280x720", 14000000);
         VIDEOQUALITY_BITRATE_TABLE.put("720x480",  2000000);
         VIDEOQUALITY_BITRATE_TABLE.put("800x480",  2000000);
         VIDEOQUALITY_BITRATE_TABLE.put("640x480",  2000000);
