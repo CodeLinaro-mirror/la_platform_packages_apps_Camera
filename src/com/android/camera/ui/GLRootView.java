@@ -554,7 +554,9 @@ public class GLRootView extends GLSurfaceView
     }
 
     public void clearClip() {
-        mGL.glScissor(0, 0, getWidth(), getHeight());
+        //Set scissor to the largest size (i.e. screen size) to clear old scissors.
+        DisplayMetrics displaySize = getDisplayMetrics();
+        mGL.glScissor(0, 0, displaySize.widthPixels, displaySize.heightPixels);
     }
 
     private static float[] toGLMatrix(float v[]) {
