@@ -2794,7 +2794,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         } else {
             mFocusMode = mParameters.getFocusMode();
         }
-        mFocusMode = Parameters.FOCUS_MODE_INFINITY;
 
         // skin tone ie enabled only for auto,party and portrait BSM
         // when color effects are not enabled
