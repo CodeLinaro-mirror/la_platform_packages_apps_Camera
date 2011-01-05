@@ -120,7 +120,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
 /*Histogram variables*/
     private GraphView mGraphView;
-    public static int statsdata[] = new int[257];
+    private static final int STATS_DATA = 257;
+    public static int statsdata[] = new int[STATS_DATA];
     public static boolean mHiston = false;
 
     private static int MAX_FACES_DETECTED = 2;
@@ -670,7 +671,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
             /*The first element in the array stores max hist value . Stats data begin from second value*/
             synchronized(statsdata) {
-                System.arraycopy(data,0,statsdata,0,257);
+                System.arraycopy(data,0,statsdata,0,STATS_DATA);
             }
             if(mGraphView != null)
                 mGraphView.PreviewChanged();
@@ -3213,6 +3214,7 @@ class GraphView extends View {
     private Camera mCamera;
     private android.hardware.Camera mGraphCameraDevice;
     private float scaled;
+    private static final int STATS_SIZE = 256;
     private static final String TAG = "GraphView";
 
 
@@ -3247,20 +3249,20 @@ class GraphView extends View {
              cavas.drawColor(0xFFAAAAAA);
              paint.setColor(Color.BLACK);
 
-             for (int k = 0; k <= (graphheight /40) ; k++) {
-                 float y = (float)(40 * k)+ border;
+             for (int k = 0; k <= (graphheight /32) ; k++) {
+                 float y = (float)(32 * k)+ border;
                  cavas.drawLine(border, y, graphwidth + border , y, paint);
              }
-             for (int j = 0; j <= (graphwidth /40); j++) {
-                 float x = (float)(40 * j)+ border;
+             for (int j = 0; j <= (graphwidth /32); j++) {
+                 float x = (float)(32 * j)+ border;
                  cavas.drawLine(x, border, x, graphheight + border, paint);
               }
               paint.setColor(0xFFFFFFFF);
               synchronized(Camera.statsdata) {
-                  for(int i=1 ; i<=256 ; i++)  {
+                  for(int i=1 ; i<=STATS_SIZE ; i++)  {
                       scaled = Camera.statsdata[i]/mScale;
-                      if(scaled >= (float)280)
-                          scaled = (float)280;
+                      if(scaled >= (float)STATS_SIZE)
+                          scaled = (float)STATS_SIZE;
                        left = (bargap * (i+1)) + (barwidth * i) + border;
                        top = graphheight + border;
                        right = left + barwidth;
