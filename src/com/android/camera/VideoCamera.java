@@ -1347,6 +1347,14 @@ public class VideoCamera extends NoSearchActivity
         Bundle myExtras = intent.getExtras();
         mUnsupportedResolution = false;
 
+        if ( mVideoEncoder == MediaRecorder.VideoEncoder.H263 ) {
+            if (  mVideoWidth >= 1280 && mVideoHeight >= 720 ) {
+                mUnsupportedResolution = true;
+                Toast.makeText(VideoCamera.this, R.string.error_app_unsupported,
+                Toast.LENGTH_LONG).show();
+                return;
+            }
+        }
         long requestedSizeLimit = 0;
         if (mIsVideoCaptureIntent && myExtras != null) {
             Uri saveUri = (Uri) myExtras.getParcelable(MediaStore.EXTRA_OUTPUT);
