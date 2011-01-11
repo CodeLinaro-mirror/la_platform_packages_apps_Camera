@@ -126,6 +126,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int FACE_DETECTION_ON = 1;
     private static final int FACE_DETECTION_CB_DISABLED = 2;
 
+    private static final int TRACK_SURFACE_INVALID = -1;
+    private static final int TRACK_SURFACE_INIT = 0;
+    private static final int TRACK_SURFACE_START = 1;
+    private static final int TRACK_SURFACE_IGNORE = 2;
+    private static int mTrackSurface = TRACK_SURFACE_INVALID;
+
     private static int MAX_FACES_DETECTED = 2;
     private static int ENTRIES_PER_FACE = 4;
     public static int facemetadata[] = new int[MAX_FACES_DETECTED*ENTRIES_PER_FACE+1];
@@ -1226,7 +1232,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     @Override
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
-
+        mTrackSurface = TRACK_SURFACE_INIT;
         devlatch = new CountDownLatch(1);
 
         /*
@@ -1856,6 +1862,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     @Override
     protected void onPause() {
+        if(mTrackSurface == TRACK_SURFACE_INIT) mTrackSurface = TRACK_SURFACE_START;
         mPausing = true;
         SharedPreferences ShPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         SharedPreferences.Editor editor = ShPrefs.edit();
@@ -2226,6 +2233,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.d(TAG, "holder.getSurface() == null");
             return;
         }
+
+        if(mTrackSurface == TRACK_SURFACE_START) {
+            mTrackSurface = TRACK_SURFACE_IGNORE;
+            mSurfaceHolder = null;
+            return;
+        } else if(mTrackSurface == TRACK_SURFACE_IGNORE)
+            mTrackSurface = TRACK_SURFACE_INIT;
 
         // We need to save the holder for later use, even when the mCameraDevice
         // is null. This could happen if onResume() is invoked after this
