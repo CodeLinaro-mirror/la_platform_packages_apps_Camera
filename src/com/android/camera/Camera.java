@@ -1188,6 +1188,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
+        mPreferences = new ComboPreferences(this);
+        CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
+        mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
         devlatch = new CountDownLatch(1);
 
         /*
@@ -1225,9 +1228,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         mSurfaceView = (SurfaceView) findViewById(R.id.camera_preview);
 
-        mPreferences = new ComboPreferences(this);
-        CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
-        mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
         mPreferences.setLocalId(this, mCameraId);
         CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
         SharedPreferences ShPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
