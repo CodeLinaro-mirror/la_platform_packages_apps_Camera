@@ -823,22 +823,23 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
 
         public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
-               mskinToneValue = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
-
-               if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
-                  RightValue.setText(String.valueOf(mskinToneValue));
-                  LeftValue.setText("");
-               } else if (progress < (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
-                  LeftValue.setText(String.valueOf(mskinToneValue));
-                  RightValue.setText("");
-               } else {
-                  LeftValue.setText("");
-                  RightValue.setText("");
-               }
-
-               mParameters = mCameraDevice.getParameters();
-               mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
-               mCameraDevice.setParameters(mParameters);
+            int value = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
+            if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
+                RightValue.setText(String.valueOf(value));
+                LeftValue.setText("");
+            } else if (progress < (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
+                LeftValue.setText(String.valueOf(value));
+                RightValue.setText("");
+            } else {
+                LeftValue.setText("");
+                RightValue.setText("");
+            }
+            if(value != mskinToneValue) {
+                mskinToneValue = value;
+                mParameters = mCameraDevice.getParameters();
+                mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
+                mCameraDevice.setParameters(mParameters);
+            }
         }
 
         public void onStopTrackingTouch(SeekBar bar) {
