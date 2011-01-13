@@ -106,7 +106,11 @@ class ZoomIndicator extends AbstractIndicator {
 
     @Override
     public void reloadPreferences() {
-        // do nothing
+        //reset to zero. zero is the default.
+        setZoomIndex(0);
+        if (mZoomListener != null) {
+            mZoomListener.onZoomChanged(0, 0, false);
+        }
     }
 
     public void setZoomRatios(float[] ratios) {
