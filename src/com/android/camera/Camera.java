@@ -1697,7 +1697,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         switch (button.getId()) {
             case R.id.shutter_button:
 
-                if (mFocusState != FOCUS_SNAP_IMPENDING) {
+                if ((mPreviewing) && (mFocusState != FOCUS_SNAP_IMPENDING)) {
                     resetFocusIndicator();
                     doFocus(pressed);
                 }
