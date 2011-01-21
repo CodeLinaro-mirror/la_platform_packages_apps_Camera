@@ -1230,7 +1230,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         mSurfaceView = (SurfaceView) findViewById(R.id.camera_preview);
 
-        mPreferences.setLocalId(this, mCameraId);
+        mNumberOfCameras = CameraHolder.instance().getNumberOfCameras();
+        if(mCameraId > (mNumberOfCameras-1)) {
+            mCameraId = 0;
+            mPreferences.setLocalId(this, mCameraId);
+            CameraSettings.writePreferredCameraId(mPreferences, mCameraId);
+        } else
+            mPreferences.setLocalId(this, mCameraId);
+
         CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
         SharedPreferences ShPrefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         mbrightness = ShPrefs.getInt("pref_camera_brightness_key",mbrightness);
@@ -1239,7 +1246,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         mShutterdownTime = 0;
         mShutterupTime = 0;
 
-        mNumberOfCameras = CameraHolder.instance().getNumberOfCameras();
 
         // we need to reset exposure for the preview
         resetExposureCompensation();

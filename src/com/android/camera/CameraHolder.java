@@ -113,6 +113,7 @@ public class CameraHolder {
     public synchronized android.hardware.Camera open(int cameraId)
             throws CameraHardwareException {
         Assert(mUsers == 0);
+        if(cameraId > (mNumberOfCameras-1)) cameraId = 0;
         if (mCameraDevice != null && mCameraId != cameraId) {
             mCameraDevice.release();
             mCameraDevice = null;

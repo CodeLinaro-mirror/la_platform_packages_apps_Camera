@@ -436,10 +436,15 @@ public class VideoCamera extends NoSearchActivity
             win.setAttributes(winParams);
         }
 
-        mPreferences.setLocalId(this, mCameraId);
-        CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
-
         mNumberOfCameras = CameraHolder.instance().getNumberOfCameras();
+        if(mCameraId > (mNumberOfCameras-1)) {
+            mCameraId = 0;
+            mPreferences.setLocalId(this, mCameraId);
+            CameraSettings.writePreferredCameraId(mPreferences, mCameraId);
+        } else
+            mPreferences.setLocalId(this, mCameraId);
+
+        CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
 
         readVideoPreferences();
 
