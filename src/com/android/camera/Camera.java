@@ -124,10 +124,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public static int statsdata[] = new int[STATS_DATA];
     public static boolean mHiston = false;
 
+    private static final int FACE_DETECTION_OFF = 0;
+    private static final int FACE_DETECTION_ON = 1;
+    private static final int FACE_DETECTION_CB_DISABLED = 2;
+
     private static int MAX_FACES_DETECTED = 2;
     private static int ENTRIES_PER_FACE = 4;
     public static int facemetadata[] = new int[MAX_FACES_DETECTED*ENTRIES_PER_FACE+1];
-    public static boolean mFaceDetect = false;
+    public static int mFaceDetect = FACE_DETECTION_OFF;
     public static int facesDetected;
 
     private static final int CROP_MSG = 1;
@@ -680,7 +684,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private final class MetaDataCallback
            implements CameraMetaDataCallback {
         public void onCameraMetaData(final int [] metaData, android.hardware.Camera camera) {
-            if(!mPreviewing || !mFaceDetect){
+            if(!mPreviewing || mFaceDetect != FACE_DETECTION_ON){
                 return;
             }
 
@@ -910,7 +914,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 // User has released the focus key before focus completes.
                 // Do nothing.
             }
-            updateFocusIndicator();
+            if(mFaceDetect == FACE_DETECTION_OFF)
+                updateFocusIndicator();
             mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY);
         }
     }
@@ -1389,33 +1394,55 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
-    private void overrideAfHudSettings(final String touchAfAec) {
-        mHeadUpDisplay.overrideSettings(
-                CameraSettings.KEY_TOUCH_AF_AEC, touchAfAec);
+    private void overrideAfHudSettings(final String selectableZoneAf, final String faceDetection) {
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_SELECTABLE_ZONE_AF, selectableZoneAf);
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_FACE_DETECTION, faceDetection);
     }
 
     private void updateAfSettingsInHud() {
-         String selectableZoneAf = mPreferences.getString(
-                 CameraSettings.KEY_SELECTABLE_ZONE_AF,
-                 getString(R.string.pref_camera_selectablezoneaf_default));
-         String faceDetection = mPreferences.getString(
-                CameraSettings.KEY_FACE_DETECTION,
-                getString(R.string.pref_camera_facedetection_default));
-
-         if ((!Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf))
-             || (Parameters.FACE_DETECTION_ON.equals(faceDetection))) {
-            mParameters.setTouchAfAec(getString(R.string.pref_camera_touchafaec_default));
+         String touchAfAec = mPreferences.getString(
+                CameraSettings.KEY_TOUCH_AF_AEC,
+                getString(R.string.pref_camera_touchafaec_default));
+         if (!Parameters.TOUCH_AF_AEC_OFF.equals(touchAfAec)) {
+            mParameters.setSelectableZoneAf(getString(R.string.pref_camera_selectablezoneaf_default));
+            mParameters.setFaceDetectionMode(getString(R.string.pref_camera_facedetection_default));
             mCameraDevice.setParameters(mParameters);
 
-            mFocusState = FOCUS_NOT_STARTED;
+            mCameraDevice.setFaceDetectionCb(null);
+            clearFaceRectangles();
+            mFaceDetect = FACE_DETECTION_OFF;
 
-            if (mFocusRectangle != null)
-                mFocusRectangle.clear();
-            mFocusGestureDetector = null;
-
-            overrideAfHudSettings(getString(R.string.pref_camera_touchafaec_default));
+            overrideAfHudSettings(getString(R.string.pref_camera_selectablezoneaf_default),
+                                  getString(R.string.pref_camera_facedetection_default));
          } else {
-            overrideAfHudSettings(null);;
+             String selectableZonAf  = mPreferences.getString(
+                     CameraSettings.KEY_SELECTABLE_ZONE_AF,
+                     getString(R.string.pref_camera_selectablezoneaf_default));
+             String faceDetection = mPreferences.getString(
+                     CameraSettings.KEY_FACE_DETECTION,
+                     getString(R.string.pref_camera_facedetection_default));
+
+             if (!Parameters.FACE_DETECTION_OFF.equals(faceDetection)) {
+                 mParameters.setSelectableZoneAf(getString(R.string.pref_camera_selectablezoneaf_default));
+                 mCameraDevice.setParameters(mParameters);
+                 overrideAfHudSettings(getString(R.string.pref_camera_selectablezoneaf_default),
+                         null);
+             } else if (!Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZonAf)) {
+                 mParameters.setFaceDetectionMode(getString(R.string.pref_camera_facedetection_default));
+                 mCameraDevice.setParameters(mParameters);
+
+                 mCameraDevice.setFaceDetectionCb(null);
+                 clearFaceRectangles();
+                 mFaceDetect = FACE_DETECTION_OFF;
+
+                 overrideAfHudSettings(null,
+                         getString(R.string.pref_camera_facedetection_default));
+
+             } else { 
+                 overrideAfHudSettings(null, null);
+             }
          }
     }
 
@@ -1943,7 +1970,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.v(TAG, "Start autofocus.");
             mFocusStartTime = System.currentTimeMillis();
             mFocusState = FOCUSING;
-            updateFocusIndicator();
+            if(mFaceDetect == FACE_DETECTION_OFF)
+                updateFocusIndicator();
             mCameraDevice.autoFocus(mAutoFocusCallback);
         }
     }
@@ -1964,7 +1992,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void clearFocusState() {
         mFocusState = FOCUS_NOT_STARTED;
-        updateFocusIndicator();
+        if(mFaceDetect == FACE_DETECTION_OFF)
+            updateFocusIndicator();
     }
 
     private void clearFocusIndicator() {
@@ -2202,8 +2231,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void doFocus(boolean pressed) {
         // Do the focus if the mode is not infinity.
         if (mHeadUpDisplay.collapse()) return;
-        if(mFaceDetect) {
-            mFaceDetect = false;
+
+        if(mFaceDetect == FACE_DETECTION_ON) {
+            mFaceDetect = FACE_DETECTION_CB_DISABLED;
             mCameraDevice.setFaceDetectionCb(null);
             clearFaceRectangles();
         }
@@ -2376,7 +2406,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.v(TAG, "Stop Histogram if enabled");
             if(mHiston)
                 mCameraDevice.setHistogramMode(null);
-            if(mFaceDetect) {
+            if(mFaceDetect == FACE_DETECTION_ON) {
                 mCameraDevice.setFaceDetectionCb(null);
                 clearFaceRectangles();
             }
@@ -2386,7 +2416,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
         mPreviewing = false;
         mHiston = false;
-        mFaceDetect = false;
+        mFaceDetect = FACE_DETECTION_OFF;
         // If auto focus was in progress, it would have been canceled.
         clearFocusState();
     }
@@ -2610,55 +2640,52 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
              mParameters.setAutoExposure(autoExposure);
          }
 
+         // Set Touch AF/AEC parameter.
+         String touchAfAec = mPreferences.getString(
+                 CameraSettings.KEY_TOUCH_AF_AEC,
+                 getString(R.string.pref_camera_touchafaec_default));
+         if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+             if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
+                 if (mFocusGestureDetector == null) {
+                     mFocusGestureDetector = new GestureDetector(this, new FocusGestureListener(), mHandler);
+
+                     //Setting the touch index to negative value to
+                     //indicate that a touch event has not occured yet
+                     mParameters.setTouchIndexAec(-1,-1);
+                     mParameters.setTouchIndexAf(-1,-1);
+                 }
+             }
+             else {
+                 if (mFocusRectangle != null)
+                     mFocusRectangle.clear();
+                 mFocusGestureDetector = null;
+             }
+             mParameters.setTouchAfAec(touchAfAec);
+         }
+
          // Set Selectable Zone Af parameter.
          String selectableZoneAf = mPreferences.getString(
-                 CameraSettings.KEY_SELECTABLE_ZONE_AF,
-                 getString(R.string.pref_camera_selectablezoneaf_default));
+             CameraSettings.KEY_SELECTABLE_ZONE_AF,
+             getString(R.string.pref_camera_selectablezoneaf_default));
          List<String> str = mParameters.getSupportedSelectableZoneAf();
          if (isSupported(selectableZoneAf, mParameters.getSupportedSelectableZoneAf())) {
              mParameters.setSelectableZoneAf(selectableZoneAf);
          }
 
-        // Set face detetction parameter.
-        String faceDetection = mPreferences.getString(
-                CameraSettings.KEY_FACE_DETECTION,
-                getString(R.string.pref_camera_facedetection_default));
+         // Set face detetction parameter.
+         String faceDetection = mPreferences.getString(
+             CameraSettings.KEY_FACE_DETECTION,
+             getString(R.string.pref_camera_facedetection_default));
 
-        if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
-            mParameters.setFaceDetectionMode(faceDetection);
-            if(faceDetection.equals(Parameters.FACE_DETECTION_ON)) {
-                mCameraDevice.setFaceDetectionCb(mMetaDataCallback);
-                mFaceDetect = true;
-            } else {
-                mCameraDevice.setFaceDetectionCb(null);
-                clearFaceRectangles();
-                mFaceDetect = false;
-            }
-        }
-
-        if ((Parameters.SELECTABLE_ZONE_AF_AUTO.equals(selectableZoneAf))
-            || (Parameters.FACE_DETECTION_OFF.equals(faceDetection))) {
-             // Set Touch AF/AEC parameter.
-             String touchAfAec = mPreferences.getString(
-                     CameraSettings.KEY_TOUCH_AF_AEC,
-                     getString(R.string.pref_camera_touchafaec_default));
-             if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
-                 if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
-                     if (mFocusGestureDetector == null) {
-                         mFocusGestureDetector = new GestureDetector(this, new FocusGestureListener(), mHandler);
-
-                         //Setting the touch index to negative value to
-                         //indicate that a touch event has not occured yet
-                         mParameters.setTouchIndexAec(-1,-1);
-                         mParameters.setTouchIndexAf(-1,-1);
-                     }
-                 }
-                 else {
-                     if (mFocusRectangle != null)
-                         mFocusRectangle.clear();
-                     mFocusGestureDetector = null;
-                 }
-                 mParameters.setTouchAfAec(touchAfAec);
+         if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
+             mParameters.setFaceDetectionMode(faceDetection);
+             if(faceDetection.equals(Parameters.FACE_DETECTION_ON)) {
+                 mCameraDevice.setFaceDetectionCb(mMetaDataCallback);
+                 mFaceDetect = FACE_DETECTION_ON; 
+             } else {
+                 mCameraDevice.setFaceDetectionCb(null);
+                 clearFaceRectangles();
+                 mFaceDetect = FACE_DETECTION_OFF;
              }
          }
 
