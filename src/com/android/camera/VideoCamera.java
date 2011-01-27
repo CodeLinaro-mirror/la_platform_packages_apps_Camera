@@ -1679,6 +1679,7 @@ public class VideoCamera extends NoSearchActivity
 
     private void startVideoRecording() {
         Log.v(TAG, "startVideoRecording");
+        updateAndShowStorageHint(true);
         if (mStorageStatus != STORAGE_STATUS_OK) {
             Log.v(TAG, "Storage issue, ignore the start request");
             return;
@@ -1840,6 +1841,7 @@ public class VideoCamera extends NoSearchActivity
             mVideoFileDescriptor = null;
         }
         releaseMediaRecorder();  // always release media recorder
+        updateAndShowStorageHint(true);
     }
 
     private void resetScreenOn() {
