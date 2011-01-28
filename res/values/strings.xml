@@ -641,5 +641,8 @@
      <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
      <string name="error_app_unsupported">Unsupported resolution for Video format</string>
 
+     <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
+     <string name="error_app_unsupported_jpeg">Unsupported Jpeg Quality for this picture size</string>
+
 
 </resources>
