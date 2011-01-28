@@ -82,6 +82,7 @@ import android.widget.ProgressBar;
 import android.widget.SeekBar;
 import android.widget.SeekBar.OnSeekBarChangeListener;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.android.camera.gallery.IImage;
 import com.android.camera.gallery.IImageList;
@@ -147,6 +148,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int UPDATE_PARAM_ZOOM = 2;
     private static final int UPDATE_PARAM_PREFERENCE = 4;
     private static final int UPDATE_PARAM_ALL = -1;
+
+    private boolean mUnsupportedJpegQuality = false;
 
     // When setCameraParametersWhenIdle() is called, we accumulate the subsets
     // needed to be updated in mUpdateSet.
@@ -2207,7 +2210,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void doSnap() {
         if (mHeadUpDisplay.collapse()) return;
-
+        if(mUnsupportedJpegQuality == true) {
+            Toast toast = Toast.makeText(this, R.string.error_app_unsupported_jpeg,
+                    Toast.LENGTH_SHORT);
+            toast.show();
+            Log.v(TAG, "Unsupported jpeg quality for this picture size");
+            return;
+        }
         Log.v(TAG, "doSnap: mFocusState=" + mFocusState);
         // If the user has half-pressed the shutter and focus is completed, we
         // can take the photo right away. If the focus mode is infinity, we can
@@ -2583,8 +2592,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         String jpegQuality = mPreferences.getString(
                 CameraSettings.KEY_JPEG_QUALITY,
                 getString(R.string.pref_camera_jpegquality_default));
-        mParameters.setJpegQuality(JpegEncodingQualityMappings.getQualityNumber(jpegQuality));
 
+        mUnsupportedJpegQuality = false;
+        Size pic_size = mParameters.getPictureSize();
+        if("100".equals(jpegQuality) && (pic_size.width >= 3200)){
+            mUnsupportedJpegQuality = true;
+        }else {
+            mParameters.setJpegQuality(JpegEncodingQualityMappings.getQualityNumber(jpegQuality));
+        }
 
 
         // For the following settings, we need to check if the settings are
