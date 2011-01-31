@@ -2023,12 +2023,20 @@ public class VideoCamera extends NoSearchActivity
             mParameters.setColorEffect(colorEffect);
         }
 
-        // Set continuous AF parameter.
-        if (mParameters.getSupportedContinuousAfModes() != null) {
+        if(isSupported(Parameters.FOCUS_MODE_CONTINUOUS_VIDEO,
+                        mParameters.getSupportedFocusModes())){
             String continuousAf = mPreferences.getString(
                     CameraSettings.KEY_CONTINUOUS_AF,
                     getString(R.string.pref_camera_continuousaf_default));
-            mParameters.setContinuousAf(continuousAf);
+
+            if(CameraSettings.CONTINUOUS_AF_ON
+                        .equalsIgnoreCase(continuousAf)){
+                mParameters.setFocusMode(
+                    Parameters.FOCUS_MODE_CONTINUOUS_VIDEO);
+            } else {
+                mParameters.setFocusMode(
+                    Parameters.FOCUS_MODE_INFINITY);
+            }
         }
 
         String zoomStr = mParameters.get("video-zoom-support");

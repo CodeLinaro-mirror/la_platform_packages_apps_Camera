@@ -72,6 +72,8 @@ public class CameraSettings {
 
     public static final String EXPOSURE_DEFAULT_VALUE = "0";
 
+    public static final String CONTINUOUS_AF_ON = "caf-on";
+
     public static final int CURRENT_VERSION = 4;
     public static final int CURRENT_LOCAL_VERSION = 1;
 
@@ -259,10 +261,16 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                      autoExposure, mParameters.getSupportedAutoexposure());
         }
-        if (continuousAf != null) {
-            filterUnsupportedOptions(group,
-                    continuousAf, mParameters.getSupportedContinuousAfModes());
+
+
+        if(continuousAf != null){
+            if((mParameters.getSupportedFocusModes() == null) ||
+                    (mParameters.getSupportedFocusModes().indexOf(
+                        Parameters.FOCUS_MODE_CONTINUOUS_VIDEO)<0)){
+                removePreference(group, continuousAf.getKey());
+            }
         }
+
         if (touchAfAec != null) {
             filterUnsupportedOptions(group,
                     touchAfAec, mParameters.getSupportedTouchAfAec());
