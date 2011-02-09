@@ -1642,7 +1642,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     outputStream.write(data);
                     outputStream.close();
 
-                    setResult(RESULT_OK);
+                    String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+                    setResult(RESULT_OK, (new Intent()).putExtra("picFormat",pictureFormat));
                     finish();
                 } catch (IOException ex) {
                     // ignore exception
