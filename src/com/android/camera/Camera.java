@@ -311,6 +311,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     // multiple cameras support
     private int mNumberOfCameras;
     private int mCameraId;
+    private int mCameraMode;
+    private Menu mMenu;
+    private boolean mHas3DSupport;
 
     private int mImageWidth = 0;
     private int mImageHeight = 0;
@@ -1201,6 +1204,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         mPreferences = new ComboPreferences(this);
         CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
         mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
+        mCameraMode = CameraSettings.readPreferredCameraMode(mPreferences);
         devlatch = new CountDownLatch(1);
 
         /*
@@ -2324,7 +2328,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void ensureCameraDevice() throws CameraHardwareException {
         if (mCameraDevice == null) {
-            mCameraDevice = CameraHolder.instance().open(mCameraId);
+            mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
             mInitialParams = mCameraDevice.getParameters();
         }
     }
@@ -3144,12 +3148,44 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 }
             }).setIcon(android.R.drawable.ic_menu_camera);
         }
+        mMenu = menu;
+        addModeSwitchMenu();
+    }
+
+    private void addModeSwitchMenu() {
+        mHas3DSupport = CameraHolder.instance().has3DSupport(mCameraId);
+        if(mHas3DSupport == true) {
+            int labelId = R.string.switch_camera_mode_lable;
+            int iconId = android.R.drawable.ic_menu_camera;
+            mMenu.add(Menu.NONE, 100,
+                    MenuHelper.POSITION_SWITCH_CAMERA_MODES,
+                    labelId)
+                    .setOnMenuItemClickListener(new OnMenuItemClickListener() {
+                public boolean onMenuItemClick(MenuItem item) {
+                    switchCameraMode();
+                    return true;
+                }
+            }).setIcon(iconId);
+        }
+    }
+
+    private void switchCameraMode() {
+        if(mCameraMode == CameraInfo.CAMERA_SUPPORT_MODE_3D)
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_2D;
+        else
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_3D;
+        switchCameraId(mCameraId);
     }
 
     private void switchCameraId(int cameraId) {
         if (mPausing || !isCameraIdle()) return;
         mCameraId = cameraId;
         CameraSettings.writePreferredCameraId(mPreferences, cameraId);
+        boolean has3DSupport = CameraHolder.instance().has3DSupport(mCameraId);
+        if(has3DSupport != true){
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_2D;
+        }
+        CameraSettings.writePreferredCameraMode(mPreferences, mCameraMode);
 
         stopPreview();
         closeCamera();
@@ -3160,6 +3196,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // Reset variables
         mJpegPictureCallbackTime = 0;
         mZoomValue = 0;
+
+        if(has3DSupport == true) {
+            if(mMenu.findItem(100) == null)
+                addModeSwitchMenu();
+        }else{
+            if(mMenu.findItem(100) != null)
+                mMenu.removeItem(100);
+        }
 
         // Reload the preferences.
         mPreferences.setLocalId(this, mCameraId);

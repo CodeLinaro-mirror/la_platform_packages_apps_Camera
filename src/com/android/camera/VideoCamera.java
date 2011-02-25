@@ -1110,7 +1110,7 @@ public class VideoCamera extends NoSearchActivity
         if (mCameraDevice == null) {
             // If the activity is paused and resumed, camera device has been
             // released and we need to open the camera.
-            mCameraDevice = CameraHolder.instance().open(mCameraId);
+            mCameraDevice = CameraHolder.instance().open(mCameraId, 1);
         }
     }
 

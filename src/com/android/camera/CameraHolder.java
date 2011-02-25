@@ -50,6 +50,7 @@ public class CameraHolder {
     private int mUsers = 0;  // number of open() - number of release()
     private int mNumberOfCameras;
     private int mCameraId = -1;
+    private int mCameraMode = -1;
     private CameraInfo[] mInfo;
 
     // We store the camera parameters when we actually open the device,
@@ -99,6 +100,7 @@ public class CameraHolder {
         for (int i = 0; i < mNumberOfCameras; i++) {
             mInfo[i] = new CameraInfo();
             android.hardware.Camera.getCameraInfo(i, mInfo[i]);
+            Log.e(TAG, "modes supported for camera id " + i + " = " + mInfo[i].mode);
         }
     }
 
@@ -110,20 +112,28 @@ public class CameraHolder {
         return mInfo;
     }
 
-    public synchronized android.hardware.Camera open(int cameraId)
+    public boolean has3DSupport(int cameraId) {
+        if((mInfo[cameraId].mode & CameraInfo.CAMERA_SUPPORT_MODE_3D) == CameraInfo.CAMERA_SUPPORT_MODE_3D)
+                return true;
+        return false;
+    }
+
+    public synchronized android.hardware.Camera open(int cameraId, int mode)
             throws CameraHardwareException {
         Assert(mUsers == 0);
         if(cameraId > (mNumberOfCameras-1)) cameraId = 0;
-        if (mCameraDevice != null && mCameraId != cameraId) {
+        if (mCameraDevice != null && mCameraId != cameraId && mCameraMode != mode) {
             mCameraDevice.release();
             mCameraDevice = null;
             mCameraId = -1;
+            mCameraMode = -1;
         }
         if (mCameraDevice == null) {
             try {
                 Log.v(TAG, "open camera " + cameraId);
-                mCameraDevice = android.hardware.Camera.open(cameraId);
+                mCameraDevice = android.hardware.Camera.open(cameraId, mode);
                 mCameraId = cameraId;
+                mCameraMode = mode;
             } catch (RuntimeException e) {
                 Log.e(TAG, "fail to connect Camera", e);
                 throw new CameraHardwareException(e);
@@ -150,7 +160,7 @@ public class CameraHolder {
      */
     public synchronized android.hardware.Camera tryOpen(int cameraId) {
         try {
-            return mUsers == 0 ? open(cameraId) : null;
+            return mUsers == 0 ? open(cameraId, 1) : null;
         } catch (CameraHardwareException e) {
             // In eng build, we throw the exception so that test tool
             // can detect it and report it
@@ -180,6 +190,7 @@ public class CameraHolder {
         mCameraDevice.release();
         mCameraDevice = null;
         mCameraId = -1;
+        mCameraMode = -1;
     }
 
     public synchronized void keep() {
