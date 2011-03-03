@@ -53,6 +53,7 @@ public class CameraSettings {
     public static final String KEY_CAMERA_ID = "pref_camera_id_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
+    public static final String KEY_MEMORY_COLOR_ENHANCEMENT = "pref_camera_mce_key";
     public static final String KEY_HISTOGRAM = "pref_camera_histogram_key";
     public static final String KEY_SKIN_TONE_ENHANCEMENT = "pref_camera_skinToneEnhancement_key";
     public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
@@ -173,6 +174,7 @@ public class CameraSettings {
                 group.findPreference(KEY_VIDEOCAMERA_FLASH_MODE);
         ListPreference mIso = group.findPreference(KEY_ISO);
         ListPreference lensShade = group.findPreference(KEY_LENSSHADING);
+        ListPreference mce = group.findPreference(KEY_MEMORY_COLOR_ENHANCEMENT);
         ListPreference histogram = group.findPreference(KEY_HISTOGRAM);
         ListPreference skinToneEnhancement = group.findPreference(KEY_SKIN_TONE_ENHANCEMENT);
         ListPreference antiBanding = group.findPreference(KEY_ANTIBANDING);
@@ -244,6 +246,10 @@ public class CameraSettings {
         if (lensShade!= null) {
             filterUnsupportedOptions(group,
                     lensShade, mParameters.getSupportedLensShadeModes());
+        }
+        if (mce!= null) {
+            filterUnsupportedOptions(group,
+                    mce, mParameters.getSupportedMemColorEnhanceModes());
         }
         if (histogram!= null) {
             filterUnsupportedOptions(group,

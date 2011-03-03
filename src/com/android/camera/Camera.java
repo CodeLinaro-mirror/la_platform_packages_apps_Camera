@@ -2626,6 +2626,15 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mParameters.setLensShade(lensshade);
         }
 
+        //Set Memory Color Enhancement
+        String mce = mPreferences.getString(
+                CameraSettings.KEY_MEMORY_COLOR_ENHANCEMENT,
+                getString(R.string.pref_camera_mce_default));
+        if (isSupported(mce,
+                mParameters.getSupportedMemColorEnhanceModes())) {
+                mParameters.setMemColorEnhance(mce);
+        }
+
         //Set Histogram
         String histogram = mPreferences.getString(
                 CameraSettings.KEY_HISTOGRAM,

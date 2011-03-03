@@ -495,6 +495,18 @@
           <item>@string/pref_camera_histogram_entry_disable</item>
      </string-array>
 
+     <!-- Camera Preferences Memory Color Enhancement dialog box entries -->
+     <string-array name="pref_camera_mce_entries">
+          <item>@string/pref_camera_mce_entry_enable</item>
+          <item>@string/pref_camera_mce_entry_disable</item>
+     </string-array>
+
+     <!-- Do not localize entryvalues -->
+     <string-array name="pref_camera_mce_entryvalues">
+          <item>@string/pref_camera_mce_value_enable</item>
+          <item>@string/pref_camera_mce_value_disable</item>
+     </string-array>
+
      <!-- Do not localize entryvalues -->
      <string-array name="pref_camera_histogram_entryvalues">
           <item>@string/pref_camera_histogram_value_enable</item>
