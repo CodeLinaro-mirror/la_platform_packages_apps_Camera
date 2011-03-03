@@ -1145,7 +1145,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
         public void onSnap() {
             // If we are already in the middle of taking a snapshot then ignore.
-            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS || !mPreviewing) {
+            if (mPausing || mStatus == SNAPSHOT_IN_PROGRESS || !mPreviewing
+                || (mSmoothZoomSupported && (mZoomState != ZOOM_STOPPED))) {
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
@@ -1965,7 +1966,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private boolean canTakePicture() {
-        return isCameraIdle() && mPreviewing && (mPicturesRemaining > 0);
+        return isCameraIdle() && mPreviewing && (mPicturesRemaining > 0)
+            && (!mSmoothZoomSupported || (mSmoothZoomSupported && (mZoomState == ZOOM_STOPPED)));
     }
 
     protected android.hardware.Camera getCamera() {
