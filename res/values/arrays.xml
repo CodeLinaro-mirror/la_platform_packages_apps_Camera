@@ -529,6 +529,18 @@
           <item>@string/pref_camera_hfr_value_4x</item>
      </string-array>
 
+     <!-- Camera Preferences High Dynamic Range Imaging dialog box entries -->
+     <string-array name="pref_camera_hdr_entries">
+          <item>@string/pref_camera_hdr_entry_enable</item>
+          <item>@string/pref_camera_hdr_entry_disable</item>
+     </string-array>
+
+     <!-- Do not localize entryvalues -->
+     <string-array name="pref_camera_hdr_entryvalues">
+          <item>@string/pref_camera_hdr_value_enable</item>
+          <item>@string/pref_camera_hdr_value_disable</item>
+     </string-array>
+
      <!-- Do not localize entryvalues -->
      <string-array name="pref_camera_histogram_entryvalues">
           <item>@string/pref_camera_histogram_value_enable</item>

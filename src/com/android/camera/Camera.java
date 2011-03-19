@@ -129,6 +129,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public static boolean mHiston = false;
     public static boolean mBrightnessVisible = true;
 
+    private static boolean mHdr = false;
+
     private static final int FACE_DETECTION_OFF = 0;
     private static final int FACE_DETECTION_ON = 1;
     private static final int FACE_DETECTION_CB_DISABLED = 2;
@@ -1162,7 +1164,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
             cameraUtilProfile("pre-snap");
             mNumSnapshots = 1;
-            if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL){
+            if((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) || mHdr){
                 mNumSnapshots = mParameters.getInt("num-snaps-per-shutter");
             }
             Log.v(TAG, "takePicture for " + mNumSnapshots + " number of snapshots");
@@ -2710,6 +2712,20 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         if (isSupported(redeyeReduction,
             mParameters.getSupportedRedeyeReductionModes())) {
             mParameters.setRedeyeReductionMode(redeyeReduction);
+        }
+
+        //Set HDR Imaging
+        String hdr = mPreferences.getString(
+                CameraSettings.KEY_HIGH_DYNAMIC_RANGE_IMAGING,
+                getString(R.string.pref_camera_hdr_default));
+        if (isSupported(hdr,
+                mParameters.getSupportedHighDynamicRangeImagingModes())) {
+                mParameters.setHighDynamicRangeImaging(hdr);
+                 if(hdr.equals("enable")) {
+                     mHdr = true;
+                 } else {
+                     mHdr = false;
+                 }
         }
 
         //Set Histogram
