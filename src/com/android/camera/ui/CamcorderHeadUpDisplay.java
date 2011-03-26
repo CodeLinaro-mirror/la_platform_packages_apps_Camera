@@ -55,7 +55,8 @@ public class CamcorderHeadUpDisplay extends HeadUpDisplay {
                 CameraSettings.KEY_VIDEO_SIZE,
                 CameraSettings.KEY_VIDEO_ENCODER,
                 CameraSettings.KEY_AUDIO_ENCODER,
-                CameraSettings.KEY_VIDEO_DURATION);
+                CameraSettings.KEY_VIDEO_DURATION,
+                CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE);
 
         mOtherSettings = new OtherSettingsIndicator(context, prefs);
         mOtherSettings.setOnRestorePreferencesClickedRunner(new Runnable() {
