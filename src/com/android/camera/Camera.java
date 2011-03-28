@@ -3198,10 +3198,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         mZoomValue = 0;
 
         if(has3DSupport == true) {
-            if(mMenu.findItem(100) == null)
+            if((mMenu != null) && (mMenu.findItem(100) == null))
                 addModeSwitchMenu();
         }else{
-            if(mMenu.findItem(100) != null)
+            if((mMenu != null) && (mMenu.findItem(100) != null))
                 mMenu.removeItem(100);
         }
 
