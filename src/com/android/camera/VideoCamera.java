@@ -284,6 +284,9 @@ public class VideoCamera extends NoSearchActivity
     // multiple cameras support
     private int mNumberOfCameras;
     private int mCameraId;
+    private int mCameraMode;
+    private Menu mMenu;
+    private boolean mHas3DSupport;
 
     private MyOrientationEventListener mOrientationListener;
     // The device orientation in degrees. Default is unknown.
@@ -390,6 +393,7 @@ public class VideoCamera extends NoSearchActivity
         mPreferences = new ComboPreferences(this);
         CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
         mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
+        mCameraMode = CameraSettings.readPreferredCameraMode(mPreferences);
 
         devlatch = new CountDownLatch(1);
         /*
@@ -1110,7 +1114,7 @@ public class VideoCamera extends NoSearchActivity
         if (mCameraDevice == null) {
             // If the activity is paused and resumed, camera device has been
             // released and we need to open the camera.
-            mCameraDevice = CameraHolder.instance().open(mCameraId, 1);
+            mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
         }
     }
 
@@ -1586,12 +1590,44 @@ public class VideoCamera extends NoSearchActivity
                 }
             }).setIcon(android.R.drawable.ic_menu_camera);
         }
+        mMenu = menu;
+        addModeSwitchMenu();
+    }
+
+    private void addModeSwitchMenu() {
+        mHas3DSupport = CameraHolder.instance().has3DSupport(mCameraId);
+        if(mHas3DSupport == true) {
+            int labelId = R.string.switch_camera_mode_lable;
+            int iconId = android.R.drawable.ic_menu_camera;
+            mMenu.add(Menu.NONE, 100,
+                    MenuHelper.POSITION_SWITCH_CAMERA_MODES,
+                    labelId)
+                .setOnMenuItemClickListener(new OnMenuItemClickListener() {
+                        public boolean onMenuItemClick(MenuItem item) {
+                            switchCameraMode();
+                            return true;
+                        }
+                    }).setIcon(iconId);
+        }
+    }
+
+    private void switchCameraMode() {
+        if(mCameraMode == CameraInfo.CAMERA_SUPPORT_MODE_3D)
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_2D;
+        else
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_3D;
+        switchCameraId(mCameraId);
     }
 
     private void switchCameraId(int cameraId) {
         if (mPausing) return;
         mCameraId = cameraId;
         CameraSettings.writePreferredCameraId(mPreferences, cameraId);
+        boolean has3DSupport = CameraHolder.instance().has3DSupport(mCameraId);
+        if(has3DSupport != true){
+            mCameraMode = CameraInfo.CAMERA_SUPPORT_MODE_2D;
+        }
+        CameraSettings.writePreferredCameraMode(mPreferences, mCameraMode);
 
         // This is similar to what mShutterButton.performClick() does,
         // but not quite the same.
@@ -1606,6 +1642,14 @@ public class VideoCamera extends NoSearchActivity
             stopVideoRecording();
         }
         closeCamera();
+
+        if(has3DSupport == true) {
+            if((mMenu != null) && (mMenu.findItem(100) == null))
+                addModeSwitchMenu();
+        }else{
+            if((mMenu != null) && (mMenu.findItem(100) != null))
+                mMenu.removeItem(100);
+        }
 
         // Reload the preferences.
         mPreferences.setLocalId(this, mCameraId);
