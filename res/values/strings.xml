@@ -429,6 +429,8 @@
     <string name="pref_camera_scenemode_entry_backlight">Backlight</string>
     <!-- Scene mode optimized for taking images of flowers. -->
     <string name="pref_camera_scenemode_entry_flowers">Flowers</string>
+    <!-- Scene mode optimized for taking images of AR. -->
+    <string name="pref_camera_scenemode_entry_ar">AR</string>
 
     <!-- Default auto scene detection setting. -->
     <string name="pref_camera_scenedetect_default" translatable="false">off</string>
