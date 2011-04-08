@@ -118,6 +118,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         Switcher.OnSwitchListener {
 
     private static final String TAG = "camera";
+    private static final String TAG_PROFILE = "camera PROFILE";
 
 /*Histogram variables*/
     private GraphView mGraphView;
@@ -869,7 +870,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
             String touchAfAec = currentTouchAfAecMode();
 
-            Log.e(TAG, "<PROFILE> mAutoFocusTime = " + mAutoFocusTime + "ms");
+            Log.v(TAG, "<PROFILE> mAutoFocusTime = " + mAutoFocusTime + "ms");
             if (mFocusState == FOCUSING_SNAP_ON_FINISH) {
                 // Take the picture no matter focus succeeds or fails. No need
                 // to play the AF sound if we're about to play the shutter
@@ -1123,15 +1124,18 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 }
             }
             long dateTaken = System.currentTimeMillis();
+            cameraUtilProfile("pre set exif");
             if (dateTaken != 0) {
                 String datetime = DateFormat.format("yyyy:MM:dd kk:mm:ss", dateTaken).toString();
                 Log.e(TAG,"datetime : " +  datetime);
                 mParameters.setExifDateTime(datetime);
             }
 
+            cameraUtilProfile("pre set parm");
             mCameraDevice.setParameters(mParameters);
 
             incrementkeypress();
+            cameraUtilProfile("pre set view");
             Size pictureSize = mParameters.getPictureSize();
             mImageWidth = pictureSize.width;
             mImageHeight = pictureSize.height;
@@ -1143,6 +1147,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
 
 
+
+            cameraUtilProfile("pre-snap");
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     mPostViewPictureCallback, new JpegPictureCallback(loc));
             mPreviewing = false;
@@ -1155,6 +1161,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 return;
             }
             mCaptureStartTime = System.currentTimeMillis();
+            cameraUtilProfile("Snap start at");
+
             mPostViewPictureCallbackTime = 0;
             mHeadUpDisplay.setEnabled(false);
             mStatus = SNAPSHOT_IN_PROGRESS;
@@ -1207,6 +1215,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public void onCreate(Bundle icicle) {
         super.onCreate(icicle);
 
+        cameraUtilProfile("Create camera");
         mPreferences = new ComboPreferences(this);
         CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
         mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
@@ -1455,7 +1464,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                  overrideAfHudSettings(null,
                          getString(R.string.pref_camera_facedetection_default));
 
-             } else { 
+             } else {
                  overrideAfHudSettings(null, null);
              }
          }
@@ -1561,7 +1570,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     resetFocusIndicator();
                     doFocus(true);
                     mFocusState = FOCUS_SNAP_IMPENDING;
-                    mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY); 
+                    mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY);
                 }
             }
         }
@@ -1747,6 +1756,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             case R.id.shutter_button:
 
                 if ((mPreviewing) && (mFocusState != FOCUS_SNAP_IMPENDING)) {
+                    cameraUtilProfile("focus button");
                     resetFocusIndicator();
                     doFocus(pressed);
                 }
@@ -1987,9 +1997,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             Log.v(TAG, "Start autofocus.");
             mFocusStartTime = System.currentTimeMillis();
             mFocusState = FOCUSING;
+            cameraUtilProfile("Start autofocus");
             if(mFaceDetect == FACE_DETECTION_OFF)
                 updateFocusIndicator();
             mCameraDevice.autoFocus(mAutoFocusCallback);
+            cameraUtilProfile("post autofocus");
         }
     }
 
@@ -2335,9 +2347,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void ensureCameraDevice() throws CameraHardwareException {
         if (mCameraDevice == null) {
+            cameraUtilProfile("open camera");
             mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
+            cameraUtilProfile("get params");
             mInitialParams = mCameraDevice.getParameters();
         }
+        cameraUtilProfile("camera opended");
     }
 
     private void updateLastImage() {
@@ -2394,6 +2409,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void startPreview() throws CameraHardwareException {
         if (mPausing || isFinishing()) return;
 
+        cameraUtilProfile("start preview & set parms");
         ensureCameraDevice();
 
         // If we're previewing already, stop the preview first (this will blank
@@ -2407,6 +2423,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         mCameraDevice.setErrorCallback(mErrorCallback);
 
         try {
+            cameraUtilProfile("start preview");
             Log.v(TAG, "startPreview");
             mCameraDevice.startPreview();
         } catch (Throwable ex) {
@@ -2721,7 +2738,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
              mParameters.setFaceDetectionMode(faceDetection);
              if(faceDetection.equals(Parameters.FACE_DETECTION_ON)) {
                  mCameraDevice.setFaceDetectionCb(mMetaDataCallback);
-                 mFaceDetect = FACE_DETECTION_ON; 
+                 mFaceDetect = FACE_DETECTION_ON;
              } else {
                  mCameraDevice.setFaceDetectionCb(null);
                  clearFaceRectangles();
@@ -3271,6 +3288,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void cameraUtilProfile( String msg) {
+        Log.e(TAG_PROFILE, " "+ msg +":" + System.currentTimeMillis()/1000.0);
+    }
     @Override
     public void onUserInteraction() {
         super.onUserInteraction();
