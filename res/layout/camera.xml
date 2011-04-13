@@ -70,7 +70,7 @@
                      android:id="@+id/graph_view"
                      android:layout_width="266dip"
                      android:layout_height="266dip"
-                     android:layout_marginTop="310dip"
+                     android:layout_marginTop="15dip"
                      android:layout_marginLeft="15dip" />
                  <TableLayout
                      android:id="@+id/table_seek"
