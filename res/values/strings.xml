@@ -673,6 +673,16 @@
      <string name="pref_camera_facedetection_entry_off">Off</string>
      <string name="pref_camera_facedetection_entry_on">On</string>
 
+     <!-- Default redeye reduction setting. -->
+     <string name="pref_camera_redeyereduction_default" translatable="false">disable</string>
+
+     <!-- Settings screen, Select Redeye Reduction -->
+     <string name="pref_camera_redeyereduction_title">Redeye Reduction</string>
+
+     <!-- Settings menu, redeye reduction choices -->
+     <string name="pref_camera_redeyereduction_entry_enable">Enable</string>
+     <string name="pref_camera_redeyereduction_entry_disable">Disable</string>
+
      <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
      <string name="error_app_unsupported">Unsupported resolution for Video format</string>
 

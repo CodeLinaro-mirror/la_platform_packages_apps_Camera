@@ -2641,6 +2641,15 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mParameters.setMemColorEnhance(mce);
         }
 
+        // Set Redeye Reduction
+        String redeyeReduction = mPreferences.getString(
+                CameraSettings.KEY_REDEYE_REDUCTION,
+                getString(R.string.pref_camera_redeyereduction_default));
+        if (isSupported(redeyeReduction,
+            mParameters.getSupportedRedeyeReductionModes())) {
+            mParameters.setRedeyeReductionMode(redeyeReduction);
+        }
+
         //Set Histogram
         String histogram = mPreferences.getString(
                 CameraSettings.KEY_HISTOGRAM,

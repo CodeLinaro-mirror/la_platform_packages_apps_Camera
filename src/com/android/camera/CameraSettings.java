@@ -65,6 +65,7 @@ public class CameraSettings {
     public static final String KEY_SATURATION = "pref_camera_saturation_key";
     public static final String KEY_SELECTABLE_ZONE_AF = "pref_camera_selectablezoneaf_key";
     public static final String KEY_FACE_DETECTION = "pref_camera_facedetection_key";
+    public static final String KEY_REDEYE_REDUCTION = "pref_camera_redeyereduction_key";
 
     public static final String KEY_CONTINUOUS_AF = "pref_camera_continuousaf_key";
     public static final String KEY_VIDEO_HIGH_FRAME_RATE = "pref_camera_hfr_key";
@@ -185,6 +186,7 @@ public class CameraSettings {
         ListPreference selectableZoneAf = group.findPreference(KEY_SELECTABLE_ZONE_AF);
         ListPreference faceDetection = group.findPreference(KEY_FACE_DETECTION);
         ListPreference hfr = group.findPreference(KEY_VIDEO_HIGH_FRAME_RATE);
+        ListPreference redeyeReduction = group.findPreference(KEY_REDEYE_REDUCTION);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -270,8 +272,6 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                      autoExposure, mParameters.getSupportedAutoexposure());
         }
-
-
         if(continuousAf != null){
             if((mParameters.getSupportedFocusModes() == null) ||
                     (mParameters.getSupportedFocusModes().indexOf(
@@ -279,7 +279,6 @@ public class CameraSettings {
                 removePreference(group, continuousAf.getKey());
             }
         }
-
         if (touchAfAec != null) {
             filterUnsupportedOptions(group,
                     touchAfAec, mParameters.getSupportedTouchAfAec());
@@ -295,6 +294,10 @@ public class CameraSettings {
         if (hfr != null) {
             filterUnsupportedOptions(group,
                     hfr, mParameters.getSupportedVideoHighFrameRateModes());
+        }
+        if (redeyeReduction != null) {
+            filterUnsupportedOptions(group,
+                    redeyeReduction, mParameters.getSupportedRedeyeReductionModes());
         }
     }
 
