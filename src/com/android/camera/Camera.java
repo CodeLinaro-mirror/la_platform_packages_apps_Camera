@@ -2686,6 +2686,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                      //indicate that a touch event has not occured yet
                      mParameters.setTouchIndexAec(-1,-1);
                      mParameters.setTouchIndexAf(-1,-1);
+                     mParameters.set("touchAfAec-dx",String.valueOf(100));
+                     mParameters.set("touchAfAec-dy",String.valueOf(100));
                  }
              }
              else {
