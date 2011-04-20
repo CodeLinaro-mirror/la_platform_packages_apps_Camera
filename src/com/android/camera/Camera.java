@@ -988,6 +988,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     ext = ".raw";
                     store_location = ImageManager.CAMERA_RAW_IMAGE_BUCKET_NAME;
                 }
+                if(mCameraMode == CameraInfo.CAMERA_SUPPORT_MODE_3D){
+                    ext = ".mpo";
+                    store_location = ImageManager.CAMERA_MPO_IMAGE_BUCKET_NAME;
+                }
+
 
                 String title = createName(dateTaken);
                 String filename = title + ext;

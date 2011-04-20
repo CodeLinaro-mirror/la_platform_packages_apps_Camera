@@ -136,6 +136,10 @@ public class ImageManager {
     public static final String CAMERA_RAW_IMAGE_BUCKET_NAME =
             Environment.getExternalStorageDirectory().toString()
             + "/DCIM/Camera/raw";
+    public static final String CAMERA_MPO_IMAGE_BUCKET_NAME =
+            Environment.getExternalStorageDirectory().toString()
+            + "/DCIM/Camera/mpo";
+
     public static final String CAMERA_RAW_IMAGE_BUCKET_ID =
             getBucketId(CAMERA_RAW_IMAGE_BUCKET_NAME);
 
