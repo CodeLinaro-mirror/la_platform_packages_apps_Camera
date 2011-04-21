@@ -124,6 +124,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private static final int STATS_DATA = 257;
     public static int statsdata[] = new int[STATS_DATA];
     public static boolean mHiston = false;
+    public static boolean mBrightnessVisible = true;
 
     private static final int FACE_DETECTION_OFF = 0;
     private static final int FACE_DETECTION_ON = 1;
@@ -1342,12 +1343,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void overrideHudSettings(final String flashMode,
             final String whiteBalance, final String focusMode,
-            final String sceneDetect) {
+            final String sceneDetect, final String exposureCompensation) {
         mHeadUpDisplay.overrideSettings(
                 CameraSettings.KEY_FLASH_MODE, flashMode,
                 CameraSettings.KEY_WHITE_BALANCE, whiteBalance,
                 CameraSettings.KEY_FOCUS_MODE, focusMode,
-                CameraSettings.KEY_SCENE_DETECT, sceneDetect);
+                CameraSettings.KEY_SCENE_DETECT, sceneDetect,
+                CameraSettings.KEY_EXPOSURE, exposureCompensation);
     }
 
     private void updateSceneModeInHud() {
@@ -1358,9 +1360,18 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             overrideHudSettings(getString(R.string.pref_camera_flashmode_default),
                                 getString(R.string.pref_camera_whitebalance_default),
                                 getString(R.string.pref_camera_focusmode_default),
-                                getString(R.string.pref_camera_scenedetect_default));
+                                getString(R.string.pref_camera_scenedetect_default),
+                                getString(R.string.pref_exposure_default));
+            if(brightnessProgressBar != null) {
+                brightnessProgressBar.setVisibility(View.INVISIBLE);
+                mBrightnessVisible = false;
+            }
         } else {
-            overrideHudSettings(null, null, null, null);
+            overrideHudSettings(null, null, null, null, null);
+            if(brightnessProgressBar != null) {
+                brightnessProgressBar.setVisibility(View.VISIBLE);
+                mBrightnessVisible = true;
+            }
         }
           if(!Parameters.SCENE_MODE_AUTO.equals(mSceneMode) &&
              !Parameters.SCENE_MODE_PARTY.equals(mSceneMode)&&
@@ -2538,7 +2549,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
          LeftValue.setVisibility(View.INVISIBLE);
          mskinToneValue = 0;
          mSkinToneSeekBar = false;
-        if(brightnessProgressBar != null)
+        if(brightnessProgressBar != null && mBrightnessVisible)
            brightnessProgressBar.setVisibility(View.VISIBLE);
     }
     private void updateCameraParametersPreference() {
