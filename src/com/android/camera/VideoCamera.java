@@ -1795,6 +1795,35 @@ public class VideoCamera extends NoSearchActivity
         mMediaRecorder.setOrientationHint(rotation);
         mOrientationHint = rotation;
 
+        // If store location enabled, read location details from location
+        // manager
+        Log.v(TAG, "Store latitude and longitude information");
+
+        Location loc = null;
+        if (mRecordLocation) {
+            loc = getCurrentLocation();
+        }
+
+        if (loc != null) {
+            double lat = loc.getLatitude();
+            double lon = loc.getLongitude();
+            boolean hasLatLon = (lat != 0.0d) || (lon != 0.0d);
+
+            Log.e(TAG, "in capture lat = " + lat + " lon = " + lon);
+
+            if (hasLatLon) {
+                //convert floating to fixed point numbers
+                int lat_fp = (int) (lat * (1 << 16));
+                int lon_fp = (int) (lon * (1 << 16));
+
+                Log.e(TAG, "fixed point in capture lat = " + lat_fp + " lon = " + lon_fp);
+                Log.e(TAG, "int value in capture lat = " + (lat_fp >> 16) + " lon = " + (lon_fp >> 16));
+
+                mMediaRecorder.setParamLatitude(lat_fp);
+                mMediaRecorder.setParamLongitude(lon_fp);
+             }
+        }
+
         try {
             mMediaRecorder.prepare();
         } catch (IOException e) {
