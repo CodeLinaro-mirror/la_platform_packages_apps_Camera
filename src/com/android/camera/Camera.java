@@ -2579,7 +2579,17 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         Size size = mParameters.getPictureSize();
         PreviewFrameLayout frameLayout =
                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
-        frameLayout.setAspectRatio((double) size.width / size.height);
+        CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+        int degrees = Util.getDisplayRotation(this);
+
+        // If Camera orientation and display Orientation is not aligned,
+        // FrameLayout's Aspect Ration needs to be rotated
+        if(((info.orientation - degrees + 360)%180) == 90) {
+            frameLayout.setAspectRatio((double) size.height / size.width);
+        } else {
+            frameLayout.setAspectRatio((double) size.width / size.height);
+        }
+
         // Set a preview size that is closest to the viewfinder height and has
         // the right aspect ratio.
         List<Size> sizes = mParameters.getSupportedPreviewSizes();
