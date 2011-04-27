@@ -67,6 +67,7 @@ public class CameraSettings {
     public static final String KEY_FACE_DETECTION = "pref_camera_facedetection_key";
 
     public static final String KEY_CONTINUOUS_AF = "pref_camera_continuousaf_key";
+    public static final String KEY_VIDEO_HIGH_FRAME_RATE = "pref_camera_hfr_key";
 
     private static final String VIDEO_QUALITY_HIGH = "high";
     private static final String VIDEO_QUALITY_MMS = "mms";
@@ -183,6 +184,7 @@ public class CameraSettings {
         ListPreference continuousAf = group.findPreference(KEY_CONTINUOUS_AF);
         ListPreference selectableZoneAf = group.findPreference(KEY_SELECTABLE_ZONE_AF);
         ListPreference faceDetection = group.findPreference(KEY_FACE_DETECTION);
+        ListPreference hfr = group.findPreference(KEY_VIDEO_HIGH_FRAME_RATE);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -289,6 +291,10 @@ public class CameraSettings {
         if (faceDetection != null) {
             filterUnsupportedOptions(group,
                     faceDetection, mParameters.getSupportedFaceDetectionModes());
+        }
+        if (hfr != null) {
+            filterUnsupportedOptions(group,
+                    hfr, mParameters.getSupportedVideoHighFrameRateModes());
         }
     }
 

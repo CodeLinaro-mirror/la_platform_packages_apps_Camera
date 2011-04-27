@@ -288,6 +288,8 @@ public class VideoCamera extends NoSearchActivity
     private Switcher mSwitcher;
     private boolean mRecordingTimeCountsDown = false;
     private boolean mUnsupportedResolution = false;
+    private boolean mUnsupportedHFRVideoSize = false;
+    private boolean mUnsupportedHFRVideoCodec = false;
 
     private final ArrayList<MenuItem> mGalleryItems = new ArrayList<MenuItem>();
 
@@ -1684,7 +1686,9 @@ public class VideoCamera extends NoSearchActivity
         // Unlock the camera object before passing it to media recorder.
         mCameraDevice.unlock();
         mMediaRecorder.setCamera(mCameraDevice);
-        mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
+        String hfr = mParameters.getVideoHighFrameRate();
+        if(("off".equals(hfr)))
+            mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         if(mProfile != null){
            try {
@@ -1703,11 +1707,13 @@ public class VideoCamera extends NoSearchActivity
             mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
             mMediaRecorder.setVideoEncodingBitRate(mVideoBitrate);
             mMediaRecorder.setVideoEncoder(mVideoEncoder);
-            try {
-            mMediaRecorder.setAudioEncoder(mAudioEncoder);
-            } catch (RuntimeException exception) {
-              releaseMediaRecorder();
-              return;
+            if(("off".equals(hfr))) {
+                try {
+                mMediaRecorder.setAudioEncoder(mAudioEncoder);
+                } catch (RuntimeException exception) {
+                  releaseMediaRecorder();
+                  return;
+                }
             }
             Log.v(TAG, "Custom format " +
                        " output format " + OUTPUT_FORMAT_TABLE.get(mOutputFormat) +
@@ -2030,6 +2036,20 @@ public class VideoCamera extends NoSearchActivity
             return;
         }
 
+        if( mUnsupportedHFRVideoSize == true) {
+            Log.v(TAG, "Unsupported HFR and video size combinations");
+            Toast.makeText(VideoCamera.this, R.string.error_app_unsupported_hfr,
+            Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if( mUnsupportedHFRVideoCodec == true) {
+            Log.v(TAG, "Unsupported HFR and video codec combinations");
+            Toast.makeText(VideoCamera.this, R.string.error_app_unsupported_hfr_codec,
+            Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         initializeRecorder();
 
         if (mUnsupportedResolution == true) {
@@ -2321,6 +2341,7 @@ public class VideoCamera extends NoSearchActivity
             videoHeight = mVideoHeight;
             mParameters.setPreviewFrameRate(mVideoFps);
         }
+
         if( ((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
             mParameters.setPreviewSize(768, 432);
         else
@@ -2330,6 +2351,32 @@ public class VideoCamera extends NoSearchActivity
         mParameters.set("record-size", recordSize);
 
         updateProfileInHud();
+
+        mUnsupportedHFRVideoSize = false;
+        mUnsupportedHFRVideoCodec = false;
+        // Set High Frame Rate.
+        String HighFrameRate = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                getString(R.string.pref_camera_hfr_default));
+        if(!("off".equals(HighFrameRate))){
+            if ( !((videoWidth == 640 && videoHeight == 480) ||
+                   (videoWidth == 800 && videoHeight == 480))) {
+                mUnsupportedHFRVideoSize = true;
+            } else {
+                if (isSupported(HighFrameRate,
+                    mParameters.getSupportedVideoHighFrameRateModes())) {
+                    mParameters.setVideoHighFrameRate(HighFrameRate);
+                }
+            }
+            if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
+                mUnsupportedHFRVideoCodec = true;
+            }
+        } else {
+            if (isSupported(HighFrameRate,
+                mParameters.getSupportedVideoHighFrameRateModes())) {
+                mParameters.setVideoHighFrameRate(HighFrameRate);
+            }
+        }
 
         // Set flash mode.
         String flashMode = mPreferences.getString(

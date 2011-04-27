@@ -571,6 +571,24 @@
      <string name="pref_camera_mce_value_enable">enable</string>
      <string name="pref_camera_mce_value_disable">disable</string>
 
+     <!-- Default hfr setting. Do not translate. -->
+     <string name="pref_camera_hfr_default">off</string>
+
+     <!-- Settings screen, Select hfr title -->
+     <string name="pref_camera_hfr_title">Video High FrameRate</string>
+
+     <!-- Settings screen, hfr radio button choices -->
+     <string name="pref_camera_hfr_entry_off">Off</string>
+     <string name="pref_camera_hfr_entry_2x">60</string>
+     <string name="pref_camera_hfr_entry_3x">90</string>
+     <string name="pref_camera_hfr_entry_4x">120</string>
+
+     <!-- HFR entry values. Do not translate. -->
+     <string name="pref_camera_hfr_value_off">off</string>
+     <string name="pref_camera_hfr_value_2x">60</string>
+     <string name="pref_camera_hfr_value_3x">90</string>
+     <string name="pref_camera_hfr_value_4x">120</string>
+
      <!-- Default auto histogram setting. Do not translate. -->
      <string name="pref_camera_histogram_default">disable</string>
 
@@ -658,8 +676,13 @@
      <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
      <string name="error_app_unsupported">Unsupported resolution for Video format</string>
 
-     <!-- The message is shown in dialog when the app encounters an unsupported resolution for Video format -->
+     <!-- The message is shown in dialog when the app encounters an jpeg qualityn for picture size -->
      <string name="error_app_unsupported_jpeg">Unsupported Jpeg Quality for this picture size</string>
 
+     <!-- The message is shown in dialog when the app encounters an unsupported resolution for HFR mode -->
+     <string name="error_app_unsupported_hfr">Only VGA and WVGA are supported when HFR is ON</string>
+
+     <!-- The message is shown in dialog when the app encounters an unsupported video codec for HFR mode -->
+     <string name="error_app_unsupported_hfr_codec">Only H264 video encoding is supported when HFR is ON</string>
 
 </resources>
