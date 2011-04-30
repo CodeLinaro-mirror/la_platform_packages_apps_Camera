@@ -462,6 +462,14 @@
     <string name="pref_camera_continuousaf_entry_off">Off</string>
     <string name="pref_camera_continuousaf_entry_on">On</string>
 
+    <!-- Denoise Settings screen, setting title text -->
+    <string name="pref_camera_denoise_title">Wavelet Denoise Mode</string>
+    <string name="pref_camera_denoise_default" translatable="false">denoise-off</string>
+
+    <!-- Denoise Settings screen, Record location dialog choices -->
+    <string name="pref_camera_denoise_entry_off">Off</string>
+    <string name="pref_camera_denoise_entry_on">On</string>
+
     <!-- Message to show when there's no lat/lng information in the image -->
     <!-- Title of Details dialog  -->
     <!-- Label in message of Details dialog  -->
