@@ -2875,7 +2875,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     whiteBalance = Parameters.WHITE_BALANCE_AUTO;
                 }
             }
-
+            // Set Wavelet denoise mode
+            if (mParameters.getSupportedDenoiseModes() != null) {
+                String Denoise = mPreferences.getString( CameraSettings.KEY_DENOISE,
+                                 getString(R.string.pref_camera_denoise_default));
+                                 mParameters.setDenoise(Denoise);
+            }
             // Set focus mode.
             mFocusMode = mPreferences.getString(
                     CameraSettings.KEY_FOCUS_MODE,
