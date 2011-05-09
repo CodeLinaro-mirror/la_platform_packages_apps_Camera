@@ -118,6 +118,12 @@ public class CameraHolder {
         return false;
     }
 
+    public boolean hasZSLSupport(int cameraId) {
+        if((mInfo[cameraId].mode & CameraInfo.CAMERA_SUPPORT_MODE_ZSL) == CameraInfo.CAMERA_SUPPORT_MODE_ZSL)
+                return true;
+        return false;
+    }
+
     public synchronized android.hardware.Camera open(int cameraId, int mode)
             throws CameraHardwareException {
         Assert(mUsers == 0);

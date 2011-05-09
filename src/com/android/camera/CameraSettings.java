@@ -52,6 +52,7 @@ public class CameraSettings {
     public static final String KEY_EXPOSURE = "pref_camera_exposure_key";
     public static final String KEY_CAMERA_ID = "pref_camera_id_key";
     public static final String KEY_CAMERA_MODE = "pref_camera_mode_key";
+    public static final String KEY_SNAPSHOT_MODE = "pref_snapshot_mode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
     public static final String KEY_MEMORY_COLOR_ENHANCEMENT = "pref_camera_mce_key";
@@ -510,6 +511,16 @@ public class CameraSettings {
             int cameraMode) {
         Editor editor = pref.edit();
         editor.putString(KEY_CAMERA_MODE, Integer.toString(cameraMode));
+        editor.apply();
+    }
+    public static int readPreferredSnapshotMode(SharedPreferences pref) {
+        return Integer.parseInt(pref.getString(KEY_SNAPSHOT_MODE, "4"));
+    }
+
+    public static void writePreferredSnapshotMode(SharedPreferences pref,
+            int snapshotMode) {
+        Editor editor = pref.edit();
+        editor.putString(KEY_SNAPSHOT_MODE, Integer.toString(snapshotMode));
         editor.apply();
     }
 }
