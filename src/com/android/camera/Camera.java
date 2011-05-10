@@ -2261,6 +2261,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
 
     private void doSnap() {
+        // Check if the storage is available before do snapshot
+        if (mPicturesRemaining <= 0) return;
         if (mHeadUpDisplay.collapse()) return;
         if(mUnsupportedJpegQuality == true) {
             Toast toast = Toast.makeText(this, R.string.error_app_unsupported_jpeg,
