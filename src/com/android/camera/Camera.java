@@ -2376,11 +2376,10 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void ensureCameraDevice() throws CameraHardwareException {
         if (mCameraDevice == null) {
             cameraUtilProfile("open camera");
-            mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
-            cameraUtilProfile("get params");
             int cameraMode = mCameraMode | mSnapshotMode;
             Log.v(TAG, "opening camera device with mode: " + cameraMode);
             mCameraDevice = CameraHolder.instance().open(mCameraId, cameraMode);
+            cameraUtilProfile("get params");
             mInitialParams = mCameraDevice.getParameters();
         }
         cameraUtilProfile("camera opended");
