@@ -2387,10 +2387,7 @@ public class VideoCamera extends NoSearchActivity
             mParameters.setPreviewFrameRate(mVideoFps);
         }
 
-        if( ((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
-            mParameters.setPreviewSize(768, 432);
-        else
-            mParameters.setPreviewSize(videoWidth, videoHeight);
+        mParameters.setPreviewSize(videoWidth, videoHeight);
 
         String recordSize = videoWidth + "x" + videoHeight;
         mParameters.set("record-size", recordSize);
