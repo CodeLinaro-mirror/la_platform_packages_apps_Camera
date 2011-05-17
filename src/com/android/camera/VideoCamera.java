@@ -1703,8 +1703,9 @@ public class VideoCamera extends NoSearchActivity
         mCameraDevice.unlock();
         mMediaRecorder.setCamera(mCameraDevice);
         String hfr = mParameters.getVideoHighFrameRate();
-        if(("off".equals(hfr)))
+        if((hfr == null) || ("off".equals(hfr)))
             mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
+
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
         if(mProfile != null){
            try {
@@ -1723,7 +1724,7 @@ public class VideoCamera extends NoSearchActivity
             mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
             mMediaRecorder.setVideoEncodingBitRate(mVideoBitrate);
             mMediaRecorder.setVideoEncoder(mVideoEncoder);
-            if(("off".equals(hfr))) {
+            if((hfr == null)|| ("off".equals(hfr))) {
                 try {
                 mMediaRecorder.setAudioEncoder(mAudioEncoder);
                 } catch (RuntimeException exception) {
