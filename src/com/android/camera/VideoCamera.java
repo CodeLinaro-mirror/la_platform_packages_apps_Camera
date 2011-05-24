@@ -1722,6 +1722,14 @@ public class VideoCamera extends NoSearchActivity
             mMediaRecorder.setMaxDuration(mMaxVideoDurationInMs);
             mMediaRecorder.setVideoFrameRate(mVideoFps);
             mMediaRecorder.setVideoSize(mVideoWidth, mVideoHeight);
+            if(hfr != null) {
+                if ("60".equals(hfr))
+                    mVideoBitrate = 2 * mVideoBitrate;
+                else if ("90".equals(hfr))
+                    mVideoBitrate = 3 * mVideoBitrate;
+                else if ("120".equals(hfr))
+                    mVideoBitrate = 4 * mVideoBitrate;
+            }
             mMediaRecorder.setVideoEncodingBitRate(mVideoBitrate);
             mMediaRecorder.setVideoEncoder(mVideoEncoder);
             if((hfr == null)|| ("off".equals(hfr))) {
