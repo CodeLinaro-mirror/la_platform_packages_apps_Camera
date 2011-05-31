@@ -2410,22 +2410,35 @@ public class VideoCamera extends NoSearchActivity
                 CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
                 getString(R.string.pref_camera_hfr_default));
         if(!("off".equals(HighFrameRate))){
-            if ( !((videoWidth == 640 && videoHeight == 480) ||
-                   (videoWidth == 800 && videoHeight == 480))) {
-                mUnsupportedHFRVideoSize = true;
-            } else {
+            mUnsupportedHFRVideoSize = true;
+            String hfrsize = videoWidth+"x"+videoHeight;
+            Log.v(TAG, "current set resolution is : "+hfrsize);
+            try {
+                for(Size size :  mParameters.getSupportedHfrSizes()){
+                   if(size != null) {
+                       Log.v(TAG, "supported hfr size : "+ size.width+ " "+size.height);
+                       if(videoWidth == size.width && videoHeight == size.height) {
+                           mUnsupportedHFRVideoSize = false;
+                           Log.v(TAG,"Current hfr resolution is supported");
+                           break;
+                       }
+                   }
+               }
+            } catch (NullPointerException e){
+                Log.e(TAG, "supported hfr sizes is null");
+            }
+
+            if(mUnsupportedHFRVideoSize)
+                Log.e(TAG,"Unsupported hfr resolution");
+            else {
                 if (isSupported(HighFrameRate,
                     mParameters.getSupportedVideoHighFrameRateModes())) {
                     mParameters.setVideoHighFrameRate(HighFrameRate);
                 }
             }
+
             if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
                 mUnsupportedHFRVideoCodec = true;
-            }
-        } else {
-            if (isSupported(HighFrameRate,
-                mParameters.getSupportedVideoHighFrameRateModes())) {
-                mParameters.setVideoHighFrameRate(HighFrameRate);
             }
         }
 
