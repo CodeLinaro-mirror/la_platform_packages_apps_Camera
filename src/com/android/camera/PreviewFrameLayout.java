@@ -23,6 +23,7 @@ import android.util.DisplayMetrics;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.util.Log;
+import android.hardware.Camera.CameraInfo;
 
 /**
  * A layout which handles the preview aspect ratio and the position of
@@ -76,10 +77,11 @@ public class PreviewFrameLayout extends ViewGroup {
         }
     }
 
-    public void setAspectRatio(double ratio) {
+    public void setAspectRatio(double ratio, int mode) {
         if (ratio <= 0.0) throw new IllegalArgumentException();
 
-        if (mAspectRatio != ratio) {
+        if ( (mAspectRatio != ratio) ||
+            (mode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL )) {
             mAspectRatio = ratio;
             requestLayout();
         }
