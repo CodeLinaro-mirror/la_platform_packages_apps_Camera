@@ -2589,9 +2589,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // If Camera orientation and display Orientation is not aligned,
         // FrameLayout's Aspect Ration needs to be rotated
         if(((info.orientation - degrees + 360)%180) == 90) {
-            frameLayout.setAspectRatio((double) size.height / size.width);
+            frameLayout.setAspectRatio(((double) size.height / size.width), mSnapshotMode);
         } else {
-            frameLayout.setAspectRatio((double) size.width / size.height);
+            frameLayout.setAspectRatio(((double) size.width / size.height), mSnapshotMode);
         }
 
         // Set a preview size that is closest to the viewfinder height and has
