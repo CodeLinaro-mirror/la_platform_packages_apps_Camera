@@ -315,6 +315,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private int mCameraMode;
     private Menu mMenu;
     private boolean mHas3DSupport;
+    private int mSnapshotMode;
+    private boolean mHasZSLSupport;
+    private int mNumSnapshots = 1;
 
     private int mImageWidth = 0;
     private int mImageHeight = 0;
@@ -747,6 +750,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             if (mPausing) {
                 return;
             }
+            Log.v(TAG, "onPictureTaken: snapshot number received: " + mNumSnapshots);
+            if(mNumSnapshots > 0) mNumSnapshots--;
+            Log.v(TAG, "onPictureTaken: snapshots pending: " + mNumSnapshots);
 
             mJpegPictureCallbackTime = System.currentTimeMillis();
             // If postview callback has arrived, the captured image is displayed
@@ -765,29 +771,32 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
             Log.v(TAG, "mPictureDisplayedToJpegCallbackTime = "
                     + mPictureDisplayedToJpegCallbackTime + "ms");
-            mHeadUpDisplay.setEnabled(true);
+            if(mNumSnapshots == 0 && mHeadUpDisplay != null)
+                mHeadUpDisplay.setEnabled(true);
 
             if (mShutterupTime != 0)
                 Log.e(TAG,"<PROFILE> Snapshot to Snapshot Latency = "
                         + (mJpegPictureCallbackTime - mShutterupTime) + " ms");
 
 
-            if (!mIsImageCaptureIntent) {
-                String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+            if(mNumSnapshots == 0) {
+                if (!mIsImageCaptureIntent) {
+                    String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
 
-                if((pictureFormat == null) ||
+                    if((pictureFormat == null) ||
                         PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)){
-                    // We want to show the taken picture for a while, so we wait
-                    // for at least 1.2 second before restarting the preview.
-                   long delay = 1200 - mPictureDisplayedToJpegCallbackTime;
-                   if (delay < 0) {
-                        restartPreview();
-                    } else {
-                        mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                        // We want to show the taken picture for a while, so we wait
+                        // for at least 1.2 second before restarting the preview.
+                       long delay = 1200 - mPictureDisplayedToJpegCallbackTime;
+                       if (delay < 0) {
+                            restartPreview();
+                        } else {
+                            mHandler.sendEmptyMessageDelayed(RESTART_PREVIEW, delay);
+                        }
                     }
-                }
-                if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
-                    mHandler.sendEmptyMessage(RESTART_PREVIEW);
+                    if(PIXEL_FORMAT_RAW.equalsIgnoreCase(pictureFormat)){
+                        mHandler.sendEmptyMessage(RESTART_PREVIEW);
+                    }
                 }
             }
 
@@ -815,7 +824,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mJpegPictureCallbackTime = 0;
             }
 
-            decrementkeypress();
+            if(mNumSnapshots == 0)
+                decrementkeypress();
         }
         }
      private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
@@ -995,7 +1005,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
 
                 String title = createName(dateTaken);
-                String filename = title + ext;
+                String filename = title + "_" + mNumSnapshots + ext;
+                Log.v(TAG,"storeImage: filename = " + filename);
                 int[] degree = new int[1];
                 mLastContentUri = ImageManager.addImage(
                         mContentResolver,
@@ -1143,7 +1154,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                     mGraphView.setVisibility(View.INVISIBLE);
             }
 
-
+            mNumSnapshots = 1;
+            if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL){
+                mNumSnapshots = mParameters.getInt("num-snaps-per-shutter");
+            }
+            Log.v(TAG, "takePicture for " + mNumSnapshots + " number of snapshots");
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     mPostViewPictureCallback, new JpegPictureCallback(loc));
             mPreviewing = false;
@@ -1212,6 +1227,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
         mCameraId = CameraSettings.readPreferredCameraId(mPreferences);
         mCameraMode = CameraSettings.readPreferredCameraMode(mPreferences);
+        mSnapshotMode = CameraSettings.readPreferredSnapshotMode(mPreferences);
         devlatch = new CountDownLatch(1);
 
         /*
@@ -2349,6 +2365,13 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     private void ensureCameraDevice() throws CameraHardwareException {
         if (mCameraDevice == null) {
             mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
+<<<<<<< HEAD:src/com/android/camera/Camera.java
+=======
+            cameraUtilProfile("get params");
+            int cameraMode = mCameraMode | mSnapshotMode;
+            Log.v(TAG, "opening camera device with mode: " + cameraMode);
+            mCameraDevice = CameraHolder.instance().open(mCameraId, cameraMode);
+>>>>>>> cb6bf09... Add support for ZSL snapshot mode.:src/com/android/camera/Camera.java
             mInitialParams = mCameraDevice.getParameters();
         }
     }
@@ -3196,6 +3219,33 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
         mMenu = menu;
         addModeSwitchMenu();
+        addSnapshotModeSwitchMenu();
+    }
+
+    private void addSnapshotModeSwitchMenu() {
+        mHasZSLSupport = CameraHolder.instance().hasZSLSupport(mCameraId);
+        if(mHasZSLSupport == true) {
+            int labelId = R.string.switch_snapshot_mode_lable;
+            int iconId = android.R.drawable.ic_menu_camera;
+            mMenu.add(Menu.NONE, 200,
+                    MenuHelper.POSITION_SWITCH_SNAPSHOT_MODES,
+                    labelId)
+                    .setOnMenuItemClickListener(new OnMenuItemClickListener() {
+                public boolean onMenuItemClick(MenuItem item) {
+                    switchSnapshotMode();
+                    return true;
+                }
+            }).setIcon(iconId);
+        }
+    }
+
+    private void switchSnapshotMode() {
+        if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL)
+            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
+        else
+            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
+        switchCameraId(mCameraId);
+
     }
 
     private void addModeSwitchMenu() {
@@ -3233,6 +3283,12 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
         CameraSettings.writePreferredCameraMode(mPreferences, mCameraMode);
 
+        boolean hasZSLSupport = CameraHolder.instance().hasZSLSupport(mCameraId);
+        if(hasZSLSupport != true){
+            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
+        }
+        CameraSettings.writePreferredSnapshotMode(mPreferences, mSnapshotMode);
+
         stopPreview();
         closeCamera();
 
@@ -3249,6 +3305,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }else{
             if((mMenu != null) && (mMenu.findItem(100) != null))
                 mMenu.removeItem(100);
+        }
+
+        if(hasZSLSupport == true) {
+            if((mMenu != null) && (mMenu.findItem(200) == null))
+                addSnapshotModeSwitchMenu();
+        }else{
+            if((mMenu != null) && (mMenu.findItem(200) != null))
+                mMenu.removeItem(200);
         }
 
         // Reload the preferences.
