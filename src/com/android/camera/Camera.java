@@ -2364,14 +2364,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private void ensureCameraDevice() throws CameraHardwareException {
         if (mCameraDevice == null) {
-            mCameraDevice = CameraHolder.instance().open(mCameraId, mCameraMode);
-<<<<<<< HEAD:src/com/android/camera/Camera.java
-=======
-            cameraUtilProfile("get params");
             int cameraMode = mCameraMode | mSnapshotMode;
             Log.v(TAG, "opening camera device with mode: " + cameraMode);
             mCameraDevice = CameraHolder.instance().open(mCameraId, cameraMode);
->>>>>>> cb6bf09... Add support for ZSL snapshot mode.:src/com/android/camera/Camera.java
             mInitialParams = mCameraDevice.getParameters();
         }
     }
