@@ -2439,18 +2439,14 @@ public class VideoCamera extends NoSearchActivity
 
             if(mUnsupportedHFRVideoSize)
                 Log.e(TAG,"Unsupported hfr resolution");
-            else {
-                if (isSupported(HighFrameRate,
-                    mParameters.getSupportedVideoHighFrameRateModes())) {
-                    mParameters.setVideoHighFrameRate(HighFrameRate);
-                }
-            }
-
             if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
                 mUnsupportedHFRVideoCodec = true;
             }
         }
-
+        if (isSupported(HighFrameRate,
+                mParameters.getSupportedVideoHighFrameRateModes())) {
+            mParameters.setVideoHighFrameRate(HighFrameRate);
+        }
         // Set flash mode.
         String flashMode = mPreferences.getString(
                 CameraSettings.KEY_VIDEOCAMERA_FLASH_MODE,
