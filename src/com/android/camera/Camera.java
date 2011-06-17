@@ -1589,16 +1589,6 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 }
                 mHeadUpDisplay.setOrientation(mOrientationCompensation);
             }
-
-            String touchAfAec = currentTouchAfAecMode();
-            if (touchAfAec != null) {
-                if (touchAfAec.equals(Parameters.TOUCH_AF_AEC_ON)) {
-                    resetFocusIndicator();
-                    doFocus(true);
-                    mFocusState = FOCUS_SNAP_IMPENDING;
-                    mHandler.sendEmptyMessageDelayed(CLEAR_FOCUS_INDICATOR, CLEAR_DELAY);
-                }
-            }
         }
     }
 
