@@ -203,8 +203,11 @@ public class CameraHolder {
         // We allow (mUsers == 0) for the convenience of the calling activity.
         // The activity may not have a chance to call open() before the user
         // choose the menu item to switch to another activity.
-        Assert(mUsers == 1 || mUsers == 0);
-        // Keep the camera instance for 3 seconds.
-        mKeepBeforeTime = System.currentTimeMillis() + 3000;
+        if((mCameraMode & CameraInfo.CAMERA_SUPPORT_MODE_ZSL) != CameraInfo.CAMERA_SUPPORT_MODE_ZSL){
+            //Always set this value in ZSL mode
+            Assert(mUsers == 1 || mUsers == 0);
+            // Keep the camera instance for 3 seconds.
+            mKeepBeforeTime = System.currentTimeMillis() + 3000;
+        }
     }
 }
