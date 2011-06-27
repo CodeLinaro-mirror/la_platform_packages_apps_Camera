@@ -2843,7 +2843,15 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 CameraSettings.KEY_PICTURE_FORMAT,
                 getString(R.string.pref_camera_picture_format_default));
         mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
-
+        if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL && mParameters.get(KEY_PICTURE_FORMAT).equals("raw")){
+            Toast toast = Toast.makeText(this, "Zsl Mode: Picture format raw is not supported",
+                          Toast.LENGTH_SHORT);
+            toast.show();
+            Editor editor = mPreferences.edit();
+            editor.putString(CameraSettings.KEY_PICTURE_FORMAT,"jpeg");
+            editor.apply();
+            mHeadUpDisplay.overrideSettings(CameraSettings.KEY_PICTURE_FORMAT, "jpeg");
+        }
         if (mHeadUpDisplay != null) {
             updateSceneModeInHud();
             updateAfSettingsInHud();
