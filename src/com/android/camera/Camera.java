@@ -109,6 +109,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Paint.Align;
+import android.graphics.ImageFormat;
+import android.os.SystemProperties;
 
 
 
@@ -2625,6 +2627,14 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mCameraDevice.setParameters(mParameters);
                 mParameters = mCameraDevice.getParameters();
             }
+        }
+
+        // To set preview format as YV12 , run command
+        // "adb shell setprop "debug.camera.yv12" true"
+        String yv12formatset = SystemProperties.get("debug.camera.yv12");
+        if(yv12formatset.equals("true")) {
+            Log.e(TAG, "preview format set to YV12");
+            mParameters.setPreviewFormat (ImageFormat.YV12);
         }
 
         // Since change scene mode may change supported values,
