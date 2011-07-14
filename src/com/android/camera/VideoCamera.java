@@ -32,6 +32,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.SharedPreferences.Editor;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.BitmapFactory;
@@ -188,7 +189,7 @@ public class VideoCamera extends NoSearchActivity
     private int mVideoBitrate;
     private String mOutputFormat = "3gp";
     private int mVideoFps = 30;
-
+    private String default_3D_videoSize = "1280x720";
     private boolean mZooming = false;
     private boolean mSmoothZoomSupported = false;
     private int mZoomValue;  // The current zoom value.
@@ -494,7 +495,6 @@ public class VideoCamera extends NoSearchActivity
                 findViewById(R.id.frame_layout);
         mPreviewFrameLayout.setOnSizeChangedListener(this);
         resizeForPreviewAspectRatio();
-
         mVideoPreview = (SurfaceView) findViewById(R.id.camera_preview);
         mVideoFrame = (ImageView) findViewById(R.id.video_frame);
 
@@ -1157,10 +1157,14 @@ public class VideoCamera extends NoSearchActivity
                         CameraSettings.KEY_AUDIO_ENCODER,
                         getString(R.string.pref_camera_audioencoder_default));
 
+            if(mCameraMode == CameraInfo.CAMERA_SUPPORT_MODE_3D){
+                Editor editor = mPreferences.edit();
+                editor.putString(CameraSettings.KEY_VIDEO_SIZE, default_3D_videoSize);
+                editor.apply();
+            }
             String videoQuality = mPreferences.getString(
                      CameraSettings.KEY_VIDEO_SIZE,
                         getString(R.string.pref_camera_videosize_default));
-
             StringTokenizer tokenizer = null;
             if(videoQuality != null &&
                         ( tokenizer = new StringTokenizer(
@@ -1168,12 +1172,11 @@ public class VideoCamera extends NoSearchActivity
                 mVideoWidth = Integer.parseInt(tokenizer.nextToken());
                 mVideoHeight = Integer.parseInt(tokenizer.nextToken());
                 mVideoBitrate = VIDEOQUALITY_BITRATE_TABLE.get(videoQuality);
-            } else {
+                } else {
                 mVideoWidth = 320;
                 mVideoHeight = 240;
                 mVideoBitrate = 320000;
             }
-
             mVideoEncoder = VIDEO_ENCODER_TABLE.get(videoEncoder);
             mAudioEncoder = AUDIO_ENCODER_TABLE.get(audioEncoder);
 
@@ -2393,8 +2396,10 @@ public class VideoCamera extends NoSearchActivity
 
     private void setCameraParameters() {
         mParameters = mCameraDevice.getParameters();
-
+        Size previewSize = mParameters.getPreviewSize();
         int videoWidth, videoHeight;
+        mVideoWidth = previewSize.width;
+        mVideoHeight = previewSize.height;
         if(mProfile != null) {
             videoWidth = mProfile.videoFrameWidth;
             videoHeight = mProfile.videoFrameHeight;
@@ -2403,16 +2408,14 @@ public class VideoCamera extends NoSearchActivity
             videoWidth = mVideoWidth;
             videoHeight = mVideoHeight;
             mParameters.setPreviewFrameRate(mVideoFps);
-        }
-
+       }
         if( ((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
             mParameters.setPreviewSize(768, 432);
         else
             mParameters.setPreviewSize(videoWidth, videoHeight);
-
+        mParameters.setPreviewSize(videoWidth, videoHeight);
         String recordSize = videoWidth + "x" + videoHeight;
         mParameters.set("record-size", recordSize);
-
         updateProfileInHud();
 
         mUnsupportedHFRVideoSize = false;
