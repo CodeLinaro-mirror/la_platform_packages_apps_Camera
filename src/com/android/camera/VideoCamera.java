@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2007 The Android Open Source Project
+* Copyright (C) 2007 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may not
  * use this file except in compliance with the License. You may obtain a copy of
@@ -241,6 +241,8 @@ public class VideoCamera extends NoSearchActivity
             AUDIO_ENCODER_TABLE = new DefaultHashMap<String, Integer>();
     private static final DefaultHashMap<String, Integer>
             VIDEOQUALITY_BITRATE_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, String>
+            HFR_SIZES = new DefaultHashMap<String, String>();
 
     static {
         OUTPUT_FORMAT_TABLE.put("3gp", MediaRecorder.OutputFormat.THREE_GPP);
@@ -273,6 +275,11 @@ public class VideoCamera extends NoSearchActivity
         VIDEOQUALITY_BITRATE_TABLE.put("320x240",  512000);
         VIDEOQUALITY_BITRATE_TABLE.put("176x144",  192000);
         VIDEOQUALITY_BITRATE_TABLE.putDefault(320000);
+
+        HFR_SIZES.put("800x480", "WVGA");
+        HFR_SIZES.put("640x480", "VGA");
+        HFR_SIZES.put("432x240", "WQVGA");
+        HFR_SIZES.put("320x240", "QVGA");
 
 
     }
@@ -2104,8 +2111,20 @@ public class VideoCamera extends NoSearchActivity
 
         if( mUnsupportedHFRVideoSize == true) {
             Log.v(TAG, "Unsupported HFR and video size combinations");
-            Toast.makeText(VideoCamera.this, R.string.error_app_unsupported_hfr,
-            Toast.LENGTH_SHORT).show();
+            mParameters = mCameraDevice.getParameters();
+            String errorMsg = "Only ";
+            List<Size> sizeList =  mParameters.getSupportedHfrSizes();
+            for(int i=1,n=sizeList.size(); i <= n; i++){
+               if(i != n){
+                   errorMsg = errorMsg +
+                       HFR_SIZES.get(sizeList.get(i-1).width+"x"+sizeList.get(i-1).height)+",";
+               } else {
+                   errorMsg = errorMsg + " and " +
+                       HFR_SIZES.get(sizeList.get(i-1).width+"x"+sizeList.get(i-1).height);
+               }
+            }
+            errorMsg = errorMsg + " are supported when HFR is on";
+            Toast.makeText(VideoCamera.this,errorMsg , Toast.LENGTH_SHORT).show();
             return;
         }
 
