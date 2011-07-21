@@ -2396,10 +2396,7 @@ public class VideoCamera extends NoSearchActivity
 
     private void setCameraParameters() {
         mParameters = mCameraDevice.getParameters();
-        Size previewSize = mParameters.getPreviewSize();
         int videoWidth, videoHeight;
-        mVideoWidth = previewSize.width;
-        mVideoHeight = previewSize.height;
         if(mProfile != null) {
             videoWidth = mProfile.videoFrameWidth;
             videoHeight = mProfile.videoFrameHeight;
@@ -2413,7 +2410,6 @@ public class VideoCamera extends NoSearchActivity
             mParameters.setPreviewSize(768, 432);
         else
             mParameters.setPreviewSize(videoWidth, videoHeight);
-        mParameters.setPreviewSize(videoWidth, videoHeight);
         String recordSize = videoWidth + "x" + videoHeight;
         mParameters.set("record-size", recordSize);
         updateProfileInHud();
