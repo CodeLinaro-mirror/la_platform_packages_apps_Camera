@@ -197,6 +197,7 @@ public class VideoCamera extends NoSearchActivity
     private ZoomButtonsController mZoomButtons;
     private GestureDetector mGestureDetector;
     private final ZoomListener mZoomListener = new ZoomListener();
+    private String hfrValue;
 
     //
     // DefaultHashMap is a HashMap which returns a default value if the specified
@@ -716,7 +717,8 @@ public class VideoCamera extends NoSearchActivity
     }
 
     private void overrideHudSettings(final String videoEncoder,
-            final String audioEncoder, final String videoDuration, final String videoSize) {
+            final String audioEncoder, final String videoDuration,
+            final String videoSize, final String hfrValue) {
             if (mHeadUpDisplay != null && mGLRootView != null) {
             mGLRootView.queueEvent(new Runnable() {
             public void run() {
@@ -728,6 +730,8 @@ public class VideoCamera extends NoSearchActivity
                         CameraSettings.KEY_VIDEO_DURATION, videoDuration);
                 mHeadUpDisplay.overrideSettings(
                         CameraSettings.KEY_VIDEO_SIZE, videoSize);
+                mHeadUpDisplay.overrideSettings(
+                        CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE, hfrValue);
             }});
           }
     }
@@ -745,9 +749,10 @@ public class VideoCamera extends NoSearchActivity
                 videoDuration = videoDuration / 60;
             else
                 videoDuration = -1;
-            overrideHudSettings(videoEncoder, audioEncoder, String.valueOf(videoDuration), videoSize);
+            overrideHudSettings(videoEncoder, audioEncoder,
+                                String.valueOf(videoDuration), videoSize, hfrValue);
        } else {
-            overrideHudSettings(null, null, null, null);
+            overrideHudSettings(null, null, null, null, hfrValue);
        }
     }
 
@@ -2431,7 +2436,6 @@ public class VideoCamera extends NoSearchActivity
             mParameters.setPreviewSize(videoWidth, videoHeight);
         String recordSize = videoWidth + "x" + videoHeight;
         mParameters.set("record-size", recordSize);
-        updateProfileInHud();
 
         mUnsupportedHFRVideoSize = false;
         mUnsupportedHFRVideoCodec = false;
@@ -2468,6 +2472,28 @@ public class VideoCamera extends NoSearchActivity
                 mParameters.getSupportedVideoHighFrameRateModes())) {
             mParameters.setVideoHighFrameRate(HighFrameRate);
         }
+
+        if (isSupported(HighFrameRate,
+                mParameters.getSupportedVideoHighFrameRateModes())) {
+        try {
+            for(Size size :  mParameters.getSupportedHfrSizes()){
+               if((size.width!=mVideoWidth)&&(size.height!=mVideoHeight)){
+                    hfrValue = getString(R.string.pref_camera_hfr_default);
+                    mParameters.setVideoHighFrameRate(hfrValue);
+                    Log.v(TAG,"Disabling hfr UI options for unsupported Hfr resolutions");
+                    break;
+             }
+               else {
+                 hfrValue = null;
+                 Log.v(TAG,"Re-Enabling hfr UI options for Supported Hfr resolutions");
+                 break;
+                 }
+             }
+          } catch (NullPointerException e){
+             Log.v(TAG,"Unsupported hfr resolution");
+             }
+        }
+        updateProfileInHud();
         // Set flash mode.
         String flashMode = mPreferences.getString(
                 CameraSettings.KEY_VIDEOCAMERA_FLASH_MODE,
