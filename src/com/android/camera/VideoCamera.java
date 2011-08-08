@@ -765,8 +765,8 @@ public class VideoCamera extends NoSearchActivity
         Configuration config = getResources().getConfiguration();
         if (config.orientation == Configuration.ORIENTATION_LANDSCAPE
                 && !mPausing){
-            if(mGLRootView == null) 
-                attachHeadUpDisplay();        
+            if(mGLRootView == null)
+                attachHeadUpDisplay();
         } else if (mGLRootView != null && mPausing) {
             detachHeadUpDisplay();
         }
@@ -2430,7 +2430,8 @@ public class VideoCamera extends NoSearchActivity
             videoHeight = mVideoHeight;
             mParameters.setPreviewFrameRate(mVideoFps);
        }
-        if( ((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
+        if( (((videoWidth == 1280) && (videoHeight == 720)) || ((videoWidth == 1920) && (videoHeight == 1088)))
+            && (mCameraMode != CameraInfo.CAMERA_SUPPORT_MODE_3D) )
             mParameters.setPreviewSize(768, 432);
         else
             mParameters.setPreviewSize(videoWidth, videoHeight);
