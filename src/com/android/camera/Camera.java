@@ -250,6 +250,8 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
 
     private boolean mPreviewing;
     private boolean mPausing;
+    private boolean mZSLRestartPreview = true;
+    private boolean mZSLPicChangedPreviewNot = false;
     private boolean mFirstTimeInitialized;
     private static  int keypresscount = 0;
     private static  int keyup = 0;
@@ -1163,14 +1165,22 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             }
 
             cameraUtilProfile("pre-snap");
-            mNumSnapshots = 1;
-            if((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) || mHdr){
-                mNumSnapshots = mParameters.getInt("num-snaps-per-shutter");
-            }
+
+            mNumSnapshots = mParameters.getInt("num-snaps-per-shutter");
+            if (mNumSnapshots == 0) mNumSnapshots = 1;
+
             Log.v(TAG, "takePicture for " + mNumSnapshots + " number of snapshots");
             mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                     mPostViewPictureCallback, new JpegPictureCallback(loc));
-            mPreviewing = false;
+            // If it's ZSL mode, preview will still be on
+            if (mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+                mPreviewing = true;
+                 // Set a flag to indicate whether to restart preview or not
+                mZSLRestartPreview = false;
+            }
+            else {
+                mPreviewing = false;
+            }
         }
 
         public void onSnap() {
@@ -2364,6 +2374,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             mCameraDevice.setZoomChangeListener(null);
             mCameraDevice = null;
             mPreviewing = false;
+            mZSLRestartPreview = true;
         }
     }
 
@@ -2436,12 +2447,24 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         cameraUtilProfile("start preview & set parms");
         ensureCameraDevice();
 
-        // If we're previewing already, stop the preview first (this will blank
-        // the screen).
-        if (mPreviewing) stopPreview();
+        // If we're previewing already, stop the preview first
+        // (this will blank the screen).
+        // However, in ZSL mode, we would not want to stop the
+        // preview if app is trying to restartPreview after image capture.
+        // We'll have to stop preview only if there are some parameters
+        // change
+        if (mPreviewing) {
+            if ((mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL) ||
+                mZSLRestartPreview){
+                stopPreview();
+            }
+        }
 
         setPreviewDisplay(mSurfaceHolder);
-        Util.setCameraDisplayOrientation(this, mCameraId, mCameraDevice);
+        // We cannot set display orientation if preview is still running
+        if (!mPreviewing) {
+            Util.setCameraDisplayOrientation(this, mCameraId, mCameraDevice);
+        }
         setCameraParameters(UPDATE_PARAM_ALL);
 
         mCameraDevice.setErrorCallback(mErrorCallback);
@@ -2455,6 +2478,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             throw new RuntimeException("startPreview failed", ex);
         }
         mPreviewing = true;
+        mZSLRestartPreview = true;
         mZoomState = ZOOM_STOPPED;
         mStatus = IDLE;
 
@@ -2479,6 +2503,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 mCameraDevice.stopPreview();
         }
         mPreviewing = false;
+        mZSLRestartPreview = true;
         mHiston = false;
         mFaceDetect = FACE_DETECTION_OFF;
         // If auto focus was in progress, it would have been canceled.
@@ -2589,6 +2614,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     }
     private void updateCameraParametersPreference() {
         // Set picture size.
+        Size oldSize = mParameters.getPictureSize();
         String pictureSize = mPreferences.getString(
                 CameraSettings.KEY_PICTURE_SIZE, null);
         if (pictureSize == null) {
@@ -2598,6 +2624,17 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             CameraSettings.setCameraPictureSize(
                     pictureSize, supported, mParameters);
         }
+
+        Size newSize = mParameters.getPictureSize();
+        // Normally if picture sizes changes but the preview has same
+        // aspect ratio, we don't need to restart the preview.
+        // however in ZSL mode, we need to; otherwise picture size
+        // change won't come into effect
+        if ((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) &&
+            !newSize.equals(oldSize)) {
+            mZSLPicChangedPreviewNot = true;
+        }
+
 
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
@@ -2609,9 +2646,9 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // If Camera orientation and display Orientation is not aligned,
         // FrameLayout's Aspect Ration needs to be rotated
         if(((info.orientation - degrees + 360)%180) == 90) {
-            frameLayout.setAspectRatio(((double) size.height / size.width), mSnapshotMode);
+            frameLayout.setAspectRatio((double) size.height / size.width);
         } else {
-            frameLayout.setAspectRatio(((double) size.width / size.height), mSnapshotMode);
+            frameLayout.setAspectRatio((double) size.width / size.height);
         }
 
         // Set a preview size that is closest to the viewfinder height and has
@@ -2619,6 +2656,16 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         List<Size> sizes = mParameters.getSupportedPreviewSizes();
         Size optimalSize = getOptimalPreviewSize(
                 sizes, (double) size.width / size.height);
+
+        // If it's ZSL mode, picture size can't be smaller than preview size due to
+        // current design limiation. Hence check if optimal preview size is bigger
+        // than picture size. If yes, set it same as picture size.
+        if ((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL)&&
+            (optimalSize.height > newSize.height) &&
+            (optimalSize.width > newSize.width)) {
+            optimalSize = newSize;
+        }
+
         if (optimalSize != null) {
             Size original = mParameters.getPreviewSize();
             if (!original.equals(optimalSize)) {
@@ -2628,8 +2675,30 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 // sizes, so set and read the parameters to get lastest values
                 mCameraDevice.setParameters(mParameters);
                 mParameters = mCameraDevice.getParameters();
+
+                // Even if preview size has changed, aspect ratio may not have changed.
+                // In that case preview frame layout won't change and hence app doesn't
+                // restart the preview. However in ZSL we need to restart if picture
+                // size has changed.
+                // If aspect ratio has changed, app will anyway restart the preview so
+                // we don't need to explicitly start.
+                if (mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+                    double oldAspectRatio = original.width / original.height;
+                    double newAspectRatio = optimalSize.width / optimalSize.height;
+                    if (oldAspectRatio != newAspectRatio){
+                        mZSLPicChangedPreviewNot = false;
+                    }
+                }
             }
         }
+
+        // Set number of snapshots to take
+        // TBD: Right now we'll only support multiple snapshots in ZSL mode.
+        int numofimages = 1;
+        if (mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL || mHdr) {
+            numofimages = SystemProperties.getInt("persist.camera.snapshot.number", 1);
+        }
+        mParameters.set("num-snaps-per-shutter", numofimages);
 
         // To set preview format as YV12 , run command
         // "adb shell setprop "debug.camera.yv12" true"
@@ -3014,6 +3083,15 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
             return;
         } else if (isCameraIdle()) {
             setCameraParameters(mUpdateSet);
+
+            // In ZSL mode, if picture size has changed but preview has the
+            // same aspect ratio we'll need to explicitly restart preview
+            if ((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) &&
+                mZSLPicChangedPreviewNot) {
+                restartPreview();
+                mZSLPicChangedPreviewNot = false;
+
+            }
             mUpdateSet = 0;
         } else {
             if (!mHandler.hasMessages(SET_CAMERA_PARAMETERS_WHEN_IDLE)) {

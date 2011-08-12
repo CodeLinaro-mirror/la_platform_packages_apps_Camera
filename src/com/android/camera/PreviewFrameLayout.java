@@ -77,11 +77,10 @@ public class PreviewFrameLayout extends ViewGroup {
         }
     }
 
-    public void setAspectRatio(double ratio, int mode) {
+    public void setAspectRatio(double ratio) {
         if (ratio <= 0.0) throw new IllegalArgumentException();
 
-        if ( (mAspectRatio != ratio) ||
-            (mode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL )) {
+        if (mAspectRatio != ratio) {
             mAspectRatio = ratio;
             requestLayout();
         }
