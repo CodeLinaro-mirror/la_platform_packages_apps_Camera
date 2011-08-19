@@ -56,6 +56,7 @@ public class CameraSettings {
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
     public static final String KEY_MEMORY_COLOR_ENHANCEMENT = "pref_camera_mce_key";
+    public static final String KEY_HIGH_DYNAMIC_RANGE_IMAGING = "pref_camera_hdr_key";
     public static final String KEY_HISTOGRAM = "pref_camera_histogram_key";
     public static final String KEY_SKIN_TONE_ENHANCEMENT = "pref_camera_skinToneEnhancement_key";
     public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
@@ -180,6 +181,7 @@ public class CameraSettings {
         ListPreference mIso = group.findPreference(KEY_ISO);
         ListPreference lensShade = group.findPreference(KEY_LENSSHADING);
         ListPreference mce = group.findPreference(KEY_MEMORY_COLOR_ENHANCEMENT);
+        ListPreference hdr = group.findPreference(KEY_HIGH_DYNAMIC_RANGE_IMAGING);
         ListPreference histogram = group.findPreference(KEY_HISTOGRAM);
         ListPreference skinToneEnhancement = group.findPreference(KEY_SKIN_TONE_ENHANCEMENT);
         ListPreference antiBanding = group.findPreference(KEY_ANTIBANDING);
@@ -258,6 +260,10 @@ public class CameraSettings {
         if (mce!= null) {
             filterUnsupportedOptions(group,
                     mce, mParameters.getSupportedMemColorEnhanceModes());
+        }
+        if (hdr!= null) {
+            filterUnsupportedOptions(group,
+                    hdr, mParameters.getSupportedHighDynamicRangeImagingModes());
         }
         if (histogram!= null) {
             filterUnsupportedOptions(group,
