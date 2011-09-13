@@ -2595,6 +2595,12 @@ public class VideoCamera extends NoSearchActivity
         // we delayed initialization of HeadUpDisplay until the orientation
         // becomes landscape.
         changeHeadUpDisplayState();
+        //the Orietation listener takes some time to get the first orientation
+        //so we might not have got the proper value for the display orientaion
+        //when app resumes from suspend state
+        //so check the display orientation once again here and set the
+        //preview frame layout ascept ratio accordingly
+        resizeForPreviewAspectRatio();
     }
 
     private void resetCameraParameters() {
