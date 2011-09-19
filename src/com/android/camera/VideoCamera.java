@@ -85,6 +85,8 @@ import android.location.LocationManager;
 import android.location.LocationProvider;
 import android.media.MediaRecorder.PictureCallback;
 
+import android.os.SystemProperties;
+
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
@@ -489,6 +491,11 @@ public class VideoCamera extends NoSearchActivity
         getSystemService(Context.LOCATION_SERVICE);
         mRecordLocation = RecordLocationPreference.get(
         mPreferences, getContentResolver());
+        // To Help APT's automation, providing a property to store location
+        String testRecordLocation = SystemProperties.get("debug.camera.storelocation");
+        if(testRecordLocation.equals("true"))
+            mRecordLocation = true;
+
         if (mRecordLocation) startReceivingLocationUpdates();
 
         // Let thread know it's ok to continue
@@ -1129,6 +1136,11 @@ public class VideoCamera extends NoSearchActivity
     private void readVideoPreferences() {
         mRecordLocation = RecordLocationPreference.get(
                 mPreferences, getContentResolver());
+        // To Help APT's automation, providing a property to store location
+        String testRecordLocation = SystemProperties.get("debug.camera.storelocation");
+        if(testRecordLocation.equals("true"))
+            mRecordLocation = true;
+
         String quality = mPreferences.getString(
                 CameraSettings.KEY_VIDEO_QUALITY,
                 CameraSettings.DEFAULT_VIDEO_QUALITY_VALUE);
