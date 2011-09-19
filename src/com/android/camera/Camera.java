@@ -418,6 +418,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
                 getSystemService(Context.LOCATION_SERVICE);
         mRecordLocation = RecordLocationPreference.get(
                 mPreferences, getContentResolver());
+        // To Help APT's automation, providing a property to store location
+        String testRecordLocation = SystemProperties.get("debug.camera.storelocation");
+        if(testRecordLocation.equals("true"))
+            mRecordLocation = true;
+
         if (mRecordLocation) startReceivingLocationUpdates();
 
         keepMediaProviderInstance();
@@ -491,6 +496,11 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         // Start location update if needed.
         mRecordLocation = RecordLocationPreference.get(
                 mPreferences, getContentResolver());
+        // To Help APT's automation, providing a property to store location
+        String testRecordLocation = SystemProperties.get("debug.camera.storelocation");
+        if(testRecordLocation.equals("true"))
+            mRecordLocation = true;
+
         if (mRecordLocation) startReceivingLocationUpdates();
 
         installIntentFilter();
