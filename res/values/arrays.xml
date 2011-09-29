@@ -317,6 +317,9 @@
         <item>@string/pref_camera_coloreffect_entry_solarize</item>
         <item>@string/pref_camera_coloreffect_entry_posterize</item>
         <item>@string/pref_camera_coloreffect_entry_aqua</item>
+        <item>@string/pref_camera_coloreffect_entry_emboss</item>
+        <item>@string/pref_camera_coloreffect_entry_sketch</item>
+        <item>@string/pref_camera_coloreffect_entry_neon</item>
         <item>@string/pref_camera_coloreffect_entry_pastel</item>
         <item>@string/pref_camera_coloreffect_entry_mosaic</item>
         <item>@string/pref_camera_coloreffect_entry_redtint</item>
@@ -332,6 +335,9 @@
         <item>solarize</item>
         <item>posterize</item>
         <item>aqua</item>
+        <item>emboss</item>
+        <item>sketch</item>
+        <item>neon</item>
         <item>pastel</item>
         <item>mosaic</item>
         <item>red-tint</item>
