@@ -1604,10 +1604,7 @@ public class VideoCamera extends NoSearchActivity
             setPreviewDisplay(holder);
         } else {
             stopVideoRecording();
-            // restart preview if not already previewing.
-            if (!mPreviewing && !mStartPreviewFail)
-                restartPreview();
-
+            restartPreview();
         }
     }
 
