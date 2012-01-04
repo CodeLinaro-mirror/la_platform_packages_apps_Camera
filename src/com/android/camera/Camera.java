@@ -1,7 +1,7 @@
 /*
 
  * Copyright (C) 2007 The Android Open Source Project
- * Copyright (c) 2009, Code Aurora Forum. All rights reserved.
+ * Copyright (c) 2009-2012, Code Aurora Forum. All rights reserved.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -1377,6 +1377,24 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
         }
     }
 
+    private void resizeForPreviewAspectRatio() {
+        CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+        int degrees = Util.getDisplayRotation(this);
+        Size s = mParameters.getPreviewSize();
+
+        PreviewFrameLayout frameLayout =
+                 (PreviewFrameLayout) findViewById(R.id.frame_layout);
+        int frameWidth = frameLayout.getActualWidth();
+        int frameHeight = frameLayout.getActualHeight();
+        // If Camera orientation and display Orientation is not aligned,
+        // FrameLayout's Aspect Ration needs to be rotated
+        if(((info.orientation - degrees + 360)%180) == 90) {
+            frameLayout.setAspectRatio( (((double) s.height) / (double)s.width),mSnapshotMode);
+        } else {
+            frameLayout.setAspectRatio( (((double) s.width) / (double)s.height),mSnapshotMode);
+        }
+    }
+
     private void overrideSkinToneHudSettings(final String skinToneMode) {
         mHeadUpDisplay.overrideSettings(
                 CameraSettings.KEY_SKIN_TONE_ENHANCEMENT, skinToneMode);
@@ -1926,6 +1944,7 @@ public class Camera extends NoSearchActivity implements View.OnClickListener,
     public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
         changeHeadUpDisplayState();
+        resizeForPreviewAspectRatio();
     }
 
     private static ImageManager.DataLocation dataLocation() {
