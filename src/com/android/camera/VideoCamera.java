@@ -2298,12 +2298,14 @@ public class VideoCamera extends ActivityBase
         int mAspectRatio = (int)((mDesiredPreviewWidth * 4096) / mDesiredPreviewHeight);
         int mTempAspectRatio;
         for (Size s : thumbnail_sizes) {
-            mTempAspectRatio = (int) ((s.width * 4096) / s.height);
-            if(mTempAspectRatio == mAspectRatio
-              && ((mDesiredPreviewWidth >= s.width) && (mDesiredPreviewHeight >= s.height)) )
-            {
-                mParameters.setJpegThumbnailSize(s.width, s.height);
-                break;
+            if(s.height != 0) {
+                mTempAspectRatio = (int) ((s.width * 4096) / s.height);
+                if(mTempAspectRatio == mAspectRatio
+                  && ((mDesiredPreviewWidth >= s.width) && (mDesiredPreviewHeight >= s.height)) )
+                {
+                    mParameters.setJpegThumbnailSize(s.width, s.height);
+                    break;
+                }
             }
         }
 
