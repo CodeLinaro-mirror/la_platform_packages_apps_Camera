@@ -677,7 +677,9 @@ public class CameraSettings {
             }
         }
         if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_FWVGA)) {
-            supported.add(Integer.toString(CamcorderProfile.QUALITY_FWVGA));
+            if (checkSupportedVideoQuality(864,480)){
+                supported.add(Integer.toString(CamcorderProfile.QUALITY_FWVGA));
+            }
         }
         if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_WVGA)) {
             if (checkSupportedVideoQuality(800,480)){
