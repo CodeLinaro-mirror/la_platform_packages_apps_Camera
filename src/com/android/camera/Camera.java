@@ -964,6 +964,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
         public void onPictureTaken(
                 final byte [] jpegData, final android.hardware.Camera camera) {
+
             if (mPausing) {
                 return;
             }
@@ -1267,6 +1268,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             String title = Util.createJpegName(dateTaken);
             int orientation = Exif.getOrientation(data);
 
+            if(data == null) {
+                Log.v(TAG, "image data null");
+                return;
+            }
             Uri uri = Storage.addImage(mContentResolver, title, pictureFormat,
                     dateTaken, loc, orientation, data, width, height);
             if (uri != null) {
