@@ -20,11 +20,12 @@ import android.content.Context;
 import android.util.AttributeSet;
 
 import com.android.camera.PreferenceGroup;
+import java.util.HashMap;
 
 public abstract class IndicatorControlContainer extends IndicatorControl
         implements OnIndicatorEventListener {
     public abstract void initialize(Context context, PreferenceGroup group,
-            boolean isZoomSupported, String[] keys, String[] otherSettingKeys);
+            boolean isZoomSupported, String[] keys, HashMap otherSettingKeys);
 
     public IndicatorControlContainer(Context context, AttributeSet attrs) {
         super(context, attrs);

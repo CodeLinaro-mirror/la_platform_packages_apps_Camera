@@ -30,6 +30,8 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.ImageView;
 
+import java.util.HashMap;
+
 import com.android.camera.PreferenceGroup;
 import com.android.camera.R;
 import com.android.camera.Util;
@@ -207,7 +209,7 @@ public class IndicatorControlWheel extends IndicatorControl implements
     }
 
     public void initialize(Context context, PreferenceGroup group,
-            boolean isZoomSupported, String[] keys, String[] otherSettingKeys) {
+            boolean isZoomSupported, String[] keys, HashMap otherSettingKeys) {
         mShutterButtonRadius = Util.dpToPixel(
                 IndicatorControlWheelContainer.SHUTTER_BUTTON_RADIUS);
         mStrokeWidth = Util.dpToPixel(IndicatorControlWheelContainer.STROKE_WIDTH);

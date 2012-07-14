@@ -28,6 +28,7 @@ import com.android.camera.CameraPreference.OnPreferenceChangedListener;
 import com.android.camera.PreferenceGroup;
 import com.android.camera.R;
 
+import java.util.HashMap;
 /**
  * The IndicatorControlBarContainer is an IndicatorControlContainer containing
  * IndicatorControlBar, SecondLevelIndicatorControlBar and ZoomControlBar for
@@ -69,7 +70,7 @@ public class IndicatorControlBarContainer extends IndicatorControlContainer {
     @Override
     public void initialize(Context context, PreferenceGroup group,
             boolean isZoomSupported, String[] secondLevelKeys,
-            String[] secondLevelOtherSettingKeys) {
+            HashMap secondLevelOtherSettingKeys) {
 
         mIndicatorControlBar.initialize(context, group, isZoomSupported);
 

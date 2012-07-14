@@ -27,6 +27,7 @@ import com.android.camera.PreferenceGroup;
 import com.android.camera.R;
 import com.android.camera.Util;
 
+import java.util.HashMap;
 /**
  * On the tablet UI, we have IndicatorControlWheelContainer which contains a
  * ShutterButton, an IndicatorControlWheel(which combines first-level and
@@ -72,7 +73,7 @@ public class IndicatorControlWheelContainer extends IndicatorControlContainer {
 
     @Override
     public void initialize(Context context, PreferenceGroup group,
-            boolean isZoomSupported, String[] keys, String[] otherSettingKeys) {
+            boolean isZoomSupported, String[] keys, HashMap otherSettingKeys) {
         mIndicatorControlWheel.initialize(context, group, isZoomSupported,
                 keys, otherSettingKeys);
     }

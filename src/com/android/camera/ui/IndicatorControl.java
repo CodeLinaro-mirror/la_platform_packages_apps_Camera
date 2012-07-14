@@ -30,6 +30,7 @@ import com.android.camera.R;
 
 import java.util.ArrayList;
 
+import java.util.HashMap;
 /**
  * A view that contains camera setting indicators.
  */
@@ -39,6 +40,8 @@ public abstract class IndicatorControl extends RelativeLayout implements
     private static final String TAG = "IndicatorControl";
     public static final int MODE_CAMERA = 0;
     public static final int MODE_VIDEO = 1;
+
+    private OtherSettingsPopup[] mOtherSettingsPopups;
 
     private OnPreferenceChangedListener mListener;
     protected OnIndicatorEventListener mOnIndicatorEventListener;
@@ -86,7 +89,7 @@ public abstract class IndicatorControl extends RelativeLayout implements
         }
     }
 
-    protected void addControls(String[] keys, String[] otherSettingKeys) {
+    protected void addControls(String[] keys, HashMap otherSettingKeys) {
         if (keys != null) {
             for (int i = 0; i < keys.length; i++) {
                 IconListPreference pref =
@@ -99,8 +102,11 @@ public abstract class IndicatorControl extends RelativeLayout implements
 
         // Add other settings indicator.
         if (otherSettingKeys != null) {
-            addOtherSettingIndicator(getContext(),
-                    R.drawable.ic_menu_overflow, otherSettingKeys);
+            mOtherSettingsPopups = new OtherSettingsPopup[otherSettingKeys.size()];
+            for (int i = 0; i < otherSettingKeys.size(); i++) {
+                addOtherSettingIndicator(getContext(),
+                                         R.drawable.ic_menu_overflow, (String []) otherSettingKeys.get(i));
+            }
         }
     }
 

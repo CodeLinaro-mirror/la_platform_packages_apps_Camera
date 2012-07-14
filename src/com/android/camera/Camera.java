@@ -78,6 +78,8 @@ import java.util.Collections;
 import java.util.Formatter;
 import java.util.List;
 
+import java.util.HashMap;
+
 /** The Camera activity which can preview and take pictures. */
 public class Camera extends ActivityBase implements FocusManager.Listener,
         ModePicker.OnModeChangeListener, FaceDetectionListener,
@@ -87,6 +89,37 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private static final String TAG = "camera";
 
+    //Guru
+    final String[] OTHER_SETTING_KEYS = {
+                CameraSettings.KEY_RECORD_LOCATION,
+                CameraSettings.KEY_PICTURE_SIZE,
+                CameraSettings.KEY_FOCUS_MODE,
+                CameraSettings.KEY_PICTURE_FORMAT,  //#TODO : Need to Decide
+                CameraSettings.KEY_ZSL,
+                CameraSettings.KEY_COLOR_EFFECT
+        };
+
+    final String[] QCOM_SETTING_KEYS = {
+                CameraSettings.KEY_FACE_DETECTION,
+                CameraSettings.KEY_TOUCH_AF_AEC,
+                CameraSettings.KEY_SELECTABLE_ZONE_AF,
+                CameraSettings.KEY_SATURATION,
+                CameraSettings.KEY_CONTRAST,
+                CameraSettings.KEY_SHARPNESS,
+                CameraSettings.KEY_AUTOEXPOSURE,
+        };
+
+    final String[] QCOM_SETTING_KEYS_1 = {
+                CameraSettings.KEY_ANTIBANDING,
+                CameraSettings.KEY_ISO,
+                CameraSettings.KEY_LENSSHADING,
+                CameraSettings.KEY_HISTOGRAM,
+                CameraSettings.KEY_DENOISE,
+                CameraSettings.KEY_REDEYE_REDUCTION,
+                CameraSettings.KEY_AE_BRACKET_HDR
+        };
+
+    public HashMap otherSettingKeys = new HashMap(3);
     // We number the request code from 1000 to avoid collision with Gallery.
     private static final int REQUEST_CROP = 1000;
 
@@ -1285,20 +1318,19 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mIndicatorControlContainer =
                 (IndicatorControlContainer) findViewById(R.id.indicator_control);
         loadCameraPreferences();
+        otherSettingKeys.put(0, OTHER_SETTING_KEYS);
+        otherSettingKeys.put(1, QCOM_SETTING_KEYS);
+        otherSettingKeys.put(2, QCOM_SETTING_KEYS_1);
         final String[] SETTING_KEYS = {
                 CameraSettings.KEY_FLASH_MODE,
                 CameraSettings.KEY_WHITE_BALANCE,
                 CameraSettings.KEY_EXPOSURE,
                 CameraSettings.KEY_SCENE_MODE};
-        final String[] OTHER_SETTING_KEYS = {
-                CameraSettings.KEY_RECORD_LOCATION,
-                CameraSettings.KEY_PICTURE_SIZE,
-                CameraSettings.KEY_FOCUS_MODE};
-
+        
         CameraPicker.setImageResourceId(R.drawable.ic_switch_photo_facing_holo_light);
         mIndicatorControlContainer.initialize(this, mPreferenceGroup,
                 mParameters.isZoomSupported(),
-                SETTING_KEYS, OTHER_SETTING_KEYS);
+                SETTING_KEYS, otherSettingKeys);
         mCameraPicker = (CameraPicker) mIndicatorControlContainer.findViewById(
                 R.id.camera_picker);
         updateSceneModeUI();
@@ -1988,6 +2020,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
     }
 
+    private void qcomUpdateCameraParametersPreference(){
+        //qcom Related Parameter update
+    }
+
     private void updateCameraParametersPreference() {
         if (mAeLockSupported) {
             mParameters.setAutoExposureLock(mFocusManager.getAeAwbLock());
@@ -2118,6 +2154,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 mCameraDevice.setAutoFocusMoveCallback(null);
             }
         }
+        qcomUpdateCameraParametersPreference();
     }
 
     // We separate the parameters into several subsets, so we can update only

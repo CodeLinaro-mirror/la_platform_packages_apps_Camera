@@ -77,6 +77,7 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 
+import java.util.HashMap;
 /**
  * The Camcorder activity.
  */
@@ -103,6 +104,28 @@ public class VideoCamera extends ActivityBase
 
     private static final long SHUTTER_BUTTON_TIMEOUT = 500L; // 500ms
 
+    final String[] OTHER_SETTING_KEYS = {
+                    CameraSettings.KEY_RECORD_LOCATION};
+    final String[] QCOM_SETTING_KEYS = {
+                    CameraSettings.KEY_RECORD_LOCATION,
+	                CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
+                    CameraSettings.KEY_VIDEO_ENCODER,
+                    CameraSettings.KEY_AUDIO_ENCODER,
+                    CameraSettings.KEY_VIDEO_DURATION,
+                    CameraSettings.KEY_COLOR_EFFECT,
+                    CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                    CameraSettings.KEY_POWER_MODE};
+    public HashMap otherSettingKeys = new HashMap(2);
+    private static final int[] TIME_LAPSE_VIDEO_QUALITY = {
+            CamcorderProfile.QUALITY_TIME_LAPSE_1080P,
+            CamcorderProfile.QUALITY_TIME_LAPSE_720P,
+            CamcorderProfile.QUALITY_TIME_LAPSE_480P,
+            CamcorderProfile.QUALITY_TIME_LAPSE_CIF,
+            CamcorderProfile.QUALITY_TIME_LAPSE_QVGA,
+            CamcorderProfile.QUALITY_TIME_LAPSE_QCIF};
+
+    private static final int[] VIDEO_QUALITY = {
+};
     /**
      * An unpublished intent flag requesting to start recording straight away
      * and return as soon as recording is stopped.
@@ -218,6 +241,7 @@ public class VideoCamera extends ActivityBase
     private ZoomControl mZoomControl;
     private boolean mRestoreFlash;  // This is used to check if we need to restore the flash
                                     // status when going back from gallery.
+
 
     // This Handler is used to post message back onto the main thread of the
     // application
@@ -442,12 +466,12 @@ public class VideoCamera extends ActivityBase
                     CameraSettings.KEY_VIDEO_EFFECT,
                     CameraSettings.KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL,
                     CameraSettings.KEY_VIDEO_QUALITY};
-        final String[] OTHER_SETTING_KEYS = {
-                    CameraSettings.KEY_RECORD_LOCATION};
 
         CameraPicker.setImageResourceId(R.drawable.ic_switch_video_facing_holo_light);
+        otherSettingKeys.put(0, OTHER_SETTING_KEYS);
+        otherSettingKeys.put(1, QCOM_SETTING_KEYS);
         mIndicatorControlContainer.initialize(this, mPreferenceGroup,
-                mParameters.isZoomSupported(), SETTING_KEYS, OTHER_SETTING_KEYS);
+                mParameters.isZoomSupported(), SETTING_KEYS, otherSettingKeys);
         mIndicatorControlContainer.setListener(this);
         mCameraPicker = (CameraPicker) mIndicatorControlContainer.findViewById(
                 R.id.camera_picker);
@@ -691,11 +715,25 @@ public class VideoCamera extends ActivityBase
                         null);
             }
         }
+        String videoEncoder = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_ENCODER,
+                getString(R.string.pref_camera_videoencoder_default));
+
+        String audioEncoder = mPreferences.getString(
+                CameraSettings.KEY_AUDIO_ENCODER,
+                getString(R.string.pref_camera_audioencoder_default));
+        String minutesStr = mPreferences.getString(CameraSettings.KEY_VIDEO_DURATION,
+                getString(R.string.pref_camera_video_duration_default));
         // Read time lapse recording interval.
         String frameIntervalStr = mPreferences.getString(
                 CameraSettings.KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL,
                 getString(R.string.pref_video_time_lapse_frame_interval_default));
         mTimeBetweenTimeLapseFrameCaptureMs = Integer.parseInt(frameIntervalStr);
+
+        String powermode = mPreferences.getString(
+                    CameraSettings.KEY_POWER_MODE,
+                    getString(R.string.pref_camera_powermode_default));
+        Log.v(TAG, "read videopreferences power mode =" +powermode);
 
         mCaptureTimeLapse = (mTimeBetweenTimeLapseFrameCaptureMs != 0);
         // TODO: This should be checked instead directly +1000.
@@ -1776,6 +1814,12 @@ public class VideoCamera extends ActivityBase
         return supported == null ? false : supported.indexOf(value) >= 0;
     }
 
+
+    private void qcomSetCameraParameters(){
+        //add QCOM Parameters here
+
+    }
+
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
         mParameters.setPreviewSize(mDesiredPreviewWidth, mDesiredPreviewHeight);
@@ -1853,6 +1897,9 @@ public class VideoCamera extends ActivityBase
         int jpegQuality = CameraProfile.getJpegEncodingQualityParameter(mCameraId,
                 CameraProfile.QUALITY_HIGH);
         mParameters.setJpegQuality(jpegQuality);
+
+        //Call Qcom related Camera Parameters
+        qcomSetCameraParameters();
 
         mCameraDevice.setParameters(mParameters);
         // Keep preview size up to date.
