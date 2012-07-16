@@ -5,7 +5,7 @@
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *      http://www.apache.org/licenses/LICENSE-2.0
+ *      http://www.apache.org/licenses/LICENSE-2.0/
  *
  * Unless required by applicable law or agreed to in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
@@ -65,6 +65,7 @@ import com.android.camera.ui.Rotatable;
 import com.android.camera.ui.RotateImageView;
 import com.android.camera.ui.RotateLayout;
 import com.android.camera.ui.RotateTextToast;
+import android.os.SystemProperties;
 import com.android.camera.ui.TwoStateImageView;
 import com.android.camera.ui.ZoomControl;
 
@@ -2033,6 +2034,75 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private void qcomUpdateCameraParametersPreference(){
         //qcom Related Parameter update
+
+        // Set Selectable Zone Af parameter.
+        String selectableZoneAf = mPreferences.getString(
+            CameraSettings.KEY_SELECTABLE_ZONE_AF,
+            getString(R.string.pref_camera_selectablezoneaf_default));
+        List<String> str = mParameters.getSupportedSelectableZoneAf();
+        if (isSupported(selectableZoneAf, mParameters.getSupportedSelectableZoneAf())) {
+            mParameters.setSelectableZoneAf(selectableZoneAf);
+        }
+        /*
+        //Set LensShading
+        String lensshade = mPreferences.getString(
+                CameraSettings.KEY_LENSSHADING,
+                getString(R.string.pref_camera_lensshading_default));
+        if (isSupported(lensshade,
+                mParameters.getSupportedLensShadeModes())) {
+                mParameters.setLensShade(lensshade);
+        }*/
+
+        //Set AE Bracket
+        String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
+                                  getString(R.string.pref_camera_ae_bracket_hdr_default));
+        mParameters.setAEBracket(hdr);
+
+
+        if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
+            mParameters.set("num-snaps-per-shutter", "2");
+        } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
+            String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
+            Log.i(TAG, "capture-burst-exposures = " + burst_exp);
+            if ( (burst_exp != null) && (burst_exp.length()>0) ) {
+                mParameters.set("capture-burst-exposures", burst_exp);
+            }
+            if (burst_exp != null) {
+                String[] split_values = burst_exp.split(",");
+                if (split_values != null) {
+                    String snapshot_number = "";
+                    snapshot_number += split_values.length;
+                    Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
+                    mParameters.set("num-snaps-per-shutter", snapshot_number);
+                }
+            }
+        }else {
+            mParameters.set("num-snaps-per-shutter", "1");
+        }
+
+        // Set wavelet denoise mode
+        if (mParameters.getSupportedDenoiseModes() != null) {
+            String Denoise = mPreferences.getString( CameraSettings.KEY_DENOISE,
+                             getString(R.string.pref_camera_denoise_default));
+            mParameters.setDenoise(Denoise);
+        }
+        // Set Redeye Reduction
+        String redeyeReduction = mPreferences.getString(
+                CameraSettings.KEY_REDEYE_REDUCTION,
+                getString(R.string.pref_camera_redeyereduction_default));
+        if (isSupported(redeyeReduction,
+            mParameters.getSupportedRedeyeReductionModes())) {
+            mParameters.setRedeyeReductionMode(redeyeReduction);
+        }
+        // Set ISO parameter
+        String iso = mPreferences.getString(
+                CameraSettings.KEY_ISO,
+                getString(R.string.pref_camera_iso_default));
+        if (isSupported(iso,
+                mParameters.getSupportedIsoValues())) {
+                mParameters.setISOValue(iso);
+        }
+
         // Set color effect parameter.
         String colorEffect = mPreferences.getString(
                 CameraSettings.KEY_COLOR_EFFECT,
