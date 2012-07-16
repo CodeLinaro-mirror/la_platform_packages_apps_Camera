@@ -183,6 +183,20 @@ public class CameraSettings {
         ListPreference denoise = group.findPreference(KEY_DENOISE);
         ListPreference redeyeReduction = group.findPreference(KEY_REDEYE_REDUCTION);
         ListPreference hdr = group.findPreference(KEY_AE_BRACKET_HDR);
+
+        if (colorEffect != null) {
+            filterUnsupportedOptions(group,
+                    colorEffect, mParameters.getSupportedColorEffects());
+        }
+
+        if (antiBanding != null) {
+            filterUnsupportedOptions(group,
+                     antiBanding, mParameters.getSupportedAntibanding());
+        }
+        if (autoExposure != null) {
+            filterUnsupportedOptions(group,
+                     autoExposure, mParameters.getSupportedAutoexposure());
+        }
     }
 
     private void initPreference(PreferenceGroup group) {

@@ -1817,7 +1817,15 @@ public class VideoCamera extends ActivityBase
 
     private void qcomSetCameraParameters(){
         //add QCOM Parameters here
-
+        //
+        // Set color effect parameter.
+        String colorEffect = mPreferences.getString(
+                CameraSettings.KEY_COLOR_EFFECT,
+                getString(R.string.pref_camera_coloreffect_default));
+        Log.e(TAG, "Color effect value =" + colorEffect);
+        if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
+            mParameters.setColorEffect(colorEffect);
+        }
     }
 
     @SuppressWarnings("deprecation")

@@ -89,7 +89,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private static final String TAG = "camera";
 
-    //Guru
     final String[] OTHER_SETTING_KEYS = {
                 CameraSettings.KEY_RECORD_LOCATION,
                 CameraSettings.KEY_PICTURE_SIZE,
@@ -120,6 +119,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         };
 
     public HashMap otherSettingKeys = new HashMap(3);
+    private static final int MAX_SHARPNESS_LEVEL = 6;
+
     // We number the request code from 1000 to avoid collision with Gallery.
     private static final int REQUEST_CROP = 1000;
 
@@ -2022,6 +2023,63 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private void qcomUpdateCameraParametersPreference(){
         //qcom Related Parameter update
+        // Set color effect parameter.
+        String colorEffect = mPreferences.getString(
+                CameraSettings.KEY_COLOR_EFFECT,
+                getString(R.string.pref_camera_coloreffect_default));
+        Log.v(TAG, "Color effect value =" + colorEffect);
+        if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
+            mParameters.setColorEffect(colorEffect);
+        }
+
+        //Set Saturation
+        String saturationStr = mPreferences.getString(
+                CameraSettings.KEY_SATURATION,
+                getString(R.string.pref_camera_saturation_default));
+        int saturation = Integer.parseInt(saturationStr);
+        Log.v(TAG, "Saturation value =" + saturation);
+        if((0 <= saturation) && (saturation <= mParameters.getMaxSaturation())){
+            mParameters.setSaturation(saturation);
+        }
+
+        // Set contrast parameter.
+        String contrastStr = mPreferences.getString(
+                CameraSettings.KEY_CONTRAST,
+                getString(R.string.pref_camera_contrast_default));
+        int contrast = Integer.parseInt(contrastStr);
+        Log.v(TAG, "Contrast value =" +contrast);
+        if((0 <= contrast) && (contrast <= mParameters.getMaxContrast())){
+            mParameters.setContrast(contrast);
+        }
+
+        // Set sharpness parameter.
+        String sharpnessStr = mPreferences.getString(
+                CameraSettings.KEY_SHARPNESS,
+                getString(R.string.pref_camera_sharpness_default));
+        int sharpness = Integer.parseInt(sharpnessStr) *
+                (mParameters.getMaxSharpness()/MAX_SHARPNESS_LEVEL);
+        Log.v(TAG, "Sharpness value =" + sharpness);
+        if((0 <= sharpness) && (sharpness <= mParameters.getMaxSharpness())){
+            mParameters.setSharpness(sharpness);
+        }
+
+        // Set auto exposure parameter.
+        String autoExposure = mPreferences.getString(
+                CameraSettings.KEY_AUTOEXPOSURE,
+                getString(R.string.pref_camera_autoexposure_default));
+        Log.v(TAG, "autoExposure value =" + autoExposure);
+        if (isSupported(autoExposure, mParameters.getSupportedAutoexposure())) {
+            //mParameters.setAutoExposure(autoExposure);  //TODO Enable Apurva
+        }
+
+         // Set anti banding parameter.
+         String antiBanding = mPreferences.getString(
+                 CameraSettings.KEY_ANTIBANDING,
+                 getString(R.string.pref_camera_antibanding_default));
+         Log.v(TAG, "antiBanding value =" + antiBanding);
+         if (isSupported(antiBanding, mParameters.getSupportedAntibanding())) {
+             mParameters.setAntibanding(antiBanding);
+         }
     }
 
     private void updateCameraParametersPreference() {
@@ -2072,9 +2130,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
         // Since change scene mode may change supported values,
         // Set scene mode first,
+
         mSceneMode = mPreferences.getString(
                 CameraSettings.KEY_SCENE_MODE,
                 getString(R.string.pref_camera_scenemode_default));
+        Log.v(TAG, "mSceneMode " + mSceneMode);
         if (isSupported(mSceneMode, mParameters.getSupportedSceneModes())) {
             if (!mParameters.getSceneMode().equals(mSceneMode)) {
                 mParameters.setSceneMode(mSceneMode);
