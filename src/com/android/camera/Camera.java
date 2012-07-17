@@ -118,8 +118,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 CameraSettings.KEY_AE_BRACKET_HDR
         };
 
+    //QCom data members
     public HashMap otherSettingKeys = new HashMap(3);
     private static final int MAX_SHARPNESS_LEVEL = 6;
+    private boolean mRestartPreview = false;
+    //End Of Qcom data Members
 
     // We number the request code from 1000 to avoid collision with Gallery.
     private static final int REQUEST_CROP = 1000;
@@ -1286,13 +1289,18 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     }
 
     private void overrideCameraSettings(final String flashMode,
-            final String whiteBalance, final String focusMode) {
+            final String whiteBalance, final String focusMode,
+            final String exposureMode, final String touchMode,
+            final String autoExposure) {
         if (mIndicatorControlContainer != null) {
             mIndicatorControlContainer.enableFilter(true);
             mIndicatorControlContainer.overrideSettings(
                     CameraSettings.KEY_FLASH_MODE, flashMode,
                     CameraSettings.KEY_WHITE_BALANCE, whiteBalance,
-                    CameraSettings.KEY_FOCUS_MODE, focusMode);
+                    CameraSettings.KEY_FOCUS_MODE, focusMode,
+                    CameraSettings.KEY_EXPOSURE, exposureMode,
+                    CameraSettings.KEY_TOUCH_AF_AEC, touchMode,
+                    CameraSettings.KEY_AUTOEXPOSURE, autoExposure);
             mIndicatorControlContainer.enableFilter(false);
         }
     }
@@ -1302,9 +1310,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // focus mode, instead, we read it from driver
         if (!Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
             overrideCameraSettings(mParameters.getFlashMode(),
-                    mParameters.getWhiteBalance(), mParameters.getFocusMode());
+                    mParameters.getWhiteBalance(), mParameters.getFocusMode(),
+                    Integer.toString(mParameters.getExposureCompensation()),
+                    mParameters.getTouchAfAec(), mParameters.getAutoExposure());
         } else {
-            overrideCameraSettings(null, null, null);
+            overrideCameraSettings(null, null, null, null, null, null);
         }
     }
 
@@ -2069,7 +2079,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 getString(R.string.pref_camera_autoexposure_default));
         Log.v(TAG, "autoExposure value =" + autoExposure);
         if (isSupported(autoExposure, mParameters.getSupportedAutoexposure())) {
-            //mParameters.setAutoExposure(autoExposure);  //TODO Enable Apurva
+            mParameters.setAutoExposure(autoExposure);
         }
 
          // Set anti banding parameter.
@@ -2103,12 +2113,22 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Set picture size.
         String pictureSize = mPreferences.getString(
                 CameraSettings.KEY_PICTURE_SIZE, null);
+
         if (pictureSize == null) {
             CameraSettings.initialCameraPictureSize(this, mParameters);
         } else {
+            Size old_size = mParameters.getPictureSize();
             List<Size> supported = mParameters.getSupportedPictureSizes();
             CameraSettings.setCameraPictureSize(
                     pictureSize, supported, mParameters);
+            Size size = mParameters.getPictureSize();
+            if (old_size != null && size != null) {
+                if(!size.equals(old_size) && mCameraState != PREVIEW_STOPPED) {
+                    stopPreview();
+                    Log.v(TAG, "Picture Size changed. Restart Preview");
+                    mRestartPreview = true;
+                }
+            }
         }
         Size size = mParameters.getPictureSize();
 
@@ -2214,6 +2234,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 mCameraDevice.setAutoFocusMoveCallback(null);
             }
         }
+        //QCom related parameters updated here.
         qcomUpdateCameraParametersPreference();
     }
 
@@ -2247,6 +2268,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             return;
         } else if (isCameraIdle()) {
             setCameraParameters(mUpdateSet);
+             if(mRestartPreview) {
+                 startPreview();
+                 mRestartPreview = false;
+                 setCameraState(IDLE);
+             }
             updateSceneModeUI();
             mUpdateSet = 0;
         } else {
@@ -2255,6 +2281,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                         SET_CAMERA_PARAMETERS_WHEN_IDLE, 1000);
             }
         }
+
     }
 
     private boolean isCameraIdle() {
