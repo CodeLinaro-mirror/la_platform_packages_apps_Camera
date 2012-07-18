@@ -52,6 +52,9 @@ import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.ProgressBar;
+import android.widget.SeekBar;
+import android.widget.SeekBar.OnSeekBarChangeListener;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -93,8 +96,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     final String[] OTHER_SETTING_KEYS = {
                 CameraSettings.KEY_RECORD_LOCATION,
                 CameraSettings.KEY_PICTURE_SIZE,
-                CameraSettings.KEY_FOCUS_MODE,
                 CameraSettings.KEY_PICTURE_FORMAT,  //#TODO : Need to Decide
+                CameraSettings.KEY_JPEG_QUALITY,
+                CameraSettings.KEY_FOCUS_MODE,
                 CameraSettings.KEY_ZSL,
                 CameraSettings.KEY_COLOR_EFFECT
         };
@@ -120,6 +124,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         };
 
     //QCom data members
+    public static boolean mBrightnessVisible = true;
     public HashMap otherSettingKeys = new HashMap(3);
     private static final int MAX_SHARPNESS_LEVEL = 6;
     private boolean mRestartPreview = false;
@@ -144,6 +149,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private static final int START_PREVIEW_DONE = 11;
     private static final int OPEN_CAMERA_FAIL = 12;
     private static final int CAMERA_DISABLED = 13;
+    private static final int SET_SKIN_TONE_FACTOR = 14;
 
     // The subset of parameters we need to update in setCameraParameters().
     private static final int UPDATE_PARAM_INITIALIZE = 1;
@@ -167,6 +173,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private boolean mAeLockSupported;
     private boolean mAwbLockSupported;
     private boolean mContinousFocusSupported;
+    private boolean mTouchAfAecFlag;
 
     private MyOrientationEventListener mOrientationListener;
     // The degrees of the device rotated clockwise from its natural orientation.
@@ -186,12 +193,21 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private SurfaceTexture mSurfaceTexture;
     private RotateDialogController mRotateDialog;
 
+    private static final int MINIMUM_BRIGHTNESS = 0;
+    private static final int MAXIMUM_BRIGHTNESS = 6;
+    private int mbrightness = 3;
+    private int mbrightness_step = 1;
+    private ProgressBar brightnessProgressBar;
     private ModePicker mModePicker;
     private FaceView mFaceView;
     private RotateLayout mFocusAreaIndicator;
     private Rotatable mReviewCancelButton;
     private Rotatable mReviewDoneButton;
     private View mReviewRetakeButton;
+    // Constant from android.hardware.Camera.Parameters
+    private static final String KEY_PICTURE_FORMAT = "picture-format";
+    private static final String PIXEL_FORMAT_JPEG = "jpeg";
+    private static final String PIXEL_FORMAT_RAW = "raw";
 
     // mCropValue and mSaveUri are used only if isImageCaptureIntent() is true.
     private String mCropValue;
@@ -302,6 +318,17 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private boolean mQuickCapture;
 
+    private static final int MIN_SCE_FACTOR = -10;
+    private static final int MAX_SCE_FACTOR = +10;
+    private int SCE_FACTOR_STEP = 10;
+    private int mskinToneValue = 0;
+    private boolean mSkinToneSeekBar= false;
+    private boolean mSeekBarInitialized = false;
+    private SeekBar skinToneSeekBar;
+    private TextView LeftValue;
+    private TextView RightValue;
+    private TextView Title;
+	
     CameraStartUpThread mCameraStartUpThread;
     ConditionVariable mStartPreviewPrerequisiteReady = new ConditionVariable();
 
@@ -427,6 +454,26 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     mCameraDisabled = true;
                     Util.showErrorAndFinish(Camera.this,
                             R.string.camera_disabled);
+                    break;
+                }
+				case SET_SKIN_TONE_FACTOR: {
+                    Log.e(TAG, "yyan set tone bar: mSceneMode = " + mSceneMode);
+                    setSkinToneFactor();
+                    mSeekBarInitialized = true;
+                    // skin tone ie enabled only for auto,party and portrait BSM
+                    // when color effects are not enabled
+                    String colorEffect = mPreferences.getString(
+                        CameraSettings.KEY_COLOR_EFFECT,
+                        getString(R.string.pref_camera_coloreffect_default));
+                    if((Parameters.SCENE_MODE_PARTY.equals(mSceneMode) ||
+                        Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode))&&
+                        (Parameters.EFFECT_NONE.equals(colorEffect))) {
+                        ;
+                    }
+                    else{
+                        Log.e(TAG, "yyan Skin tone bar: disable");
+                        disableSkinToneSeekBar();
+                    }
                     break;
                 }
             }
@@ -894,6 +941,49 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
     }
 
+    private OnSeekBarChangeListener mSeekListener = new OnSeekBarChangeListener() {
+        public void onStartTrackingTouch(SeekBar bar) {
+        // no support
+        }
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
+        }
+        public void onStopTrackingTouch(SeekBar bar) {
+        }
+    };
+
+    private OnSeekBarChangeListener mskinToneSeekListener = new OnSeekBarChangeListener() {
+        public void onStartTrackingTouch(SeekBar bar) {
+        // no support
+        }
+
+        public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
+            int value = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
+            if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
+                RightValue.setText(String.valueOf(value));
+                LeftValue.setText("");
+            } else if (progress < (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
+                LeftValue.setText(String.valueOf(value));
+                RightValue.setText("");
+            } else {
+                LeftValue.setText("");
+                RightValue.setText("");
+            }
+            if(value != mskinToneValue && mCameraDevice != null) {
+                mskinToneValue = value;
+                mParameters = mCameraDevice.getParameters();
+                mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
+                mCameraDevice.setParameters(mParameters);
+            }
+        }
+
+        public void onStopTrackingTouch(SeekBar bar) {
+            Log.e(TAG, "Set onStopTrackingTouch mskinToneValue = " + mskinToneValue);
+            Editor editor = mPreferences.edit();
+            editor.putString(CameraSettings.KEY_SKIN_TONE_ENHANCEMENT_FACTOR,
+                             Integer.toString(mskinToneValue));
+            editor.apply();
+        }
+    };
     private final class AutoFocusCallback
             implements android.hardware.Camera.AutoFocusCallback {
         @Override
@@ -1214,7 +1304,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Set rotation and gps data.
         mJpegRotation = Util.getJpegRotation(mCameraId, mOrientation);
         mParameters.setRotation(mJpegRotation);
-        Location loc = mLocationManager.getCurrentLocation();
+        String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+        Location loc = null;
+        if (pictureFormat != null &&
+            PIXEL_FORMAT_JPEG.equalsIgnoreCase(pictureFormat)) {
+            loc = mLocationManager.getCurrentLocation();
+        }
         Util.setGpsParameters(mParameters, loc);
         mCameraDevice.setParameters(mParameters);
 
@@ -1297,6 +1392,19 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mNumberOfCameras = CameraHolder.instance().getNumberOfCameras();
         mQuickCapture = getIntent().getBooleanExtra(EXTRA_QUICK_CAPTURE, false);
         initializeMiscControls();
+        brightnessProgressBar = (ProgressBar) findViewById(R.id.progress);
+        if (brightnessProgressBar instanceof SeekBar) {
+            SeekBar seeker = (SeekBar) brightnessProgressBar;
+            seeker.setOnSeekBarChangeListener(mSeekListener);
+        }
+        brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
+        brightnessProgressBar.setProgress(mbrightness);
+        skinToneSeekBar = (SeekBar) findViewById(R.id.skintoneseek);
+        skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
+        skinToneSeekBar.setVisibility(View.INVISIBLE);
+        Title = (TextView)findViewById(R.id.skintonetitle);
+        RightValue = (TextView)findViewById(R.id.skintoneright);
+        LeftValue = (TextView)findViewById(R.id.skintoneleft);
         mLocationManager = new LocationManager(this, this);
         initOnScreenIndicator();
         // Make sure all views are disabled before camera is open.
@@ -1627,6 +1735,14 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
 
         if (!mIsImageCaptureIntent) getLastThumbnail();
+        //Check if the skinTone SeekBar could not be enabled during updateCameraParametersPreference()
+       //due to the finite latency of loading the seekBar layout when switching modes
+       // for same Camera Device instance
+        if (mSkinToneSeekBar != true)
+        {
+            Log.e(TAG, "Send tone bar: mSkinToneSeekBar = " + mSkinToneSeekBar);
+            mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
+        }
 
         // If first time initialization is not finished, put it in the
         // message queue.
@@ -1873,6 +1989,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Do not trigger touch focus if popup window is opened.
         if (collapseCameraControls()) return;
 
+        //If Touch AF/AEC is disabled in UI, return
+        if(this.mTouchAfAecFlag == false) {
+            return;
+        }
         // Check if metering area or focus area is supported.
         if (!mFocusAreaSupported && !mMeteringAreaSupported) return;
 
@@ -1902,6 +2022,42 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     onShutterButtonClick();
                 }
                 return true;
+                case KeyEvent.KEYCODE_DPAD_LEFT:
+                    if ( (mCameraState != PREVIEW_STOPPED) &&
+                            (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING) &&
+                            (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING_SNAP_ON_FINISH) ) {
+                        if (mbrightness > MINIMUM_BRIGHTNESS) {
+                            mbrightness-=mbrightness_step;
+
+                            /* Set the "luma-adaptation" parameter */
+                            mParameters = mCameraDevice.getParameters();
+                            mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                            mCameraDevice.setParameters(mParameters);
+                        }
+
+                        brightnessProgressBar.setProgress(mbrightness);
+                        brightnessProgressBar.setVisibility(View.VISIBLE);
+
+                    }
+                    break;
+                case KeyEvent.KEYCODE_DPAD_RIGHT:
+                    if ( (mCameraState != PREVIEW_STOPPED) &&
+                            (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING) &&
+                            (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING_SNAP_ON_FINISH) ) {
+                        if (mbrightness < MAXIMUM_BRIGHTNESS) {
+                            mbrightness+=mbrightness_step;
+
+                            /* Set the "luma-adaptation" parameter */
+                            mParameters = mCameraDevice.getParameters();
+                            mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+                            mCameraDevice.setParameters(mParameters);
+
+                        }
+                        brightnessProgressBar.setProgress(mbrightness);
+                        brightnessProgressBar.setVisibility(View.VISIBLE);
+
+                    }
+                    break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
                 // If we get a dpad center event without any focused view, move
                 // the focus to the shutter button and press it.
@@ -2069,7 +2225,55 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private void qcomUpdateCameraParametersPreference(){
         //qcom Related Parameter update
+        //Set Brightness.
+        mParameters.set("luma-adaptation", String.valueOf(mbrightness));
 
+		if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
+            // Set Touch AF/AEC parameter.
+            String touchAfAec = mPreferences.getString(
+                 CameraSettings.KEY_TOUCH_AF_AEC,
+                 getString(R.string.pref_camera_touchafaec_default));
+            if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+                mParameters.setTouchAfAec(touchAfAec);
+            }
+        } else {
+            mParameters.setTouchAfAec(mParameters.TOUCH_AF_AEC_OFF);
+            mFocusManager.resetTouchFocus();
+        }
+        try {
+            if(mParameters.getTouchAfAec().equals(mParameters.TOUCH_AF_AEC_ON))
+                this.mTouchAfAecFlag = true;
+            else
+                this.mTouchAfAecFlag = false;
+        } catch(Exception e){
+            Log.e(TAG, "Handled NULL pointer Exception");
+        }
+
+        // Set Picture Format
+        // Picture Formats specified in UI should be consistent with
+        // PIXEL_FORMAT_JPEG and PIXEL_FORMAT_RAW constants
+        String pictureFormat = mPreferences.getString(
+                CameraSettings.KEY_PICTURE_FORMAT,
+                getString(R.string.pref_camera_picture_format_default));
+        mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
+
+        // Set JPEG quality.
+        String jpegQuality = mPreferences.getString(
+                CameraSettings.KEY_JPEG_QUALITY,
+                getString(R.string.pref_camera_jpegquality_default));
+
+        //mUnsupportedJpegQuality = false;
+        Size pic_size = mParameters.getPictureSize();
+        if (pic_size == null) {
+            Log.e(TAG, "error getPictureSize: size is null");
+        }
+        else{
+            if("100".equals(jpegQuality) && (pic_size.width >= 3200)){
+                //mUnsupportedJpegQuality = true;
+            }else {
+                mParameters.setJpegQuality(JpegEncodingQualityMappings.getQualityNumber(jpegQuality));
+            }
+        }
         // Set Selectable Zone Af parameter.
         String selectableZoneAf = mPreferences.getString(
             CameraSettings.KEY_SELECTABLE_ZONE_AF,
@@ -2229,9 +2433,18 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                stopFaceDetection();
                mFaceDetectionEnabled = false;
              }
+        }
+		 // skin tone ie enabled only for auto,party and portrait BSM
+         // when color effects are not enabled
+         if((Parameters.SCENE_MODE_PARTY.equals(mSceneMode) ||
+             Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode))&&
+             (Parameters.EFFECT_NONE.equals(colorEffect))) {
+             //Set Skin Tone Correction factor
+             Log.e(TAG, "yyan set tone bar: mSceneMode = " + mSceneMode);
+             if(mSeekBarInitialized == true)
+                 setSkinToneFactor();
          }
-    }
-
+}
     private void updateCameraParametersPreference() {
         if (mAeLockSupported) {
             mParameters.setAutoExposureLock(mFocusManager.getAeAwbLock());
@@ -2499,6 +2712,22 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setCameraParametersWhenIdle(UPDATE_PARAM_PREFERENCE);
         setPreviewFrameLayoutAspectRatio();
         updateOnScreenIndicators();
+        if (mSeekBarInitialized == true){
+            Log.e(TAG, "yyan onSharedPreferenceChanged Skin tone bar: change");
+                    // skin tone ie enabled only for auto,party and portrait BSM
+                    // when color effects are not enabled
+                    String colorEffect = mPreferences.getString(
+                        CameraSettings.KEY_COLOR_EFFECT,
+                        getString(R.string.pref_camera_coloreffect_default));
+                    if((Parameters.SCENE_MODE_PARTY.equals(mSceneMode) ||
+                        Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode))&&
+                        (Parameters.EFFECT_NONE.equals(colorEffect))) {
+                        ;
+                    }
+                    else{
+                        disableSkinToneSeekBar();
+                    }
+		}
     }
 
     @Override
@@ -2661,5 +2890,111 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
         mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
+    }
+	    private void setSkinToneFactor(){
+       if (skinToneSeekBar == null) return;
+       if(mCameraDevice == null) return;
+       String skinToneEnhancementPref = "enable";
+       if(isSupported(skinToneEnhancementPref,
+               mParameters.getSupportedSkinToneEnhancementModes())){
+         if(skinToneEnhancementPref.equals("enable")) {
+             int skinToneValue =0;
+             int progress;
+               //get the value for the first time!
+               if (mskinToneValue ==0){
+                  String factor = mPreferences.getString(CameraSettings.KEY_SKIN_TONE_ENHANCEMENT_FACTOR, "0");
+                  skinToneValue = Integer.parseInt(factor);
+               }
+
+               Log.e(TAG, "yyan Skin tone bar: enable = " + mskinToneValue);
+               enableSkinToneSeekBar();
+               //As a wrokaround set progress again to show the actually progress on screen.
+               if(skinToneValue != 0) {
+                   progress = (skinToneValue/SCE_FACTOR_STEP)-MIN_SCE_FACTOR;
+                   skinToneSeekBar.setProgress(progress);
+               }
+          } else {
+              Log.e(TAG, "yyan Skin tone bar: disable");
+               disableSkinToneSeekBar();
+          }
+       } else {
+           Log.e(TAG, "yyan Skin tone bar: Not supported");
+          skinToneSeekBar.setVisibility(View.INVISIBLE);
+       }
+    }
+
+    private void enableSkinToneSeekBar() {
+        int progress;
+        if(brightnessProgressBar != null)
+           brightnessProgressBar.setVisibility(View.INVISIBLE);
+        skinToneSeekBar.setMax(MAX_SCE_FACTOR-MIN_SCE_FACTOR);
+        skinToneSeekBar.setVisibility(View.VISIBLE);
+        skinToneSeekBar.requestFocus();
+        if (mskinToneValue != 0) {
+            progress = (mskinToneValue/SCE_FACTOR_STEP)-MIN_SCE_FACTOR;
+            mskinToneSeekListener.onProgressChanged(skinToneSeekBar,progress,false);
+        }else {
+            progress = (MAX_SCE_FACTOR-MIN_SCE_FACTOR)/2;
+            RightValue.setText("");
+            LeftValue.setText("");
+        }
+        skinToneSeekBar.setProgress(progress);
+        Title.setText("Skin Tone Enhancement");
+        Title.setVisibility(View.VISIBLE);
+        RightValue.setVisibility(View.VISIBLE);
+        LeftValue.setVisibility(View.VISIBLE);
+        mSkinToneSeekBar = true;
+    }
+
+    private void disableSkinToneSeekBar() {
+         skinToneSeekBar.setVisibility(View.INVISIBLE);
+         Title.setVisibility(View.INVISIBLE);
+         RightValue.setVisibility(View.INVISIBLE);
+         LeftValue.setVisibility(View.INVISIBLE);
+         mskinToneValue = 0;
+         mSkinToneSeekBar = false;
+         Editor editor = mPreferences.edit();
+         editor.putString(CameraSettings.KEY_SKIN_TONE_ENHANCEMENT_FACTOR,
+                            Integer.toString(mskinToneValue - MIN_SCE_FACTOR));
+         editor.apply();
+         if(brightnessProgressBar != null)
+             brightnessProgressBar.setVisibility(View.VISIBLE);
+    }
+}
+
+/*
+ * Provide a mapping for Jpeg encoding quality levels
+ * from String representation to numeric representation.
+ */
+class JpegEncodingQualityMappings {
+    private static final String TAG = "JpegEncodingQualityMappings";
+    private static final int DEFAULT_QUALITY = 85;
+    private static HashMap<String, Integer> mHashMap =
+            new HashMap<String, Integer>();
+
+    static {
+        mHashMap.put("normal",    CameraProfile.QUALITY_LOW);
+        mHashMap.put("fine",      CameraProfile.QUALITY_MEDIUM);
+        mHashMap.put("superfine", CameraProfile.QUALITY_HIGH);
+    }
+
+    // Retrieve and return the Jpeg encoding quality number
+    // for the given quality level.
+    public static int getQualityNumber(String jpegQuality) {
+        try{
+            int qualityPercentile = Integer.parseInt(jpegQuality);
+            if(qualityPercentile >= 0 && qualityPercentile <=100)
+                return qualityPercentile;
+            else
+                return DEFAULT_QUALITY;
+        } catch(NumberFormatException nfe){
+            //chosen quality is not a number, continue
+        }
+        Integer quality = mHashMap.get(jpegQuality);
+        if (quality == null) {
+            Log.w(TAG, "Unknown Jpeg quality: " + jpegQuality);
+            return DEFAULT_QUALITY;
+        }
+        return CameraProfile.getJpegEncodingQualityParameter(quality.intValue());
     }
 }
