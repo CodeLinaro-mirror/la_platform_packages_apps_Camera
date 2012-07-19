@@ -126,6 +126,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private int mSnapshotMode;
     private int mBurstSnapNum = 1;
     private int mReceivedSnapNum = 0;
+    public boolean mFaceDetectionEnabled = false;
     //End Of Qcom data Members
 
     // We number the request code from 1000 to avoid collision with Gallery.
@@ -572,7 +573,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     @Override
     public void startFaceDetection() {
-        if (mFaceDetectionStarted) return;
+        if (mFaceDetectionEnabled == false
+                || mFaceDetectionStarted || mCameraState != IDLE) return;
         if (mParameters.getMaxNumDetectedFaces() > 0) {
             mFaceDetectionStarted = true;
             mFaceView.clear();
@@ -589,7 +591,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     @Override
     public void stopFaceDetection() {
-        if (!mFaceDetectionStarted) return;
+        if (mFaceDetectionEnabled == false || !mFaceDetectionStarted)
+            return;
         if (mParameters.getMaxNumDetectedFaces() > 0) {
             mFaceDetectionStarted = false;
             mCameraDevice.setFaceDetectionListener(null);
@@ -2210,6 +2213,23 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mParameters.setCameraMode(0);
             //mFocusManager.setZslEnable(false); //TODO: Check if we need this
         }
+
+         // Set face detetction parameter.
+         String faceDetection = mPreferences.getString(
+             CameraSettings.KEY_FACE_DETECTION,
+             getString(R.string.pref_camera_facedetection_default));
+
+         if (isSupported(faceDetection, mParameters.getSupportedFaceDetectionModes())) {
+             mParameters.setFaceDetectionMode(faceDetection);
+             if(faceDetection.equals("on") && mFaceDetectionEnabled == false) {
+               mFaceDetectionEnabled = true;
+               startFaceDetection();
+             }
+             if(faceDetection.equals("off") && mFaceDetectionEnabled == true) {
+               stopFaceDetection();
+               mFaceDetectionEnabled = false;
+             }
+         }
     }
 
     private void updateCameraParametersPreference() {
