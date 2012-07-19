@@ -99,6 +99,8 @@ public class VideoCamera extends ActivityBase
     private static final int SHOW_TAP_TO_SNAPSHOT_TOAST = 7;
     private static final int SWITCH_CAMERA = 8;
     private static final int SWITCH_CAMERA_START_ANIMATION = 9;
+    private static final int SHOW_VIDEOSNAP_CAPPING_MSG = 10;
+    private static final int SHOW_LOWPOWER_MODE = 11;
 
     private static final int SCREEN_DELAY = 2 * 60 * 1000;
 
@@ -108,7 +110,7 @@ public class VideoCamera extends ActivityBase
                     CameraSettings.KEY_RECORD_LOCATION};
     final String[] QCOM_SETTING_KEYS = {
                     CameraSettings.KEY_RECORD_LOCATION,
-	                CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
+                    CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
                     CameraSettings.KEY_VIDEO_ENCODER,
                     CameraSettings.KEY_AUDIO_ENCODER,
                     CameraSettings.KEY_VIDEO_DURATION,
@@ -125,7 +127,7 @@ public class VideoCamera extends ActivityBase
             CamcorderProfile.QUALITY_TIME_LAPSE_QCIF};
 
     private static final int[] VIDEO_QUALITY = {
-};
+    };
     /**
      * An unpublished intent flag requesting to start recording straight away
      * and return as soon as recording is stopped.
@@ -243,6 +245,82 @@ public class VideoCamera extends ActivityBase
                                     // status when going back from gallery.
 
 
+    //QCOM data Members Starts here
+    static class DefaultHashMap<K, V> extends HashMap<K, V> {
+        private V mDefaultValue;
+
+        public void putDefault(V defaultValue) {
+            mDefaultValue = defaultValue;
+        }
+
+        @Override
+        public V get(Object key) {
+            V value = super.get(key);
+            return (value == null) ? mDefaultValue : value;
+        }
+
+        public K getKey(V toCheck) {
+            Iterator<K> it = this.keySet().iterator();
+            V val;
+            K key;
+            while(it.hasNext()) {
+                key = it.next();
+                val = this.get(key);
+                if (val.equals(toCheck)) {
+                    return key;
+                }
+            }
+        return null;
+        }
+    }
+
+
+    private static final DefaultHashMap<String, Integer>
+            OUTPUT_FORMAT_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, Integer>
+            VIDEO_ENCODER_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, Integer>
+            AUDIO_ENCODER_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, Integer>
+            VIDEOQUALITY_BITRATE_TABLE = new DefaultHashMap<String, Integer>();
+    private static final DefaultHashMap<String, String>
+            HFR_SIZES = new DefaultHashMap<String, String>();
+
+    static {
+        OUTPUT_FORMAT_TABLE.put("3gp", MediaRecorder.OutputFormat.THREE_GPP);
+        OUTPUT_FORMAT_TABLE.put("mp4", MediaRecorder.OutputFormat.MPEG_4);
+        OUTPUT_FORMAT_TABLE.putDefault(MediaRecorder.OutputFormat.DEFAULT);
+
+        VIDEO_ENCODER_TABLE.put("h263", MediaRecorder.VideoEncoder.H263);
+        VIDEO_ENCODER_TABLE.put("h264", MediaRecorder.VideoEncoder.H264);
+        VIDEO_ENCODER_TABLE.put("m4v", MediaRecorder.VideoEncoder.MPEG_4_SP);
+        VIDEO_ENCODER_TABLE.putDefault(MediaRecorder.VideoEncoder.DEFAULT);
+
+        AUDIO_ENCODER_TABLE.put("amrnb", MediaRecorder.AudioEncoder.AMR_NB);
+        AUDIO_ENCODER_TABLE.put("qcelp", MediaRecorder.AudioEncoder.QCELP);
+        AUDIO_ENCODER_TABLE.put("evrc", MediaRecorder.AudioEncoder.EVRC);
+        AUDIO_ENCODER_TABLE.put("amrwb", MediaRecorder.AudioEncoder.AMR_WB);
+        AUDIO_ENCODER_TABLE.put("aac", MediaRecorder.AudioEncoder.AAC);
+        //AUDIO_ENCODER_TABLE.put("aacplus", MediaRecorder.AudioEncoder.AAC_PLUS);
+        //AUDIO_ENCODER_TABLE.put("eaacplus",
+        //        MediaRecorder.AudioEncoder.EAAC_PLUS);
+        AUDIO_ENCODER_TABLE.putDefault(MediaRecorder.AudioEncoder.DEFAULT);
+
+        HFR_SIZES.put("800x480", "WVGA");
+        HFR_SIZES.put("640x480", "VGA");
+        HFR_SIZES.put("432x240", "WQVGA");
+        HFR_SIZES.put("320x240", "QVGA");
+    }
+
+    private int mVideoEncoder;
+    private int mAudioEncoder;
+    private boolean mRestartPreview = false;
+    private int videoWidth;
+    private int videoHeight;
+    boolean mUnsupportedResolution = false;
+    private boolean mVideoSnapSizeChanged = false;
+    //QCOM data Members ends here
+
     // This Handler is used to post message back onto the main thread of the
     // application
     private class MainHandler extends Handler {
@@ -298,7 +376,10 @@ public class VideoCamera extends ActivityBase
                     mSwitchingCamera = false;
                     break;
                 }
-
+                case SHOW_VIDEOSNAP_CAPPING_MSG:
+                case SHOW_LOWPOWER_MODE:
+                    showUserMsg(msg.what);
+                    break;
                 default:
                     Log.v(TAG, "Unhandled message: " + msg.what);
                     break;
@@ -658,6 +739,97 @@ public class VideoCamera extends ActivityBase
         updateStorageHint(mStorageSpace);
     }
 
+    private void configVideoSnapshotSize() {
+      //Video Snapshot Picture size
+        if(mParameters.isPowerModeSupported()) {
+            String videoSnapSize = mPreferences.getString(
+                             CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE, null);
+            List<Size> supported = mParameters.getSupportedPictureSizes();
+            if (videoSnapSize == null) {
+                CameraSettings.initialCameraPictureSize(this, mParameters);
+                Size temp = mParameters.getPictureSize();
+                videoSnapSize = String.format("%dx%d", temp.width, temp.height);
+            }
+            int index = videoSnapSize.indexOf('x');
+            int width = Integer.parseInt(videoSnapSize.substring(0, index));
+            int height = Integer.parseInt(videoSnapSize.substring(index + 1));
+
+            if ( width < mProfile.videoFrameWidth ||
+                 height < mProfile.videoFrameHeight) {
+                // Let the user know that snapshot resolutions lesser than
+                // video size is not supported.
+                 mHandler.sendEmptyMessage(SHOW_VIDEOSNAP_CAPPING_MSG);
+                 videoSnapSize = String.format("%dx%d",
+                 mProfile.videoFrameWidth, mProfile.videoFrameHeight);
+            }
+            CameraSettings.setCameraPictureSize(
+                           videoSnapSize, supported, mParameters);
+        }
+    }
+
+    private void qcomReadVideoPreferences(){
+        String videoEncoder = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_ENCODER,
+                getString(R.string.pref_camera_videoencoder_default));
+        mVideoEncoder = VIDEO_ENCODER_TABLE.get(videoEncoder);
+        Log.v(TAG, "Video Encoder type in application=" +mVideoEncoder);
+
+        String audioEncoder = mPreferences.getString(
+                CameraSettings.KEY_AUDIO_ENCODER,
+                getString(R.string.pref_camera_audioencoder_default));
+        mAudioEncoder = AUDIO_ENCODER_TABLE.get(audioEncoder);
+        Log.v(TAG, "Audio Encoder type in application=" +mAudioEncoder);
+
+        String minutesStr = mPreferences.getString(CameraSettings.KEY_VIDEO_DURATION,
+                getString(R.string.pref_camera_video_duration_default));
+        int minutes = -1;
+        try{
+            minutes = Integer.parseInt(minutesStr);
+        }catch(NumberFormatException npe){
+            // use default value continue
+            minutes = Integer.parseInt(getString(R.string.pref_camera_video_duration_default));
+        }
+
+        if (minutes == -1) {
+            // This is a special case: the value -1 means we want to use the
+            // device-dependent duration for MMS messages. The value is
+            // represented in seconds.
+            mMaxVideoDurationInMs = CameraSettings.getVidoeDurationInMillis("mms");
+
+        } else {
+            // 1 minute = 60000ms
+            mMaxVideoDurationInMs = 60000 * minutes;
+        }
+
+        if(mParameters.isPowerModeSupported()) {
+            String powermode = mPreferences.getString(
+                    CameraSettings.KEY_POWER_MODE,
+                    getString(R.string.pref_camera_powermode_default));
+            Log.v(TAG, "read videopreferences power mode =" +powermode);
+            String old_mode = mParameters.getPowerMode();
+            if(!old_mode.equals(powermode) && mPreviewing)
+            {
+                mRestartPreview = true;
+            }
+            mParameters.setPowerMode(powermode);
+
+            Size old_size = mParameters.getPictureSize();
+            configVideoSnapshotSize();
+            // Set the preview frame aspect ratio according to the picture size.
+            Size size = mParameters.getPictureSize();
+            Log.v(TAG, "New Video picture size : "+ size.width + " " + size.height);
+            if(!size.equals(old_size)){
+                if(powermode.equals("Normal_Power") && mPreviewing) {
+                    Log.v(TAG, "new Video size id different from old picture size , restart..");
+                    mVideoSnapSizeChanged = true;
+                }else{
+                    //Need to change
+                    mHandler.sendEmptyMessage(SHOW_LOWPOWER_MODE);
+                }
+            }
+        }
+    }
+
     private void readVideoPreferences() {
         // The preference stores values from ListPreference and is thus string type for all values.
         // We need to convert it to int manually.
@@ -715,31 +887,19 @@ public class VideoCamera extends ActivityBase
                         null);
             }
         }
-        String videoEncoder = mPreferences.getString(
-                CameraSettings.KEY_VIDEO_ENCODER,
-                getString(R.string.pref_camera_videoencoder_default));
-
-        String audioEncoder = mPreferences.getString(
-                CameraSettings.KEY_AUDIO_ENCODER,
-                getString(R.string.pref_camera_audioencoder_default));
-        String minutesStr = mPreferences.getString(CameraSettings.KEY_VIDEO_DURATION,
-                getString(R.string.pref_camera_video_duration_default));
+        
         // Read time lapse recording interval.
         String frameIntervalStr = mPreferences.getString(
                 CameraSettings.KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL,
                 getString(R.string.pref_video_time_lapse_frame_interval_default));
         mTimeBetweenTimeLapseFrameCaptureMs = Integer.parseInt(frameIntervalStr);
 
-        String powermode = mPreferences.getString(
-                    CameraSettings.KEY_POWER_MODE,
-                    getString(R.string.pref_camera_powermode_default));
-        Log.v(TAG, "read videopreferences power mode =" +powermode);
-
         mCaptureTimeLapse = (mTimeBetweenTimeLapseFrameCaptureMs != 0);
         // TODO: This should be checked instead directly +1000.
         if (mCaptureTimeLapse) quality += 1000;
         mProfile = CamcorderProfile.get(mCameraId, quality);
         getDesiredPreviewSize();
+        qcomReadVideoPreferences();
     }
 
     private void writeDefaultEffectToPrefs()  {
@@ -915,6 +1075,7 @@ public class VideoCamera extends ActivityBase
     }
 
     private void stopPreview() {
+        Log.e(TAG,"Guru : Stop Preview");
         mCameraDevice.stopPreview();
         mPreviewing = false;
     }
@@ -1063,6 +1224,14 @@ public class VideoCamera extends ActivityBase
             case KeyEvent.KEYCODE_MENU:
                 if (mMediaRecorderRecording) return true;
                 break;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (event.getRepeatCount() == 0) {
+                    if (mParameters.isPowerModeSupported() &&
+                        mMediaRecorderRecording && !mPaused &&
+                        !mSnapshotInProgress && !effectsActive())
+                        takeVideoSnapshot();
+                }
+                break;
         }
 
         return super.onKeyDown(keyCode, event);
@@ -1120,6 +1289,19 @@ public class VideoCamera extends ActivityBase
         Intent intent = getIntent();
         Bundle myExtras = intent.getExtras();
 
+        videoWidth = mProfile.videoFrameWidth;
+        videoHeight = mProfile.videoFrameHeight;
+        mUnsupportedResolution = false;
+
+        if (mVideoEncoder == MediaRecorder.VideoEncoder.H263) {
+            if (videoWidth >= 1280 && videoHeight >= 720) {
+                    mUnsupportedResolution = true;
+                    Toast.makeText(VideoCamera.this, R.string.error_app_unsupported,
+                    Toast.LENGTH_LONG).show();
+                    return;
+            }
+        }
+
         long requestedSizeLimit = 0;
         closeVideoFileDescriptor();
         if (mIsVideoCaptureIntent && myExtras != null) {
@@ -1145,6 +1327,11 @@ public class VideoCamera extends ActivityBase
             mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
         }
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
+
+        mProfile.audioCodec = mAudioEncoder;
+        mProfile.videoCodec = mVideoEncoder;
+        mProfile.duration = mMaxVideoDurationInMs;
+
         mMediaRecorder.setProfile(mProfile);
         mMediaRecorder.setMaxDuration(mMaxVideoDurationInMs);
         if (mCaptureTimeLapse) {
@@ -1501,6 +1688,10 @@ public class VideoCamera extends ActivityBase
             }
         } else {
             initializeRecorder();
+            if (mUnsupportedResolution == true) {
+                Log.v(TAG, "Unsupported Resolution according to target");
+                return;
+            }
             if (mMediaRecorder == null) {
                 Log.e(TAG, "Fail to initialize media recorder");
                 return;
@@ -1508,6 +1699,13 @@ public class VideoCamera extends ActivityBase
         }
 
         pauseAudioPlayback();
+
+        if (mParameters.isPowerModeSupported()) {
+            if (((mProfile.videoFrameWidth == 720) && (mProfile.videoFrameHeight == 480)) ||
+                ((mProfile.videoFrameWidth == 176) && (mProfile.videoFrameHeight == 144)))
+                new RotateTextToast(this, R.string.snapshot_qcif_and_d1,
+                                    mOrientation).show();
+        }
 
         if (effectsActive()) {
             try {
@@ -1830,8 +2028,17 @@ public class VideoCamera extends ActivityBase
 
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
+        Log.e(TAG,"Preview dimension in App->"+mDesiredPreviewWidth+"X"+mDesiredPreviewHeight);
         mParameters.setPreviewSize(mDesiredPreviewWidth, mDesiredPreviewHeight);
         mParameters.setPreviewFrameRate(mProfile.videoFrameRate);
+
+
+        videoWidth = mProfile.videoFrameWidth;
+        videoHeight = mProfile.videoFrameHeight;
+        String recordSize = videoWidth + "x" + videoHeight;
+        //To set the parameter KEY_VIDE_SIZE
+        Log.e(TAG,"Video dimension in App->"+recordSize);
+        mParameters.set("video-size", recordSize);
 
         // Set flash mode.
         String flashMode;
@@ -2198,7 +2405,7 @@ public class VideoCamera extends ActivityBase
             // We need to restart the preview if preview size is changed.
             Size size = mParameters.getPreviewSize();
             if (size.width != mDesiredPreviewWidth
-                    || size.height != mDesiredPreviewHeight) {
+                    || size.height != mDesiredPreviewHeight || mRestartPreview) {
                 if (!effectsActive()) {
                     stopPreview();
                 } else {
@@ -2206,6 +2413,16 @@ public class VideoCamera extends ActivityBase
                 }
                 resizeForPreviewAspectRatio();
                 startPreview(); // Parameters will be set in startPreview().
+            }else if(mVideoSnapSizeChanged){
+                //Restart Preview for Full size Live shot picture dimension change
+                if (!effectsActive()) {
+                    mCameraDevice.stopPreview();
+                } else {
+                    mEffectsRecorder.release();
+                }
+                startPreview();
+                mVideoSnapSizeChanged = false;
+                mRestartPreview = false;
             } else {
                 setCameraParameters();
             }
@@ -2404,6 +2621,20 @@ public class VideoCamera extends ActivityBase
         }
     }
 
+    private void takeVideoSnapshot() {
+        // Set rotation and gps data.
+        int rotation = Util.getJpegRotation(mCameraId, mOrientation);
+        mParameters.setRotation(rotation);
+        Location loc = mLocationManager.getCurrentLocation();
+        Util.setGpsParameters(mParameters, loc);
+        mCameraDevice.setParameters(mParameters);
+
+        Log.v(TAG, "Video snapshot start");
+        mCameraDevice.takePicture(null, null, null, new JpegPictureCallback(loc));
+        showVideoSnapshotUI(true);
+        mSnapshotInProgress = true;
+    }
+
     // Preview area is touched. Take a picture.
     @Override
     protected void onSingleTapUp(View view, int x, int y) {
@@ -2417,18 +2648,8 @@ public class VideoCamera extends ActivityBase
                 || !mMediaRecorderRecording || effectsActive()) {
             return;
         }
-
-        // Set rotation and gps data.
-        int rotation = Util.getJpegRotation(mCameraId, mOrientation);
-        mParameters.setRotation(rotation);
-        Location loc = mLocationManager.getCurrentLocation();
-        Util.setGpsParameters(mParameters, loc);
-        mCameraDevice.setParameters(mParameters);
-
-        Log.v(TAG, "Video snapshot start");
-        mCameraDevice.takePicture(null, null, null, new JpegPictureCallback(loc));
-        showVideoSnapshotUI(true);
-        mSnapshotInProgress = true;
+        takeVideoSnapshot();
+        return;
     }
 
     @Override
@@ -2532,6 +2753,16 @@ public class VideoCamera extends ActivityBase
         Editor editor = mPreferences.edit();
         editor.putBoolean(CameraSettings.KEY_VIDEO_FIRST_USE_HINT_SHOWN, false);
         editor.apply();
+    }
+
+    private void showUserMsg(int msgId) {
+        if (msgId == SHOW_VIDEOSNAP_CAPPING_MSG) {
+            new RotateTextToast(this, R.string.snapshot_lower_than_video,
+                                mOrientation).show();
+        }else if(msgId == SHOW_LOWPOWER_MODE) {
+            new RotateTextToast(this, R.string.snapshotsize_low_powermode,
+                                mOrientation).show();
+        }
     }
 
     private void clearVideoNamer() {

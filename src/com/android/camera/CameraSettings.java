@@ -94,6 +94,11 @@ public class CameraSettings {
 
     public static final int DEFAULT_VIDEO_DURATION = 0; // no limit
 
+    private static final int MMS_VIDEO_DURATION = (CamcorderProfile.get(CamcorderProfile.QUALITY_LOW) != null) ?
+                                                     CamcorderProfile.get(CamcorderProfile.QUALITY_LOW).duration :
+                                                     30;
+    private static final int YOUTUBE_VIDEO_DURATION = 15 * 60; // 15 mins
+
     private static final String TAG = "CameraSettings";
 
     private final Context mContext;
@@ -186,6 +191,7 @@ public class CameraSettings {
         ListPreference redeyeReduction = group.findPreference(KEY_REDEYE_REDUCTION);
         ListPreference hdr = group.findPreference(KEY_AE_BRACKET_HDR);
         ListPreference jpegQuality = group.findPreference(KEY_JPEG_QUALITY);
+        ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
 
         if (touchAfAec != null) {
             filterUnsupportedOptions(group,
@@ -228,6 +234,14 @@ public class CameraSettings {
         if (autoExposure != null) {
             filterUnsupportedOptions(group,
                      autoExposure, mParameters.getSupportedAutoexposure());
+        }
+        if (!mParameters.isPowerModeSupported())
+        {
+             filterUnsupportedOptions(group,
+                    videoSnapSize, null);
+        }else{
+            filterUnsupportedOptions(group, videoSnapSize, sizeListToStringList(
+                    mParameters.getSupportedPictureSizes()));
         }
     }
 
@@ -590,7 +604,27 @@ public class CameraSettings {
         if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_480P)) {
             supported.add(Integer.toString(CamcorderProfile.QUALITY_480P));
         }
-
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_QCIF)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_QCIF));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_CIF)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_CIF));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_FWVGA)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_FWVGA));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_WVGA)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_WVGA));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_VGA)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_VGA));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_WQVGA)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_WQVGA));
+        }
+        if (CamcorderProfile.hasProfile(mCameraId, CamcorderProfile.QUALITY_QVGA)) {
+            supported.add(Integer.toString(CamcorderProfile.QUALITY_QVGA));
+        }
         return supported;
     }
 
@@ -613,5 +647,14 @@ public class CameraSettings {
         }
 
         filterUnsupportedOptions(group, videoEffect, supported);
+    }
+
+     public static int getVidoeDurationInMillis(String quality) {
+        if (VIDEO_QUALITY_MMS.equals(quality)) {
+            return MMS_VIDEO_DURATION * 1000;
+        } else if (VIDEO_QUALITY_YOUTUBE.equals(quality)) {
+            return YOUTUBE_VIDEO_DURATION * 1000;
+        }
+        return DEFAULT_VIDEO_DURATION * 1000;
     }
 }
