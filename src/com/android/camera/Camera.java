@@ -123,6 +123,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     public HashMap otherSettingKeys = new HashMap(3);
     private static final int MAX_SHARPNESS_LEVEL = 6;
     private boolean mRestartPreview = false;
+    private int mSnapshotMode;
+    private int mBurstSnapNum = 1;
+    private int mReceivedSnapNum = 0;
     //End Of Qcom data Members
 
     // We number the request code from 1000 to avoid collision with Gallery.
@@ -818,6 +821,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 return;
             }
 
+            mReceivedSnapNum = mReceivedSnapNum + 1;
             mJpegPictureCallbackTime = System.currentTimeMillis();
             // If postview callback has arrived, the captured image is displayed
             // in postview callback. If not, the captured image is displayed in
@@ -837,10 +841,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     + mPictureDisplayedToJpegCallbackTime + "ms");
 
             mFocusManager.updateFocusUI(); // Ensure focus indicator is hidden.
-            if (!mIsImageCaptureIntent) {
+            if (!mIsImageCaptureIntent && mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL
+                && mReceivedSnapNum == mBurstSnapNum) {
                 startPreview();
                 setCameraState(IDLE);
                 startFaceDetection();
+            }else if(mReceivedSnapNum == mBurstSnapNum){
+                setCameraState(IDLE);
             }
 
             if (!mIsImageCaptureIntent) {
@@ -878,7 +885,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mJpegCallbackFinishTime = now - mJpegPictureCallbackTime;
             Log.v(TAG, "mJpegCallbackFinishTime = "
                     + mJpegCallbackFinishTime + "ms");
-            mJpegPictureCallbackTime = 0;
+            if (mReceivedSnapNum == mBurstSnapNum) {
+                mJpegPictureCallbackTime = 0;
+            }
         }
     }
 
@@ -1219,6 +1228,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
         mFaceDetectionStarted = false;
         setCameraState(SNAPSHOT_IN_PROGRESS);
+        mBurstSnapNum = mParameters.getInt("num-snaps-per-shutter");
+        mReceivedSnapNum = 0;
         return true;
     }
 
@@ -2032,6 +2043,27 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
     }
 
+    private boolean needRestart() {
+        mRestartPreview = false;
+        String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
+                                  getString(R.string.pref_camera_zsl_default));
+        if(zsl.equals("on") && mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL
+           && mCameraState != PREVIEW_STOPPED) {
+            //Switch on ZSL Camera mode
+            Log.e(TAG, "Switching to ZSL Camera Mode. Restart Preview");
+            mRestartPreview = true;
+            return mRestartPreview;
+        }
+        if(zsl.equals("off") && mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_NONZSL
+                 && mCameraState != PREVIEW_STOPPED) {
+            //Switch on Normal Camera mode
+            Log.e(TAG, "Switching to Normal Camera Mode. Restart Preview");
+            mRestartPreview = true;
+            return mRestartPreview;
+        }
+        return mRestartPreview;
+    }
+
     private void qcomUpdateCameraParametersPreference(){
         //qcom Related Parameter update
 
@@ -2160,6 +2192,24 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
          if (isSupported(antiBanding, mParameters.getSupportedAntibanding())) {
              mParameters.setAntibanding(antiBanding);
          }
+
+         String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
+                                  getString(R.string.pref_camera_zsl_default));
+        if(zsl.equals("on")) {
+            //Switch on ZSL Camera mode
+            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
+            mParameters.setCameraMode(1);
+             //mFocusManager.setZslEnable(true); //TODO: Check if we need this
+
+            // Currently HDR is not supported under ZSL mode
+            Editor editor = mPreferences.edit();
+            editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, getString(R.string.pref_camera_ae_bracket_hdr_value_off));
+            editor.apply();
+        }else if(zsl.equals("off")) {
+            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
+            mParameters.setCameraMode(0);
+            //mFocusManager.setZslEnable(false); //TODO: Check if we need this
+        }
     }
 
     private void updateCameraParametersPreference() {
@@ -2194,7 +2244,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             Size size = mParameters.getPictureSize();
             if (old_size != null && size != null) {
                 if(!size.equals(old_size) && mCameraState != PREVIEW_STOPPED) {
-                    stopPreview();
                     Log.v(TAG, "Picture Size changed. Restart Preview");
                     mRestartPreview = true;
                 }
@@ -2338,11 +2387,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             return;
         } else if (isCameraIdle()) {
             setCameraParameters(mUpdateSet);
-             if(mRestartPreview) {
-                 startPreview();
-                 mRestartPreview = false;
-                 setCameraState(IDLE);
-             }
+            if(mRestartPreview && mCameraState != PREVIEW_STOPPED) {
+                Log.e(TAG, "Restarting Preview...");
+                stopPreview();
+                startPreview();
+                setCameraState(IDLE);
+            }
+            mRestartPreview = false;
             updateSceneModeUI();
             mUpdateSet = 0;
         } else {
@@ -2418,6 +2469,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 mPreferences, mContentResolver);
         mLocationManager.recordLocation(recordLocation);
 
+        if(needRestart()){
+            Log.e(TAG, "Restarting Preview... Camera Mode Changhed");
+            stopPreview();
+            startPreview();
+            setCameraState(IDLE);
+            mRestartPreview = false;
+        }
         setCameraParametersWhenIdle(UPDATE_PARAM_PREFERENCE);
         setPreviewFrameLayoutAspectRatio();
         updateOnScreenIndicators();
