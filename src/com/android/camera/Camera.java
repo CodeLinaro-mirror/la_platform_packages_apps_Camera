@@ -83,7 +83,12 @@ import java.util.Formatter;
 import java.util.List;
 
 import java.util.HashMap;
+import android.util.AttributeSet;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
 
+import android.graphics.Paint.Align;
 /** The Camera activity which can preview and take pictures. */
 public class Camera extends ActivityBase implements FocusManager.Listener,
         ModePicker.OnModeChangeListener, FaceDetectionListener,
@@ -132,6 +137,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private int mBurstSnapNum = 1;
     private int mReceivedSnapNum = 0;
     public boolean mFaceDetectionEnabled = false;
+
+    /*Histogram variables*/
+    private GraphView mGraphView;
+    private static final int STATS_DATA = 257;
+    public static int statsdata[] = new int[STATS_DATA];
+    public static boolean mHiston = false;
+
     //End Of Qcom data Members
 
     // We number the request code from 1000 to avoid collision with Gallery.
@@ -289,7 +301,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private final AutoFocusMoveCallback mAutoFocusMoveCallback =
             new AutoFocusMoveCallback();
     private final CameraErrorCallback mErrorCallback = new CameraErrorCallback();
-
+    private final StatsCallback mStatsCallback = new StatsCallback();
     private long mFocusStartTime;
     private long mShutterCallbackTime;
     private long mPostViewPictureCallbackTime;
@@ -543,6 +555,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mImageNamer = new ImageNamer();
         installIntentFilter();
 
+        mGraphView = (GraphView)findViewById(R.id.graph_view);
+        if(mGraphView == null)
+            Log.e(TAG, "mGraphView is null");
+        mGraphView.setCameraObject(Camera.this);
+
         mFirstTimeInitialized = true;
         addIdleHandler();
     }
@@ -586,6 +603,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         keepMediaProviderInstance();
         checkStorage();
         hidePostCaptureAlert();
+
+        if(mGraphView != null)
+          mGraphView.setCameraObject(Camera.this);
 
         if (!mIsImageCaptureIntent) {
             mModePicker.setCurrentMode(ModePicker.MODE_CAMERA);
@@ -833,6 +853,24 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mShutterCallbackTime = System.currentTimeMillis();
             mShutterLag = mShutterCallbackTime - mCaptureStartTime;
             Log.v(TAG, "mShutterLag = " + mShutterLag + "ms");
+        }
+    }
+
+    private final class StatsCallback
+           implements android.hardware.Camera.CameraDataCallback {
+	    @Override
+        public void onCameraData(int [] data, android.hardware.Camera camera) {
+            //if(!mPreviewing || !mHiston || !mFirstTimeInitialized){
+            if(!mHiston || !mFirstTimeInitialized){
+                return;
+            }
+            /*The first element in the array stores max hist value . Stats data begin from second value*/
+            synchronized(statsdata) {
+                System.arraycopy(data,0,statsdata,0,STATS_DATA);
+            }
+            if(mGraphView != null) {
+                mGraphView.PreviewChanged();
+            }
         }
     }
 
@@ -1316,6 +1354,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mCameraDevice.takePicture(mShutterCallback, mRawPictureCallback,
                 mPostViewPictureCallback, new JpegPictureCallback(loc));
 
+        if(mHiston) {
+            mHiston = false;
+            mCameraDevice.setHistogramMode(null);
+            if(mGraphView != null)
+                mGraphView.setVisibility(View.INVISIBLE);
+        }
+
         Size size = mParameters.getPictureSize();
         mImageNamer.prepareUri(mContentResolver, mCaptureStartTime,
                 size.width, size.height, mJpegRotation);
@@ -1784,6 +1829,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Wait the camera start up thread to finish.
         waitCameraStartUpThread();
 
+        if(mGraphView != null)
+            mGraphView.setCameraObject(null);
+
         stopPreview();
         // Close the camera now because other activities may need to use it.
         closeCamera();
@@ -1960,6 +2008,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     private boolean canTakePicture() {
         return isCameraIdle() && (mStorageSpace > Storage.LOW_STORAGE_THRESHOLD);
+    }
+
+    protected CameraManager.CameraProxy getCamera() {
+        return mCameraDevice;
     }
 
     @Override
@@ -2444,7 +2496,30 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
              if(mSeekBarInitialized == true)
                  setSkinToneFactor();
          }
-}
+
+         //Set Histogram
+        String histogram = mPreferences.getString(
+                CameraSettings.KEY_HISTOGRAM,
+                getString(R.string.pref_camera_histogram_default));
+        if (isSupported(histogram,
+                mParameters.getSupportedHistogramModes()) && mCameraDevice != null) {
+                // Call for histogram
+                if(histogram.equals("enable")) {
+                    if(mGraphView != null) {
+                        mGraphView.setVisibility(View.VISIBLE);
+                    }
+                    mCameraDevice.setHistogramMode(mStatsCallback);
+                    mHiston = true;
+
+                } else {
+                    mHiston = false;
+                    if(mGraphView != null)
+                        mGraphView.setVisibility(View.INVISIBLE);
+                     mCameraDevice.setHistogramMode(null);
+                }
+        }
+    }
+
     private void updateCameraParametersPreference() {
         if (mAeLockSupported) {
             mParameters.setAutoExposureLock(mFocusManager.getAeAwbLock());
@@ -2996,5 +3071,94 @@ class JpegEncodingQualityMappings {
             return DEFAULT_QUALITY;
         }
         return CameraProfile.getJpegEncodingQualityParameter(quality.intValue());
+    }
+}
+
+//-------------
+ //Graph View Class
+
+class GraphView extends View {
+    private Bitmap  mBitmap;
+    private Paint   mPaint = new Paint();
+    private Canvas  mCanvas = new Canvas();
+    private float   mScale = (float)3;
+    private float   mWidth;
+    private float   mHeight;
+    private Camera mCamera;
+    private CameraManager.CameraProxy mGraphCameraDevice;
+    private float scaled;
+    private static final int STATS_SIZE = 256;
+    private static final String TAG = "GraphView";
+
+
+    public GraphView(Context context, AttributeSet attrs) {
+        super(context,attrs);
+
+        mPaint.setFlags(Paint.ANTI_ALIAS_FLAG);
+    }
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        mBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+        mCanvas.setBitmap(mBitmap);
+        mWidth = w;
+        mHeight = h;
+        super.onSizeChanged(w, h, oldw, oldh);
+    }
+    @Override
+    protected void onDraw(Canvas canvas) {
+        Log.v(TAG, "in Camera.java ondraw");
+        if(!Camera.mHiston ) {
+            Log.e(TAG, "returning as histogram is off ");
+            return;
+        }
+    if (mBitmap != null) {
+        final Paint paint = mPaint;
+        final Canvas cavas = mCanvas;
+        final float border = 5;
+        float graphheight = mHeight - (2 * border);
+        float graphwidth = mWidth - (2 * border);
+        float left,top,right,bottom;
+        float bargap = 0.0f;
+        float barwidth = 1.0f;
+
+        cavas.drawColor(0xFFAAAAAA);
+        paint.setColor(Color.BLACK);
+
+        for (int k = 0; k <= (graphheight /32) ; k++) {
+            float y = (float)(32 * k)+ border;
+            cavas.drawLine(border, y, graphwidth + border , y, paint);
+        }
+        for (int j = 0; j <= (graphwidth /32); j++) {
+            float x = (float)(32 * j)+ border;
+            cavas.drawLine(x, border, x, graphheight + border, paint);
+        }
+        paint.setColor(0xFFFFFFFF);
+        synchronized(Camera.statsdata) {
+            for(int i=1 ; i<=STATS_SIZE ; i++)  {
+                scaled = Camera.statsdata[i]/mScale;
+                if(scaled >= (float)STATS_SIZE)
+                    scaled = (float)STATS_SIZE;
+                left = (bargap * (i+1)) + (barwidth * i) + border;
+                top = graphheight + border;
+                right = left + barwidth;
+                bottom = top - scaled;
+                cavas.drawRect(left, top, right, bottom, paint);
+            }
+        }
+        canvas.drawBitmap(mBitmap, 0, 0, null);
+
+    }
+        if(Camera.mHiston && mCamera!= null) {
+            mGraphCameraDevice = mCamera.getCamera();
+            if(mGraphCameraDevice != null){
+                mGraphCameraDevice.sendHistogramData();
+            }
+        }
+    }
+    public void PreviewChanged() {
+        invalidate();
+    }
+    public void setCameraObject(Camera camera) {
+        mCamera = camera;
     }
 }

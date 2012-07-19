@@ -243,6 +243,11 @@ public class CameraSettings {
             filterUnsupportedOptions(group, videoSnapSize, sizeListToStringList(
                     mParameters.getSupportedPictureSizes()));
         }
+        if (histogram!= null) {
+            filterUnsupportedOptions(group,
+                    histogram, mParameters.getSupportedHistogramModes());
+        }
+
     }
 
     private void initPreference(PreferenceGroup group) {

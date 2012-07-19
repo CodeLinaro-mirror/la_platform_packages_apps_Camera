@@ -29,10 +29,16 @@
                 android:visibility="gone"/>
         <include layout="@layout/focus_indicator"/>
         <include layout="@layout/priority_indicators"/>
-    </com.android.camera.PreviewFrameLayout>
     <ImageView android:id="@+id/capture_anim_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layerType="hardware"
             android:visibility="gone"/>
+    <com.android.camera.GraphView
+                     android:id="@+id/graph_view"
+                     android:layout_width="200dip"
+                     android:layout_height="200dip"
+                     android:layout_marginTop="15dip"
+                     android:layout_marginLeft="15dip" />
+</com.android.camera.PreviewFrameLayout>
 </RelativeLayout>

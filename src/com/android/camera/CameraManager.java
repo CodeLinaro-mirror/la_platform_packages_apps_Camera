@@ -28,6 +28,7 @@ import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.PreviewCallback;
 import android.hardware.Camera.ShutterCallback;
+import android.hardware.Camera.CameraDataCallback;
 import android.os.ConditionVariable;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -69,6 +70,9 @@ public class CameraManager {
     private static final int GET_PARAMETERS = 20;
     private static final int SET_PARAMETERS_ASYNC = 21;
     private static final int WAIT_FOR_IDLE = 22;
+
+    private static final int SET_HISTOGRAM_MODE = 23;
+    private static final int SEND_HISTOGRAM_DATA = 24;
 
     private Handler mCameraHandler;
     private CameraProxy mCameraProxy;
@@ -194,6 +198,12 @@ public class CameraManager {
 
                     case WAIT_FOR_IDLE:
                         // do nothing
+                        break;
+                    case SET_HISTOGRAM_MODE:
+                        mCamera.setHistogramMode((CameraDataCallback) msg.obj);
+                        break;
+                    case SEND_HISTOGRAM_DATA:
+                        mCamera.sendHistogramData();
                         break;
                 }
             } catch (RuntimeException e) {
@@ -382,6 +392,18 @@ public class CameraManager {
         public void waitForIdle() {
             mSig.close();
             mCameraHandler.sendEmptyMessage(WAIT_FOR_IDLE);
+            mSig.block();
+        }
+
+         public void setHistogramMode(CameraDataCallback cb) {
+            mSig.close();
+            mCameraHandler.obtainMessage(SET_HISTOGRAM_MODE, cb).sendToTarget();
+            mSig.block();
+        }
+
+        public void sendHistogramData() {
+            mSig.close();
+            mCameraHandler.sendEmptyMessage(SEND_HISTOGRAM_DATA);
             mSig.block();
         }
     }
