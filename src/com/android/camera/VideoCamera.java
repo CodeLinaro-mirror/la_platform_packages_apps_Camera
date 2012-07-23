@@ -28,6 +28,7 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.filterpacks.videosink.MediaRecorderStopException;
 import android.graphics.Bitmap;
+import android.graphics.ImageFormat;
 import android.graphics.SurfaceTexture;
 import android.hardware.Camera.CameraInfo;
 import android.hardware.Camera.Parameters;
@@ -43,6 +44,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Video;
 import android.util.Log;
@@ -241,6 +243,7 @@ public class VideoCamera extends ActivityBase
     private int mZoomValue;  // The current zoom value.
     private int mZoomMax;
     private ZoomControl mZoomControl;
+    private boolean mHfr = false;
     private boolean mRestoreFlash;  // This is used to check if we need to restore the flash
                                     // status when going back from gallery.
 
@@ -319,6 +322,8 @@ public class VideoCamera extends ActivityBase
     private int videoHeight;
     boolean mUnsupportedResolution = false;
     private boolean mVideoSnapSizeChanged = false;
+    private boolean mUnsupportedHFRVideoSize = false;
+    private boolean mUnsupportedHFRVideoCodec = false;
     //QCOM data Members ends here
 
     // This Handler is used to post message back onto the main thread of the
@@ -1329,12 +1334,15 @@ public class VideoCamera extends ActivityBase
         // Unlock the camera object before passing it to media recorder.
         mCameraDevice.unlock();
         mMediaRecorder.setCamera(mCameraDevice.getCamera());
-        if (!mCaptureTimeLapse) {
+        String hfr = mParameters.getVideoHighFrameRate();
+        if (!mCaptureTimeLapse && ((hfr == null) || ("off".equals(hfr)))) {
             mMediaRecorder.setAudioSource(MediaRecorder.AudioSource.CAMCORDER);
+            mProfile.audioCodec = mAudioEncoder;
+        } else {
+            mProfile.audioCodec = -1; //not set
         }
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
 
-        mProfile.audioCodec = mAudioEncoder;
         mProfile.videoCodec = mVideoEncoder;
         mProfile.duration = mMaxVideoDurationInMs;
 
@@ -1687,6 +1695,34 @@ public class VideoCamera extends ActivityBase
             return;
         }
 
+        if( mUnsupportedHFRVideoSize == true) {
+            Log.v(TAG, "Unsupported HFR and video size combinations");
+             mParameters = mCameraDevice.getParameters();
+            String errorMsg = "Only ";
+            List<Size> sizeList =  mParameters.getSupportedHfrSizes();
+            for(int i=1,n=sizeList.size(); i <= n; i++){
+               if(i != n){
+                   errorMsg = errorMsg +
+                       HFR_SIZES.get(sizeList.get(i-1).width+"x"+sizeList.get(i-1).height)+",";
+               } else {
+                   errorMsg = errorMsg + " and " +
+                       HFR_SIZES.get(sizeList.get(i-1).width+"x"+sizeList.get(i-1).height);
+               }
+            }
+            errorMsg = errorMsg + " are supported when HFR is on";
+            Toast.makeText(VideoCamera.this,errorMsg , Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if( mUnsupportedHFRVideoCodec == true) {
+            Log.v(TAG, "Unsupported HFR and video codec combinations");
+            Toast.makeText(VideoCamera.this, R.string.error_app_unsupported_hfr_codec,
+            Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+
+
         mCurrentVideoUri = null;
         if (effectsActive()) {
             initializeEffectsRecording();
@@ -2032,6 +2068,51 @@ public class VideoCamera extends ActivityBase
         if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
             mParameters.setColorEffect(colorEffect);
         }
+
+        mUnsupportedHFRVideoSize = false;
+        mUnsupportedHFRVideoCodec = false;
+        // To set preview format as YV12 , run command
+        // "adb shell setprop "debug.camera.yv12" true"
+        String yv12formatset = SystemProperties.get("debug.camera.yv12");
+        if(yv12formatset.equals("true")) {
+            Log.v(TAG, "preview format set to YV12");
+            mParameters.setPreviewFormat (ImageFormat.YV12);
+        }
+
+        // Set High Frame Rate.
+        String HighFrameRate = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                getString(R.string.pref_camera_hfr_default));
+        if(!("off".equals(HighFrameRate))){
+            mUnsupportedHFRVideoSize = true;
+            String hfrsize = videoWidth+"x"+videoHeight;
+            Log.v(TAG, "current set resolution is : "+hfrsize);
+            try {
+                for(Size size :  mParameters.getSupportedHfrSizes()){
+                    if(size != null) {
+                        Log.v(TAG, "supported hfr size : "+ size.width+ " "+size.height);
+                        if(videoWidth == size.width && videoHeight == size.height) {
+                            mUnsupportedHFRVideoSize = false;
+                            Log.v(TAG,"Current hfr resolution is supported");
+                            break;
+                        }
+                    }
+                }
+            } catch (NullPointerException e){
+                Log.e(TAG, "supported hfr sizes is null");
+            }
+
+            if(mUnsupportedHFRVideoSize)
+                Log.e(TAG,"Unsupported hfr resolution");
+            if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
+                mUnsupportedHFRVideoCodec = true;
+            }
+        }
+        if (isSupported(HighFrameRate,
+                    mParameters.getSupportedVideoHighFrameRateModes())) {
+            mParameters.setVideoHighFrameRate(HighFrameRate);
+
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -2152,7 +2233,56 @@ public class VideoCamera extends ActivityBase
             mSurface = new Surface(mSurfaceTexture);
         }
     }
+    private void  updateUIforHFR() {
+        if (mPreferences != null &&
+            mIndicatorControlContainer != null) {
 
+            String HighFrameRate = mPreferences.getString(
+                    CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                    getString(R.string.pref_camera_hfr_default));
+            if (HighFrameRate == null || "off".equals(HighFrameRate )) {
+                mHfr = false;
+            } else {
+                mHfr = true;
+            }
+
+            //String prop = SystemProperties.get("persist.camera.hfr");
+            //Log.e(TAG, "updateUIforHFR: prop ="+prop);
+            //if (prop.length() > 0 ) {
+            //    if ("on".equals(prop)) {
+            //        mHfr = true;
+            //    } else if("off".equals(prop)){
+            //        mHfr = false;
+            //    }
+            //}
+
+            boolean zoom = mParameters.isZoomSupported();
+            Log.v(TAG, "updateUIforHFR mHfr="+ mHfr+" zoom supported=" +zoom);
+            int zoomVisibility;
+            if (mHfr ) {
+                mIndicatorControlContainer.enableItems(
+                    CameraSettings.KEY_AUDIO_ENCODER, "false");
+
+                zoomVisibility = View.INVISIBLE;
+                zoom = false;
+            } else {
+
+                mIndicatorControlContainer.enableItems(
+                    CameraSettings.KEY_AUDIO_ENCODER, "true");
+                if (zoom) {
+                    zoomVisibility = View.VISIBLE;
+                } else {
+                    zoomVisibility = View.INVISIBLE;
+                }
+            }
+
+            if (mZoomControl != null) {
+                mZoomControl.setVisibility(zoomVisibility);
+                mZoomControl.setEnabled(zoom);
+            }
+        }
+    }
+	
     private void switchToOtherMode(int mode) {
         if (isFinishing()) return;
         if (mThumbnail != null) ThumbnailHolder.keep(mThumbnail);
@@ -2436,6 +2566,7 @@ public class VideoCamera extends ActivityBase
                 setCameraParameters();
             }
         }
+        updateUIforHFR( );
     }
 
     @Override
