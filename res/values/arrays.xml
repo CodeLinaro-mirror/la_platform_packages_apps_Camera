@@ -34,14 +34,14 @@
         <!-- The integer value of CamcorderProfile.QUALITY_1080P -->
         <item>6</item>
         <!-- The integer value of CamcorderProfile.QUALITY_720P -->
-        <item>@string/pref_video_quality_default</item>
+        <item>5</item>
         <!-- The integer value of CamcorderProfile.QUALITY_480P -->
         <item>4</item>
         <item>8</item>
         <item>9</item>
         <item>10</item>
         <item>11</item>
-        <item>3</item>
+        <item>@string/pref_video_quality_default</item>
         <item>7</item>
         <item>2</item>
     </string-array>
