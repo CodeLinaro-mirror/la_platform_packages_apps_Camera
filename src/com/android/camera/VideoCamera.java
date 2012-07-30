@@ -926,10 +926,15 @@ public class VideoCamera extends ActivityBase
                     it.remove();
                 }
             }
-            Size optimalSize = Util.getOptimalPreviewSize(this, sizes,
-                    (double) mProfile.videoFrameWidth / mProfile.videoFrameHeight);
-            mDesiredPreviewWidth = optimalSize.width;
-            mDesiredPreviewHeight = optimalSize.height;
+            if(!(mParameters.isSingleOutputEnabled())) {
+              Size optimalSize = Util.getOptimalPreviewSize(this, sizes,
+                      (double) mProfile.videoFrameWidth / mProfile.videoFrameHeight);
+              mDesiredPreviewWidth = optimalSize.width;
+              mDesiredPreviewHeight = optimalSize.height;
+            } else {
+              mDesiredPreviewWidth = mProfile.videoFrameWidth;
+              mDesiredPreviewHeight = mProfile.videoFrameHeight;
+            }
         }
         Log.v(TAG, "mDesiredPreviewWidth=" + mDesiredPreviewWidth +
                 ". mDesiredPreviewHeight=" + mDesiredPreviewHeight);
