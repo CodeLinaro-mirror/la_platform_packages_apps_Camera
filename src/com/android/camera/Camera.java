@@ -917,6 +917,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // If postview callback has arrived, the captured image is displayed
             // in postview callback. If not, the captured image is displayed in
             // raw picture callback.
+            if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+                Log.v(TAG, "In onPictureTaken , in zslmode");
+                mParameters = mCameraDevice.getParameters();
+                mBurstSnapNum = mParameters.getInt("num-snaps-per-shutter");
+            }
+            Log.v(TAG, "In onPictureTaken JpegPictureCallback, mReceivedSnapNum = " + mReceivedSnapNum);
+            Log.v(TAG, "In onPictureTaken JpegPictureCallback, mBurstSnapNum = " + mBurstSnapNum);
             if (mPostViewPictureCallbackTime != 0) {
                 mShutterToPictureDisplayedTime =
                         mPostViewPictureCallbackTime - mShutterCallbackTime;
@@ -952,6 +959,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 } else {
                     width = s.height;
                     height = s.width;
+                }
+                if(mReceivedSnapNum > 1){
+                    mImageNamer.generateUri(); //added to solve zsl
                 }
                 Uri uri = mImageNamer.getUri();
                 String title = mImageNamer.getTitle();
