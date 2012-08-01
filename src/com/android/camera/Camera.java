@@ -1203,8 +1203,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         private void storeImage(final byte[] data, Uri uri, String title,
                 Location loc, int width, int height, int thumbnailWidth,
                 int orientation) {
+            String pictureFormat = mParameters.get(KEY_PICTURE_FORMAT);
+            if(data == null) {
+                Log.v(TAG, "image data null");
+                return;
+            }
             boolean ok = Storage.updateImage(mContentResolver, uri, title, loc,
-                    orientation, data, width, height);
+                    orientation, data, width, height, pictureFormat);
             if (ok) {
                 boolean needThumbnail;
                 synchronized (this) {
@@ -1233,7 +1238,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
     }
 
-    private static class ImageNamer extends Thread {
+    private class ImageNamer extends Thread {
         private boolean mRequestPending;
         private ContentResolver mResolver;
         private long mDateTaken;
@@ -1241,7 +1246,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         private boolean mStop;
         private Uri mUri;
         private String mTitle;
-
+        private String mPictureFormat;
+        private Parameters mParams;
         // Runs in main thread
         public ImageNamer() {
             start();
@@ -1315,7 +1321,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Runs in namer thread
         private void generateUri() {
             mTitle = Util.createJpegName(mDateTaken);
-            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight);
+            mParams = mCameraDevice.getParameters(); 
+            String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
+            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
         }
 
         // Runs in namer thread
@@ -2325,7 +2333,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 CameraSettings.KEY_PICTURE_FORMAT,
                 getString(R.string.pref_camera_picture_format_default));
         mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
-
         // Set JPEG quality.
         String jpegQuality = mPreferences.getString(
                 CameraSettings.KEY_JPEG_QUALITY,
