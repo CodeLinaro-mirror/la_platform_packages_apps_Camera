@@ -868,9 +868,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             synchronized(statsdata) {
                 System.arraycopy(data,0,statsdata,0,STATS_DATA);
             }
-            if(mGraphView != null) {
-                mGraphView.PreviewChanged();
-            }
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if(mGraphView != null)
+                        mGraphView.PreviewChanged();
+                }
+           });
         }
     }
 
@@ -1357,8 +1360,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if(mHiston) {
             mHiston = false;
             mCameraDevice.setHistogramMode(null);
-            if(mGraphView != null)
-                mGraphView.setVisibility(View.INVISIBLE);
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if(mGraphView != null)
+                    mGraphView.setVisibility(View.INVISIBLE);
+                }
+            });
         }
 
         Size size = mParameters.getPictureSize();
@@ -2505,17 +2512,23 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 mParameters.getSupportedHistogramModes()) && mCameraDevice != null) {
                 // Call for histogram
                 if(histogram.equals("enable")) {
-                    if(mGraphView != null) {
-                        mGraphView.setVisibility(View.VISIBLE);
-                    }
+                runOnUiThread(new Runnable() {
+                     public void run() {
+                         if(mGraphView != null)
+                             mGraphView.setVisibility(View.VISIBLE);
+                         }
+                    });
                     mCameraDevice.setHistogramMode(mStatsCallback);
                     mHiston = true;
-
                 } else {
                     mHiston = false;
-                    if(mGraphView != null)
-                        mGraphView.setVisibility(View.INVISIBLE);
-                     mCameraDevice.setHistogramMode(null);
+                    runOnUiThread(new Runnable() {
+                         public void run() {
+                             if(mGraphView != null)
+                                 mGraphView.setVisibility(View.INVISIBLE);
+                         }
+                    });
+                    mCameraDevice.setHistogramMode(null);
                 }
         }
     }
@@ -2967,8 +2980,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
     }
 	    private void setSkinToneFactor(){
-       if (skinToneSeekBar == null) return;
-       if(mCameraDevice == null) return;
+       if(mCameraDevice == null || mParameters == null || skinToneSeekBar == null) return;
        String skinToneEnhancementPref = "enable";
        if(isSupported(skinToneEnhancementPref,
                mParameters.getSupportedSkinToneEnhancementModes())){
