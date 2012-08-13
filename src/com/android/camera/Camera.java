@@ -493,10 +493,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     }
 
     private void initializeAfterCameraOpen() {
+        Log.v(TAG, "in initializeAfterCameraOpen");
         // These depend on camera parameters.
         setPreviewFrameLayoutAspectRatio();
         mFocusManager.setPreviewSize(mPreviewFrameLayout.getWidth(),
                 mPreviewFrameLayout.getHeight());
+        Log.v(TAG, "in initializeAfterCameraOpen, setting focus manager preview size to " 
+              + mPreviewFrameLayout.getWidth() + " x " + mPreviewFrameLayout.getHeight());
         if (mIndicatorControlContainer == null) {
             initializeIndicatorControl();
         }
@@ -1428,11 +1431,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        Log.v(TAG, "in onCreate");
         super.onCreate(savedInstanceState);
         mPreferences = new ComboPreferences(this);
         CameraSettings.upgradeGlobalPreferences(mPreferences.getGlobal());
         mCameraId = getPreferredCameraId(mPreferences);
-
+        Log.v(TAG, "in onCreate, mCameraId is " + mCameraId);
         mContentResolver = getContentResolver();
 
         // To reduce startup time, open the camera and start the preview in
@@ -2005,6 +2009,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mFaceView.setMirror(info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFaceView.resume();
         mFocusManager.setFaceView(mFaceView);
+        mPreviewFrameLayout.setCameraOrientation(info.orientation);
     }
 
     @Override
@@ -2170,6 +2175,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     }
 
     private void closeCamera() {
+        Log.v(TAG, "in closeCamera");
         if (mCameraDevice != null) {
             mCameraDevice.setZoomChangeListener(null);
             mCameraDevice.setFaceDetectionListener(null);
@@ -2179,6 +2185,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mCameraDevice = null;
             setCameraState(PREVIEW_STOPPED);
             mFocusManager.onCameraReleased();
+            mSurfaceTexture = null;
         }
     }
 
@@ -2215,10 +2222,14 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setCameraParameters(UPDATE_PARAM_ALL);
 
         if (mSurfaceTexture == null) {
+            Log.v(TAG, "startPreview : mSurfaceTexture is null, so doing the screen nail thing");
             Size size = mParameters.getPreviewSize();
+            Log.v(TAG, "mSurfaceTexture is null, preview size is " + size.width + " x " + size.height);
             if (mCameraDisplayOrientation % 180 == 0) {
+                Log.v(TAG, "mCameraDisplayOrientation % 180 == 0 width x height");
                 mCameraScreenNail.setSize(size.width, size.height);
             } else {
+                 Log.v(TAG, "mCameraDisplayOrientation % 180 != 0, height x width");
                 mCameraScreenNail.setSize(size.height, size.width);
             }
             notifyScreenNailChanged();
@@ -2551,6 +2562,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     }
 
     private void updateCameraParametersPreference() {
+        Log.v(TAG, "in updateCameraParametersPreference");
         if (mAeLockSupported) {
             mParameters.setAutoExposureLock(mFocusManager.getAeAwbLock());
         }
@@ -2567,7 +2579,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // Use the same area for focus and metering.
             mParameters.setMeteringAreas(mFocusManager.getMeteringAreas());
         }
-
+         //mParameters = mCameraDevice.getParameters(); //added for shrunk preview
         // Set picture size.
         String pictureSize = mPreferences.getString(
                 CameraSettings.KEY_PICTURE_SIZE, null);
@@ -2576,10 +2588,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             CameraSettings.initialCameraPictureSize(this, mParameters);
         } else {
             Size old_size = mParameters.getPictureSize();
+            Log.v(TAG, "old picture_size = " + old_size.width + " x " + old_size.height);
             List<Size> supported = mParameters.getSupportedPictureSizes();
             CameraSettings.setCameraPictureSize(
                     pictureSize, supported, mParameters);
             Size size = mParameters.getPictureSize();
+            Log.v(TAG, "new picture_size = " + size.width + " x " + size.height);
             if (old_size != null && size != null) {
                 if(!size.equals(old_size) && mCameraState != PREVIEW_STOPPED) {
                     Log.v(TAG, "Picture Size changed. Restart Preview");
@@ -2595,15 +2609,16 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         Size optimalSize = Util.getOptimalPreviewSize(this, sizes,
                 (double) size.width / size.height);
         Size original = mParameters.getPreviewSize();
+        Log.v(TAG, "updateCameraParametersPreferences : original size is " + original.width + " x " + original.height);
         if (!original.equals(optimalSize)) {
             mParameters.setPreviewSize(optimalSize.width, optimalSize.height);
-
+            Log.v(TAG, "updateCameraParametersPreferences : in if optimal Preview size is " + optimalSize.width + "x" + optimalSize.height);
             // Zoom related settings will be changed for different preview
             // sizes, so set and read the parameters to get latest values
             mCameraDevice.setParameters(mParameters);
             mParameters = mCameraDevice.getParameters();
         }
-        Log.v(TAG, "Preview size is " + optimalSize.width + "x" + optimalSize.height);
+        Log.v(TAG, "updateCameraParametersPreferences : optimal Preview size is " + optimalSize.width + "x" + optimalSize.height);
 
         // Since change scene mode may change supported values,
         // Set scene mode first,
@@ -2699,15 +2714,19 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     // the subsets actually need updating. The PREFERENCE set needs extra
     // locking because the preference can be changed from GLThread as well.
     private void setCameraParameters(int updateSet) {
+        Log.v(TAG, "in setCameraParameters, updateSet is " + updateSet);
         if ((updateSet & UPDATE_PARAM_INITIALIZE) != 0) {
+	    Log.v(TAG, "calling updateCameraParametersInitialize()");
             updateCameraParametersInitialize();
         }
 
         if ((updateSet & UPDATE_PARAM_ZOOM) != 0) {
+            Log.v(TAG, "calling updateCameraParametersZoom");
             updateCameraParametersZoom();
         }
 
         if ((updateSet & UPDATE_PARAM_PREFERENCE) != 0) {
+            Log.v(TAG, "calling updateCameraParametersPreference");
             updateCameraParametersPreference();
         }
 
@@ -2877,6 +2896,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         boolean mirror = (info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFocusManager.setMirror(mirror);
         mFocusManager.setParameters(mInitialParams);
+        mPreviewFrameLayout.setCameraOrientation(info.orientation);
+        setPreviewFrameLayoutAspectRatio();
         startPreview();
         setCameraState(IDLE);
         startFaceDetection();
@@ -2988,15 +3009,20 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     // PreviewFrameLayout size has changed.
     @Override
     public void onSizeChanged(int width, int height) {
+        Log.v(TAG, "onSizeChanged, setting the preview size, " + width + " x " + height);
         if (mFocusManager != null) mFocusManager.setPreviewSize(width, height);
     }
 
     void setPreviewFrameLayoutAspectRatio() {
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
+        Log.v(TAG, "in setPreviewFrameLayoutAspectRatio to " + (double) size.width / size.height);
         mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
+        CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+        mPreviewFrameLayout.setCameraOrientation(info.orientation);
     }
-	    private void setSkinToneFactor(){
+
+    private void setSkinToneFactor(){
        if(mCameraDevice == null || mParameters == null || skinToneSeekBar == null) return;
        String skinToneEnhancementPref = "enable";
        if(isSupported(skinToneEnhancementPref,
