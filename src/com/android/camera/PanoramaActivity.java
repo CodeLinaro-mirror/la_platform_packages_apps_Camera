@@ -823,6 +823,7 @@ public class PanoramaActivity extends ActivityBase implements
                                 (double) (jpeg.height > jpeg.width ? jpeg.width : jpeg.height)
                                 / mThumbnailViewWidth);
                         int inSampleSize = Integer.highestOneBit(ratio);
+                        orientation = Exif.getOrientation(jpeg.data);
                         mThumbnail = Thumbnail.createThumbnail(
                                 jpeg.data, orientation, inSampleSize, uri);
                         Util.broadcastNewPicture(PanoramaActivity.this, uri);
@@ -1150,7 +1151,7 @@ public class PanoramaActivity extends ActivityBase implements
         // Set the display orientation to 0, so that the underlying mosaic library
         // can always get undistorted mPreviewWidth x mPreviewHeight image data
         // from SurfaceTexture.
-        mCameraDevice.setDisplayOrientation(0);
+        mCameraDevice.setDisplayOrientation(mCameraOrientation);
 
         if (mCameraTexture != null) mCameraTexture.setOnFrameAvailableListener(this);
         mCameraDevice.setPreviewTextureAsync(mCameraTexture);
