@@ -2185,7 +2185,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mCameraDevice = null;
             setCameraState(PREVIEW_STOPPED);
             mFocusManager.onCameraReleased();
-            mSurfaceTexture = null;
         }
     }
 
@@ -2881,6 +2880,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
         // from onPause
         closeCamera();
+        mSurfaceTexture = null;
         collapseCameraControls();
         if (mFaceView != null) mFaceView.clear();
         if (mFocusManager != null) mFocusManager.removeMessages();
