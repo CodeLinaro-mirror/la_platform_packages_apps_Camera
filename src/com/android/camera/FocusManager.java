@@ -98,6 +98,8 @@ public class FocusManager {
     private Handler mHandler;
     Listener mListener;
 
+    private boolean mZslEnabled = false;  //QCom Parameter to disable focus for ZSl
+
     public interface Listener {
         public void autoFocus();
         public void cancelAutoFocus();
@@ -198,7 +200,7 @@ public class FocusManager {
         if (!mInitialized) return;
 
         // Lock AE and AWB so users can half-press shutter and recompose.
-        if (mLockAeAwbNeeded && !mAeAwbLock) {
+        if (mLockAeAwbNeeded && !mAeAwbLock && !mZslEnabled) {
             mAeAwbLock = true;
             mListener.setFocusParameters();
         }
@@ -542,9 +544,13 @@ public class FocusManager {
     }
 
     private boolean needAutoFocusCall() {
+        if(mZslEnabled) return false;
         String focusMode = getFocusMode();
         return !(focusMode.equals(Parameters.FOCUS_MODE_INFINITY)
                 || focusMode.equals(Parameters.FOCUS_MODE_FIXED)
                 || focusMode.equals(Parameters.FOCUS_MODE_EDOF));
+    }
+    public void setZslEnable(boolean value) {
+        mZslEnabled = value;
     }
 }

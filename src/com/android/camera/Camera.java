@@ -1760,6 +1760,13 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
         Log.v(TAG, "onShutterButtonClick: mCameraState=" + mCameraState);
 
+        //Need to disable focus for ZSL mode
+        if(mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+            mFocusManager.setZslEnable(true);
+        }else{
+            mFocusManager.setZslEnable(false);
+        }
+
         // If the user wants to do a snapshot while the previous one is still
         // in progress, remember the fact and do it after we finish the previous
         // one and re-start the preview. Snapshot in progress also includes the
@@ -2482,7 +2489,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             //Switch on ZSL Camera mode
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
             mParameters.setCameraMode(1);
-             //mFocusManager.setZslEnable(true); //TODO: Check if we need this
+            mFocusManager.setZslEnable(true);
 
             // Currently HDR is not supported under ZSL mode
             Editor editor = mPreferences.edit();
@@ -2491,7 +2498,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }else if(zsl.equals("off")) {
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
             mParameters.setCameraMode(0);
-            //mFocusManager.setZslEnable(false); //TODO: Check if we need this
+            mFocusManager.setZslEnable(false);
         }
 
          // Set face detetction parameter.
