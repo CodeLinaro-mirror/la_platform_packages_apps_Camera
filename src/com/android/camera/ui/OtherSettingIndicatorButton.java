@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 
 import com.android.camera.PreferenceGroup;
 import com.android.camera.R;
+import android.util.Log;
 
 public class OtherSettingIndicatorButton extends AbstractIndicatorButton {
     @SuppressWarnings("unused")
@@ -48,6 +49,14 @@ public class OtherSettingIndicatorButton extends AbstractIndicatorButton {
             initializePopup();
         }
         ((OtherSettingsPopup)mPopup).overrideSettings(keyvalues);
+    }
+
+    @Override
+    public void enableItems(final String ... keyvalues) {
+        if (mPopup == null) {
+            initializePopup();
+        }
+        ((OtherSettingsPopup)mPopup).enableItems(keyvalues);
     }
 
     @Override

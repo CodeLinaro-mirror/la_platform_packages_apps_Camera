@@ -29,6 +29,7 @@ import com.android.camera.PreferenceGroup;
 import com.android.camera.R;
 
 import java.util.HashMap;
+import android.util.Log;
 /**
  * The IndicatorControlBarContainer is an IndicatorControlContainer containing
  * IndicatorControlBar, SecondLevelIndicatorControlBar and ZoomControlBar for
@@ -169,6 +170,11 @@ public class IndicatorControlBarContainer extends IndicatorControlContainer {
     @Override
     public void overrideSettings(final String ... keyvalues) {
         mSecondLevelIndicatorControlBar.overrideSettings(keyvalues);
+    }
+
+    @Override
+    public void enableItems(final String ... keyvalues) {
+        mSecondLevelIndicatorControlBar.enableItems(keyvalues);
     }
 
     @Override
