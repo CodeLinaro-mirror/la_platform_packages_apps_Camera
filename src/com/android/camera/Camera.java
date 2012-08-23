@@ -2221,14 +2221,22 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         }
         setCameraParameters(UPDATE_PARAM_ALL);
 
-        if (mSurfaceTexture == null) {
-            Size size = mParameters.getPreviewSize();
-            if (mCameraDisplayOrientation % 180 == 0) {
-                mCameraScreenNail.setSize(size.width, size.height);
-            } else {
-                mCameraScreenNail.setSize(size.height, size.width);
-            }
+        Size size = mParameters.getPreviewSize();
+        int oldWidth = mCameraScreenNail.getWidth();
+        int oldHeight = mCameraScreenNail.getHeight();
+        Log.v(TAG, "New Width x New Height : "+ size.width + "x" + size.height);
+        Log.v(TAG, "Old Width x New Height : "+ oldWidth + "x" + oldHeight);
+        Log.e(TAG, "mCameraDisplayOrientation : "+ mCameraDisplayOrientation);
+        if (mCameraDisplayOrientation % 180 != 0) {// Swap the width and Height for 90 & 270 degress
+            int tmp = size.width;
+            size.width = size.height;
+            size.height = tmp;
+        }
+        if (oldWidth != size.width || oldHeight != size.height) {
+            mCameraScreenNail.setSize(size.width, size.height);
             notifyScreenNailChanged();
+        }
+        if (mSurfaceTexture == null) {
             mCameraScreenNail.acquireSurfaceTexture();
             mSurfaceTexture = mCameraScreenNail.getSurfaceTexture();
         }
