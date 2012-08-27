@@ -948,7 +948,48 @@ public class VideoCamera extends ActivityBase
                 ". mDesiredPreviewHeight=" + mDesiredPreviewHeight);
     }
 
+    void setPreviewFrameLayoutOrientation(){
+       boolean set = true;
+       int width = mProfile.videoFrameWidth;
+       int height = mProfile.videoFrameHeight;
+       CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+
+       setDisplayOrientation();
+
+       if(getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+       }
+       else {  // ORIENTATION_LANDSCAPE case
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+       }
+
+       mPreviewFrameLayout.setCameraOrientation(set);
+    }
+
     private void resizeForPreviewAspectRatio() {
+        setPreviewFrameLayoutOrientation();
         mPreviewFrameLayout.setAspectRatio(
                 (double) mProfile.videoFrameWidth / mProfile.videoFrameHeight);
     }
@@ -1060,6 +1101,7 @@ public class VideoCamera extends ActivityBase
         mCameraDevice.setErrorCallback(mErrorCallback);
         if (mPreviewing == true) {
             stopPreview();
+            setPreviewFrameLayoutOrientation();
             if (effectsActive() && mEffectsRecorder != null) {
                 mEffectsRecorder.release();
                 mEffectsRecorder = null;
@@ -2469,11 +2511,12 @@ public class VideoCamera extends ActivityBase
         inflater.inflate(R.layout.camera_control, appRoot);
 
         // from onCreate()
+        resizeForPreviewAspectRatio();
         initializeControlByIntent();
         initializeMiscControls();
         showTimeLapseUI(mCaptureTimeLapse);
         initializeVideoSnapshot();
-        resizeForPreviewAspectRatio();
+        //resizeForPreviewAspectRatio();
         initializeIndicatorControl();
 
         // from onResume()
@@ -2608,6 +2651,7 @@ public class VideoCamera extends ActivityBase
         readVideoPreferences();
         startPreview();
         initializeVideoSnapshot();
+        setPreviewFrameLayoutOrientation();
         resizeForPreviewAspectRatio();
         initializeIndicatorControl();
 
