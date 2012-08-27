@@ -1972,7 +1972,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         setDisplayOrientation();
-
+        setPreviewFrameLayoutOrientation();
         // Change layout in response to configuration change
         LinearLayout appRoot = (LinearLayout) findViewById(R.id.camera_app_root);
         appRoot.setOrientation(
@@ -2009,7 +2009,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mFaceView.setMirror(info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFaceView.resume();
         mFocusManager.setFaceView(mFaceView);
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
     }
 
     @Override
@@ -2750,6 +2749,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             if(mRestartPreview && mCameraState != PREVIEW_STOPPED) {
                 Log.e(TAG, "Restarting Preview...");
                 stopPreview();
+                setPreviewFrameLayoutAspectRatio();
                 startPreview();
                 setCameraState(IDLE);
             }
@@ -2900,7 +2900,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         boolean mirror = (info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFocusManager.setMirror(mirror);
         mFocusManager.setParameters(mInitialParams);
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
         setPreviewFrameLayoutAspectRatio();
         startPreview();
         setCameraState(IDLE);
@@ -3017,13 +3016,49 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if (mFocusManager != null) mFocusManager.setPreviewSize(width, height);
     }
 
+    void setPreviewFrameLayoutOrientation(){
+       boolean set = true;
+       Size size = mParameters.getPictureSize();
+       CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+
+       setDisplayOrientation();
+
+       if(getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+       }
+       else {  // ORIENTATION_LANDSCAPE case
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+       }
+       mPreviewFrameLayout.setCameraOrientation(set);
+    }
+
     void setPreviewFrameLayoutAspectRatio() {
+        setPreviewFrameLayoutOrientation();
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
-        Log.v(TAG, "in setPreviewFrameLayoutAspectRatio to " + (double) size.width / size.height);
-        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
-        CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
+        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);      
     }
 
     private void setSkinToneFactor(){
