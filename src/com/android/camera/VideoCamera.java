@@ -945,20 +945,7 @@ public class VideoCamera extends ActivityBase
                 ". mDesiredPreviewHeight=" + mDesiredPreviewHeight);
     }
 
-    void setPreviewFrameLayoutOrientation(){
-       boolean set = false;
-       int width = mProfile.videoFrameWidth;
-       int height = mProfile.videoFrameHeight;
-       CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
-       if(info.orientation % 180 == 0){
-           set = true;
-       }
-       Log.v(TAG, "in setPreviewFrameLayoutOrientation, set = " + set);
-       mPreviewFrameLayout.setCameraOrientation(set);
-    }
-
     private void resizeForPreviewAspectRatio() {
-        setPreviewFrameLayoutOrientation();
         mPreviewFrameLayout.setAspectRatio(
                 (double) mProfile.videoFrameWidth / mProfile.videoFrameHeight);
     }
@@ -1070,7 +1057,6 @@ public class VideoCamera extends ActivityBase
         mCameraDevice.setErrorCallback(mErrorCallback);
         if (mPreviewing == true) {
             stopPreview();
-            setPreviewFrameLayoutOrientation();
             if (effectsActive() && mEffectsRecorder != null) {
                 mEffectsRecorder.release();
                 mEffectsRecorder = null;
@@ -2480,12 +2466,11 @@ public class VideoCamera extends ActivityBase
         inflater.inflate(R.layout.camera_control, appRoot);
 
         // from onCreate()
-        resizeForPreviewAspectRatio();
         initializeControlByIntent();
         initializeMiscControls();
         showTimeLapseUI(mCaptureTimeLapse);
         initializeVideoSnapshot();
-        //resizeForPreviewAspectRatio();
+        resizeForPreviewAspectRatio();
         initializeIndicatorControl();
 
         // from onResume()
@@ -2620,7 +2605,6 @@ public class VideoCamera extends ActivityBase
         readVideoPreferences();
         startPreview();
         initializeVideoSnapshot();
-        setPreviewFrameLayoutOrientation();
         resizeForPreviewAspectRatio();
         initializeIndicatorControl();
 

@@ -36,17 +36,17 @@ public class PreviewFrameLayout extends RelativeLayout {
     private double mAspectRatio;
     private View mBorder;
     private OnSizeChangedListener mListener;
-    private boolean mFrontOrientation;
+    private int mCameraOrientation;
     private static final String TAG = "PreviewFrameLayout";
 
     public PreviewFrameLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
         setAspectRatio(4.0 / 3.0);
-        mFrontOrientation = false;
+        mCameraOrientation = 90;
     }
 
-    public void setCameraOrientation(boolean orientation){
-        mFrontOrientation = orientation;
+    public void setCameraOrientation(int orientation){
+        mCameraOrientation = orientation;
     }
 
     @Override
@@ -80,8 +80,6 @@ public class PreviewFrameLayout extends RelativeLayout {
     protected void onMeasure(int widthSpec, int heightSpec) {
         int previewWidth = MeasureSpec.getSize(widthSpec);
         int previewHeight = MeasureSpec.getSize(heightSpec);
-        int originalWidth = previewWidth;
-        int originalHeight = previewHeight;
 
         // Get the padding of the border background.
         int hPadding = getPaddingLeft() + getPaddingRight();
@@ -90,26 +88,24 @@ public class PreviewFrameLayout extends RelativeLayout {
         // Resize the preview frame with correct aspect ratio.
         previewWidth -= hPadding;
         previewHeight -= vPadding;
-
-	if (mFrontOrientation) {
-                previewHeight = (int) (previewWidth * mAspectRatio + .5);
-        } else {
+        if(mCameraOrientation % 180 == 0) {
+            if (previewWidth > previewHeight * mAspectRatio) {
+                previewHeight = (int) (previewWidth / mAspectRatio + .5);
+            } else {
                 previewWidth = (int) (previewHeight * mAspectRatio + .5);
-        }
-
-        if (previewWidth > originalWidth) {
-                previewHeight = (int)(((double)originalWidth / (double)previewWidth) * previewHeight);
-                previewWidth = originalWidth;
-        } else if (previewHeight > originalHeight) {
-                previewWidth = (int)(((double)originalHeight / (double)previewHeight) * previewWidth);
-                previewHeight = originalHeight;
+            }
+        } else {
+            if (previewWidth > previewHeight * mAspectRatio) {
+                previewWidth = (int) (previewHeight * mAspectRatio + .5);
+            } else {
+                previewHeight = (int) (previewWidth / mAspectRatio + .5);
+            }
         }
 
         // Add the padding of the border.
         previewWidth += hPadding;
         previewHeight += vPadding;
         // Ask children to follow the new preview dimension.
-
         super.onMeasure(MeasureSpec.makeMeasureSpec(previewWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(previewHeight, MeasureSpec.EXACTLY));
     }
