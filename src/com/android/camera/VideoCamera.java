@@ -2151,10 +2151,11 @@ public class VideoCamera extends ActivityBase
             }
         }
         if (isSupported(HighFrameRate,
-                    mParameters.getSupportedVideoHighFrameRateModes())) {
+                    mParameters.getSupportedVideoHighFrameRateModes()) && ! mUnsupportedHFRVideoSize) {
             mParameters.setVideoHighFrameRate(HighFrameRate);
-
         }
+        else
+          mParameters.setVideoHighFrameRate("off");
     }
 
     @SuppressWarnings("deprecation")
@@ -2246,7 +2247,6 @@ public class VideoCamera extends ActivityBase
 
         //Call Qcom related Camera Parameters
         qcomSetCameraParameters();
-
         mCameraDevice.setParameters(mParameters);
         // Keep preview size up to date.
         mParameters = mCameraDevice.getParameters();
