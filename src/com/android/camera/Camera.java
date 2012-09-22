@@ -2532,7 +2532,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
              //Set Skin Tone Correction factor
              Log.e(TAG, "yyan set tone bar: mSceneMode = " + mSceneMode);
              if(mSeekBarInitialized == true)
-                 setSkinToneFactor();
+                 mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
          }
 
          //Set Histogram
