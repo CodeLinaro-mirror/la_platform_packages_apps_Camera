@@ -1151,7 +1151,12 @@ public class PanoramaActivity extends ActivityBase implements
         // Set the display orientation to 0, so that the underlying mosaic library
         // can always get undistorted mPreviewWidth x mPreviewHeight image data
         // from SurfaceTexture.
-        mCameraDevice.setDisplayOrientation(mCameraOrientation);
+        if(mCameraOrientation == 180) {
+            //for 8660 devices
+            mCameraDevice.setDisplayOrientation(mCameraOrientation);
+        } else {
+            mCameraDevice.setDisplayOrientation(0);
+        }
 
         if (mCameraTexture != null) mCameraTexture.setOnFrameAvailableListener(this);
         mCameraDevice.setPreviewTextureAsync(mCameraTexture);
