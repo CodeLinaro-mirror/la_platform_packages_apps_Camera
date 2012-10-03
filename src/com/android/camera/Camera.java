@@ -2385,18 +2385,19 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         //Set AE Bracket
         String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
                                   getString(R.string.pref_camera_ae_bracket_hdr_default));
-        mParameters.setAEBracket(hdr);
-
-
-        if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
-            mParameters.set("num-snaps-per-shutter", "2");
-        } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
-            String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
-            Log.i(TAG, "capture-burst-exposures = " + burst_exp);
-            if ( (burst_exp != null) && (burst_exp.length()>0) ) {
+    
+        if(mParameters.isHdrSupported()){
+	  mParameters.setAEBracket(hdr);
+ 
+          if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
+              mParameters.set("num-snaps-per-shutter", "2");
+          } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
+              String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
+              Log.i(TAG, "capture-burst-exposures = " + burst_exp);
+              if ( (burst_exp != null) && (burst_exp.length()>0) ) {
                 mParameters.set("capture-burst-exposures", burst_exp);
-            }
-            if (burst_exp != null) {
+              }
+              if (burst_exp != null) {
                 String[] split_values = burst_exp.split(",");
                 if (split_values != null) {
                     String snapshot_number = "";
@@ -2404,10 +2405,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
                     mParameters.set("num-snaps-per-shutter", snapshot_number);
                 }
-            }
-        }else {
-            mParameters.set("num-snaps-per-shutter", "1");
-        }
+              }
+          }else {
+             mParameters.set("num-snaps-per-shutter", "1");
+          }
+        }else
+	   mParameters.set("num-snaps-per-shutter", "1");
 
         // Set wavelet denoise mode
         if (mParameters.getSupportedDenoiseModes() != null) {
