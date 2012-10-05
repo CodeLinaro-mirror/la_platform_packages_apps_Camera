@@ -1974,7 +1974,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         setDisplayOrientation();
-
+        setPreviewFrameLayoutOrientation();
         // Change layout in response to configuration change
         LinearLayout appRoot = (LinearLayout) findViewById(R.id.camera_app_root);
         appRoot.setOrientation(
@@ -2011,7 +2011,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         mFaceView.setMirror(info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFaceView.resume();
         mFocusManager.setFaceView(mFaceView);
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
     }
 
     @Override
@@ -2386,18 +2385,19 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         //Set AE Bracket
         String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
                                   getString(R.string.pref_camera_ae_bracket_hdr_default));
-        mParameters.setAEBracket(hdr);
-
-
-        if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
-            mParameters.set("num-snaps-per-shutter", "2");
-        } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
-            String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
-            Log.i(TAG, "capture-burst-exposures = " + burst_exp);
-            if ( (burst_exp != null) && (burst_exp.length()>0) ) {
+    
+        if(mParameters.isHdrSupported()){
+	  mParameters.setAEBracket(hdr);
+ 
+          if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
+              mParameters.set("num-snaps-per-shutter", "2");
+          } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
+              String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
+              Log.i(TAG, "capture-burst-exposures = " + burst_exp);
+              if ( (burst_exp != null) && (burst_exp.length()>0) ) {
                 mParameters.set("capture-burst-exposures", burst_exp);
-            }
-            if (burst_exp != null) {
+              }
+              if (burst_exp != null) {
                 String[] split_values = burst_exp.split(",");
                 if (split_values != null) {
                     String snapshot_number = "";
@@ -2405,10 +2405,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
                     mParameters.set("num-snaps-per-shutter", snapshot_number);
                 }
-            }
-        }else {
-            mParameters.set("num-snaps-per-shutter", "1");
-        }
+              }
+          }else {
+             mParameters.set("num-snaps-per-shutter", "1");
+          }
+        }else
+	   mParameters.set("num-snaps-per-shutter", "1");
 
         // Set wavelet denoise mode
         if (mParameters.getSupportedDenoiseModes() != null) {
@@ -2615,6 +2617,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // sizes, so set and read the parameters to get latest values
             mCameraDevice.setParameters(mParameters);
             mParameters = mCameraDevice.getParameters();
+            Log.v(TAG, "Preview Size changed. Restart Preview");
+            mRestartPreview = true;
         }
         // Since change scene mode may change supported values,
         // Set scene mode first,
@@ -2739,6 +2743,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             if(mRestartPreview && mCameraState != PREVIEW_STOPPED) {
                 Log.e(TAG, "Restarting Preview...");
                 stopPreview();
+                setPreviewFrameLayoutAspectRatio();
                 startPreview();
                 setCameraState(IDLE);
             }
@@ -2889,7 +2894,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         boolean mirror = (info.facing == CameraInfo.CAMERA_FACING_FRONT);
         mFocusManager.setMirror(mirror);
         mFocusManager.setParameters(mInitialParams);
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
         setPreviewFrameLayoutAspectRatio();
         startPreview();
         setCameraState(IDLE);
@@ -3005,12 +3009,49 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if (mFocusManager != null) mFocusManager.setPreviewSize(width, height);
     }
 
+    void setPreviewFrameLayoutOrientation(){
+       boolean set = true;
+       Size size = mParameters.getPictureSize();
+       CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+
+       setDisplayOrientation();
+
+       if(getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT) {
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+       }
+       else {  // ORIENTATION_LANDSCAPE case
+          if( (mDisplayRotation == 0) || (mDisplayRotation == 180) ) {
+             if(info.orientation % 180 != 0)
+                set = true;
+             else
+                set = false;
+          }
+          else { // mDisplayRotation = 90 or 270
+             if(info.orientation % 180 != 0)
+                set = false;
+             else
+                set = true;
+          }
+       }
+       mPreviewFrameLayout.setCameraOrientation(set);
+    }
+
     void setPreviewFrameLayoutAspectRatio() {
+        setPreviewFrameLayoutOrientation();
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
-        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
-        CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
-        mPreviewFrameLayout.setCameraOrientation(info.orientation);
+        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);      
     }
 
     private void setSkinToneFactor(){
