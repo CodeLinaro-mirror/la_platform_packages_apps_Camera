@@ -340,7 +340,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private TextView LeftValue;
     private TextView RightValue;
     private TextView Title;
-	
+
     CameraStartUpThread mCameraStartUpThread;
     ConditionVariable mStartPreviewPrerequisiteReady = new ConditionVariable();
 
@@ -498,7 +498,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setPreviewFrameLayoutAspectRatio();
         mFocusManager.setPreviewSize(mPreviewFrameLayout.getWidth(),
                 mPreviewFrameLayout.getHeight());
-        Log.v(TAG, "in initializeAfterCameraOpen, setting focus manager preview size to " 
+        Log.v(TAG, "in initializeAfterCameraOpen, setting focus manager preview size to "
               + mPreviewFrameLayout.getWidth() + " x " + mPreviewFrameLayout.getHeight());
         if (mIndicatorControlContainer == null) {
             initializeIndicatorControl();
@@ -1324,7 +1324,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Runs in namer thread
         private void generateUri() {
             mTitle = Util.createJpegName(mDateTaken);
-            mParams = mCameraDevice.getParameters(); 
+            mParams = mCameraDevice.getParameters();
             String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
             mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
         }
@@ -1534,7 +1534,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 CameraSettings.KEY_WHITE_BALANCE,
                 CameraSettings.KEY_EXPOSURE,
                 CameraSettings.KEY_SCENE_MODE};
-        
+
         CameraPicker.setImageResourceId(R.drawable.ic_switch_photo_facing_holo_light);
         mIndicatorControlContainer.initialize(this, mPreferenceGroup,
                 mParameters.isZoomSupported(),
@@ -2393,26 +2393,26 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                                   getString(R.string.pref_camera_ae_bracket_hdr_default));
         mParameters.setAEBracket(hdr);
 
-
-        if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
-            mParameters.set("num-snaps-per-shutter", "2");
-        } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
-            String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
-            Log.i(TAG, "capture-burst-exposures = " + burst_exp);
-            if ( (burst_exp != null) && (burst_exp.length()>0) ) {
-                mParameters.set("capture-burst-exposures", burst_exp);
-            }
-            if (burst_exp != null) {
-                String[] split_values = burst_exp.split(",");
-                if (split_values != null) {
-                    String snapshot_number = "";
-                    snapshot_number += split_values.length;
-                    Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
-                    mParameters.set("num-snaps-per-shutter", snapshot_number);
+        mParameters.set("num-snaps-per-shutter", "1");
+        if(mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+            if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
+                mParameters.set("num-snaps-per-shutter", "2");
+            } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
+                String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
+                Log.i(TAG, "capture-burst-exposures = " + burst_exp);
+                if ( (burst_exp != null) && (burst_exp.length()>0) ) {
+                    mParameters.set("capture-burst-exposures", burst_exp);
+                }
+                if (burst_exp != null) {
+                    String[] split_values = burst_exp.split(",");
+                    if (split_values != null) {
+                        String snapshot_number = "";
+                        snapshot_number += split_values.length;
+                        Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
+                        mParameters.set("num-snaps-per-shutter", snapshot_number);
+                    }
                 }
             }
-        }else {
-            mParameters.set("num-snaps-per-shutter", "1");
         }
 
         // Set wavelet denoise mode
@@ -2507,7 +2507,21 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // Currently HDR is not supported under ZSL mode
             Editor editor = mPreferences.edit();
             editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, getString(R.string.pref_camera_ae_bracket_hdr_value_off));
+
+            //Raw picture format is not supported under ZSL mode
+            editor.putString(CameraSettings.KEY_PICTURE_FORMAT, getString(R.string.pref_camera_picture_format_value_jpeg));
             editor.apply();
+
+            if(pictureFormat.equals("raw")) {
+                Toast.makeText(Camera.this, R.string.error_app_unsupported_raw,
+                    Toast.LENGTH_SHORT).show();
+            }
+
+            if(!hdr.equals(getString(R.string.pref_camera_ae_bracket_hdr_value_off))) {
+                Toast.makeText(Camera.this, R.string.error_app_unsupported_hdr_zsl,
+                    Toast.LENGTH_SHORT).show();
+            }
+
         }else if(zsl.equals("off")) {
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
             mParameters.setCameraMode(0);
@@ -3067,7 +3081,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setPreviewFrameLayoutOrientation();
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
-        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);      
+        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
     }
 
     private void setSkinToneFactor(){
