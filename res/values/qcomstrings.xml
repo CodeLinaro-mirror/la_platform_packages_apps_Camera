@@ -172,6 +172,14 @@
      <!-- The message is shown in dialog when the app encounters an unsupported video resolution-->
      <string name="error_app_unsupported">Unsupported video resolution for this encoder type</string>
 
+    <!--The message is shown in dialog when the raw snapshot is selected in zsl mode-->
+    <string name="error_app_unsupported_raw">Raw picture format is not supported
+        in zsl mode
+    </string>
+
+    <string name="error_app_unsupported_hdr_zsl">HDR is not supported in zsl
+        mode</string>
+
     <string name="pref_camera_ae_bracket_hdr_title">HDR-Bracketing</string>
 
      <!-- Settings screen, AE bracketing and HDR location dialog choices -->
@@ -393,7 +401,7 @@
      <string name="pref_camera_histogram_value_enable">enable</string>
      <string name="pref_camera_histogram_value_disable">disable</string>
 
-    <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>    
+    <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>
     <string name="pref_camera_picturesize_entry_3200x2400">8M Pixels</string>
     <string name="pref_camera_picturesize_entry_1920x1080">HD1080</string>
     <string name="pref_camera_picturesize_entry_1280x768">WXGA</string>
