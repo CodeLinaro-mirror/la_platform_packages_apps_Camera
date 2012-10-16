@@ -50,6 +50,10 @@ public class PopupManager {
         mListeners.add(listener);
     }
 
+    public void clearOtherPopupShowedListener(){
+		mListeners.clear();
+	}
+
     public static PopupManager getInstance(Context context) {
         PopupManager instance = sMap.get(context);
         if (instance == null) {
