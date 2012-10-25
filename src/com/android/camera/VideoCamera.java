@@ -129,7 +129,8 @@ public class VideoCamera extends ActivityBase
             CamcorderProfile.QUALITY_TIME_LAPSE_QCIF,
             CamcorderProfile.QUALITY_TIME_LAPSE_FWVGA,
             CamcorderProfile.QUALITY_TIME_LAPSE_WVGA,
-            CamcorderProfile.QUALITY_TIME_LAPSE_VGA};
+            CamcorderProfile.QUALITY_TIME_LAPSE_VGA,
+            CamcorderProfile.QUALITY_TIME_LAPSE_WQVGA};
 
     private static final int[] VIDEO_QUALITY = {
     };
