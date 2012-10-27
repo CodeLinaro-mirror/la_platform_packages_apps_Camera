@@ -2435,6 +2435,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if(mParameters.isHdrSupported() && colorEffect.equals("none")){
            mParameters.setAEBracket(hdr);
 
+
+          mParameters.set("num-snaps-per-shutter", "1"); //Default num-snaps-per-shutter = 1
+          String zsl_temp = mPreferences.getString(CameraSettings.KEY_ZSL,
+                                  getString(R.string.pref_camera_zsl_default));
+          // Currently HDR is not supported under ZSL mode
+          if(zsl_temp.equals("off")){
           if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
               mParameters.set("num-snaps-per-shutter", "2");
           } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
@@ -2455,6 +2461,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
           }else {
              mParameters.set("num-snaps-per-shutter", "1");
           }
+        }
         }else
 	   mParameters.set("num-snaps-per-shutter", "1");
 
@@ -2537,11 +2544,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
             mParameters.setCameraMode(1);
             mFocusManager.setZslEnable(true);
-
-            // Currently HDR is not supported under ZSL mode
-            Editor editor = mPreferences.edit();
-            editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, getString(R.string.pref_camera_ae_bracket_hdr_value_off));
-            editor.apply();
         }else if(zsl.equals("off")) {
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
             mParameters.setCameraMode(0);
