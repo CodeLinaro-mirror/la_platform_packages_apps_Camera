@@ -78,6 +78,12 @@
         <item>@string/pref_camera_coloreffect_entry_emboss</item>
         <item>@string/pref_camera_coloreffect_entry_sketch</item>
         <item>@string/pref_camera_coloreffect_entry_neon</item>
+        <item>@string/pref_camera_coloreffect_entry_faded</item>
+        <item>@string/pref_camera_coloreffect_entry_vintagecool</item>
+        <item>@string/pref_camera_coloreffect_entry_vintagewarm</item>
+        <item>@string/pref_camera_coloreffect_entry_accentblue</item>
+        <item>@string/pref_camera_coloreffect_entry_accentgreen</item>
+        <item>@string/pref_camera_coloreffect_entry_accentorange</item>
         <item>@string/pref_camera_coloreffect_entry_pastel</item>
         <item>@string/pref_camera_coloreffect_entry_mosaic</item>
         <item>@string/pref_camera_coloreffect_entry_redtint</item>
@@ -96,6 +102,12 @@
         <item>emboss</item>
         <item>sketch</item>
         <item>neon</item>
+        <item>faded</item>
+        <item>vintagecool</item>
+        <item>vintagewarm</item>
+        <item>accentblue</item>
+        <item>accentgreen</item>
+        <item>accentorange</item>
         <item>pastel</item>
         <item>mosaic</item>
         <item>red-tint</item>
