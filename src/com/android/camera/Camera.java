@@ -2915,6 +2915,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
         // from onResume
         setOrientationIndicator(mOrientationCompensation, false);
+        if (mParameters.isZoomSupported()) {
+            mZoomValue = 0;
+            setCameraParametersWhenIdle(UPDATE_PARAM_ZOOM);
+            mZoomControl.setZoomIndex(0);
+        }
         // from initializeFirstTime
         initializeZoom();
         updateOnScreenIndicators();
