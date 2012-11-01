@@ -831,7 +831,7 @@ public class VideoCamera extends ActivityBase
                 if(powermode.equals("Normal_Power") && mPreviewing) {
                     Log.v(TAG, "new Video size id different from old picture size , restart..");
                     mVideoSnapSizeChanged = true;
-                }else{
+                }else if(mPreviewing){
                     //Need to change
                     mHandler.sendEmptyMessage(SHOW_LOWPOWER_MODE);
                 }
