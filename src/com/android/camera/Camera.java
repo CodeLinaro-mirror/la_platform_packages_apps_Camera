@@ -2626,6 +2626,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // sizes, so set and read the parameters to get latest values
             mCameraDevice.setParameters(mParameters);
             mParameters = mCameraDevice.getParameters();
+            Log.v(TAG, "Preview Size changed. Restart Preview");
+            mRestartPreview = true;
         }
         Log.v(TAG, "updateCameraParametersPreferences : optimal Preview size is " + optimalSize.width + "x" + optimalSize.height);
 
