@@ -340,7 +340,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private TextView LeftValue;
     private TextView RightValue;
     private TextView Title;
-	
+
     CameraStartUpThread mCameraStartUpThread;
     ConditionVariable mStartPreviewPrerequisiteReady = new ConditionVariable();
 
@@ -497,6 +497,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setPreviewFrameLayoutAspectRatio();
         mFocusManager.setPreviewSize(mPreviewFrameLayout.getWidth(),
                 mPreviewFrameLayout.getHeight());
+        Log.v(TAG, "in initializeAfterCameraOpen, setting focus manager preview size to "
+              + mPreviewFrameLayout.getWidth() + " x " + mPreviewFrameLayout.getHeight());
         if (mIndicatorControlContainer == null) {
             initializeIndicatorControl();
         }
@@ -1322,7 +1324,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Runs in namer thread
         private void generateUri() {
             mTitle = Util.createJpegName(mDateTaken);
-            mParams = mCameraDevice.getParameters(); 
+            mParams = mCameraDevice.getParameters();
             String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
             mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
         }
@@ -1530,7 +1532,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 CameraSettings.KEY_WHITE_BALANCE,
                 CameraSettings.KEY_EXPOSURE,
                 CameraSettings.KEY_SCENE_MODE};
-        
+
         CameraPicker.setImageResourceId(R.drawable.ic_switch_photo_facing_holo_light);
         mIndicatorControlContainer.initialize(this, mPreferenceGroup,
                 mParameters.isZoomSupported(),
@@ -2257,7 +2259,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             Log.v(TAG, "stopPreview");
             mCameraDevice.cancelAutoFocus(); // Reset the focus.
             mCameraDevice.stopPreview();
-            mFaceDetectionStarted = false;
+            //mFaceDetectionStarted = false;
         }
         setCameraState(PREVIEW_STOPPED);
         if (mFocusManager != null) mFocusManager.onPreviewStopped();
@@ -3052,7 +3054,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         setPreviewFrameLayoutOrientation();
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
-        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);      
+        mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
     }
 
     private void setSkinToneFactor(){
