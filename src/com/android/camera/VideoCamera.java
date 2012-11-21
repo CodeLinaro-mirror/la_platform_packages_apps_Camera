@@ -2655,7 +2655,11 @@ public class VideoCamera extends ActivityBase
         setPreviewFrameLayoutOrientation();
         resizeForPreviewAspectRatio();
         initializeIndicatorControl();
-
+        if (mParameters.isZoomSupported()) {
+            mZoomValue = 0;
+            setCameraParameters();
+            mZoomControl.setZoomIndex(0);
+        }
         // From onResume
         initializeZoom();
         setOrientationIndicator(mOrientationCompensation, false);
