@@ -88,6 +88,7 @@ public class CameraSettings {
 
     public static final String KEY_VIDEO_SNAPSHOT_SIZE = "pref_camera_videosnapsize_key";
     public static final String KEY_VIDEO_HIGH_FRAME_RATE = "pref_camera_hfr_key";
+    public static final String KEY_VIDEO_HDR = "pref_camera_video_hdr_key";
 
     public static final String DEFAULT_VIDEO_QUALITY_VALUE = "custom";
     public static final String KEY_VIDEO_ENCODER = "pref_camera_videoencoder_key";
@@ -276,6 +277,7 @@ public class CameraSettings {
         ListPreference jpegQuality = group.findPreference(KEY_JPEG_QUALITY);
         ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
         ListPreference pictureFormat = group.findPreference(KEY_PICTURE_FORMAT);
+        ListPreference videoHdr = group.findPreference(KEY_VIDEO_HDR);
 
         if (touchAfAec != null && mOverride == false) {
             filterUnsupportedOptions(group,
@@ -301,6 +303,12 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
             denoise, mParameters.getSupportedDenoiseModes());
         }
+
+        if (videoHdr != null) {
+            filterUnsupportedOptions(group,
+            videoHdr, mParameters.getSupportedVideoHDRModes());
+        }
+
         if (colorEffect != null) {
             filterUnsupportedOptions(group,
                     colorEffect, mParameters.getSupportedColorEffects());
