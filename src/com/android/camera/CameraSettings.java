@@ -29,6 +29,9 @@ import android.util.Log;
 
 import java.util.ArrayList;
 import java.util.List;
+import android.graphics.ImageFormat;
+
+
 
 /**
  *  Provides utilities and keys for Camera settings.
@@ -100,6 +103,19 @@ public class CameraSettings {
     private static final int YOUTUBE_VIDEO_DURATION = 15 * 60; // 15 mins
 
     private static final String TAG = "CameraSettings";
+
+    // Formats for setPreviewFormat and setPictureFormat.
+    private static final String PIXEL_FORMAT_YUV422SP = "yuv422sp";
+    private static final String PIXEL_FORMAT_YUV420SP = "yuv420sp";
+    private static final String PIXEL_FORMAT_YUV420SP_ADRENO = "yuv420sp-adreno";
+    private static final String PIXEL_FORMAT_YUV422I = "yuv422i-yuyv";
+    private static final String PIXEL_FORMAT_YUV420P = "yuv420p";
+    private static final String PIXEL_FORMAT_RGB565 = "rgb565";
+    private static final String PIXEL_FORMAT_JPEG = "jpeg";
+    private static final String PIXEL_FORMAT_BAYER_RGGB = "bayer-rggb";
+    private static final String PIXEL_FORMAT_RAW = "raw";
+    private static final String PIXEL_FORMAT_YV12 = "yv12";
+    private static final String PIXEL_FORMAT_NV12 = "nv12";
 
     private final Context mContext;
     private final Parameters mParameters;
@@ -192,6 +208,7 @@ public class CameraSettings {
         ListPreference hdr = group.findPreference(KEY_AE_BRACKET_HDR);
         ListPreference jpegQuality = group.findPreference(KEY_JPEG_QUALITY);
         ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
+        ListPreference pictureFormat = group.findPreference(KEY_PICTURE_FORMAT);
 
         if (touchAfAec != null) {
             filterUnsupportedOptions(group,
@@ -222,6 +239,23 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
             denoise, mParameters.getSupportedDenoiseModes());
         }
+
+        if (pictureFormat != null) {
+            // getSupportedPictureFormats() returns the List<Integar>
+            // which need to convert to List<String> format.
+            List<Integer> SupportedPictureFormatsInIntArray = mParameters.getSupportedPictureFormats();
+            List<String>  SupportedPictureFormatsInStrArray = new ArrayList<String>();
+            for (Integer picIndex : SupportedPictureFormatsInIntArray) {
+                 SupportedPictureFormatsInStrArray.add(cameraFormatForPixelFormatVal(picIndex.intValue()));
+            }
+            if(1 == mParameters.getInt("raw-format-supported")) {
+             // getSupportedPictureFormats() doesnt have the support for RAW Pixel format.
+             // so need to add explicitly the RAW Pixel Format.
+             SupportedPictureFormatsInStrArray.add(PIXEL_FORMAT_RAW);
+            }
+            filterUnsupportedOptions(group,pictureFormat, SupportedPictureFormatsInStrArray);
+        }
+
         if (colorEffect != null) {
             filterUnsupportedOptions(group,
                     colorEffect, mParameters.getSupportedColorEffects());
@@ -704,4 +738,17 @@ public class CameraSettings {
         }
         return DEFAULT_VIDEO_DURATION * 1000;
     }
+    private String cameraFormatForPixelFormatVal(int pixel_format) {
+            switch(pixel_format) {
+            case ImageFormat.NV16:       return PIXEL_FORMAT_YUV422SP;
+            case ImageFormat.NV21:       return PIXEL_FORMAT_YUV420SP;
+            case ImageFormat.YUY2:       return PIXEL_FORMAT_YUV422I;
+            case ImageFormat.YV12:       return PIXEL_FORMAT_YUV420P;
+            case ImageFormat.RGB_565:    return PIXEL_FORMAT_RGB565;
+            case ImageFormat.JPEG:       return PIXEL_FORMAT_JPEG;
+            case ImageFormat.BAYER_RGGB: return PIXEL_FORMAT_BAYER_RGGB;
+            default:                     return null;
+            }
+    }
+
 }
