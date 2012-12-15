@@ -28,6 +28,7 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences.Editor;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.ImageFormat;
 import android.hardware.Camera.CameraInfo;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
@@ -43,6 +44,7 @@ import android.os.Handler;
 import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.provider.MediaStore;
 import android.provider.MediaStore.Video;
 import android.util.Log;
@@ -262,6 +264,12 @@ public class VideoModule implements CameraModule,
             mActivity.mCameraDisabled = true;
         }
     }
+    private int mVideoEncoder;
+    private int mAudioEncoder;
+    private int videoWidth;
+    private int videoHeight;
+    private boolean mUnsupportedHFRVideoSize = false;
+    private boolean mUnsupportedHFRVideoCodec = false;
 
     // This Handler is used to post message back onto the main thread of the
     // application
@@ -729,6 +737,69 @@ public class VideoModule implements CameraModule,
         // Do nothing (everything happens in onShutterButtonClick).
     }
 
+    private void qcomReadVideoPreferences(){
+/*        String videoEncoder = mPreferences.getString(
+               CameraSettings.KEY_VIDEO_ENCODER,
+                getString(R.string.pref_camera_videoencoder_default));
+        mVideoEncoder = VIDEO_ENCODER_TABLE.get(videoEncoder);
+        Log.v(TAG, "Video Encoder type in application=" +mVideoEncoder);
+
+        String audioEncoder = mPreferences.getString(
+                CameraSettings.KEY_AUDIO_ENCODER,
+                getString(R.string.pref_camera_audioencoder_default));
+        mAudioEncoder = AUDIO_ENCODER_TABLE.get(audioEncoder);
+        Log.v(TAG, "Audio Encoder type in application=" +mAudioEncoder);
+
+        String minutesStr = mPreferences.getString(CameraSettings.KEY_VIDEO_DURATION,
+                getString(R.string.pref_camera_video_duration_default));
+        int minutes = -1;
+        try{
+            minutes = Integer.parseInt(minutesStr);
+        }catch(NumberFormatException npe){
+            // use default value continue
+            minutes = Integer.parseInt(getString(R.string.pref_camera_video_duration_default));
+        }
+
+        if (minutes == -1) {
+            // This is a special case: the value -1 means we want to use the
+            // device-dependent duration for MMS messages. The value is
+            // represented in seconds.
+            mMaxVideoDurationInMs = CameraSettings.getVidoeDurationInMillis("mms");
+
+        } else {
+            // 1 minute = 60000ms
+            mMaxVideoDurationInMs = 60000 * minutes;
+        }
+
+        if(mParameters.isPowerModeSupported()) {
+            String powermode = mPreferences.getString(
+                    CameraSettings.KEY_POWER_MODE,
+                    getString(R.string.pref_camera_powermode_default));
+            Log.v(TAG, "read videopreferences power mode =" +powermode);
+            String old_mode = mParameters.getPowerMode();
+            if(!old_mode.equals(powermode) && mPreviewing)
+            {
+                mRestartPreview = true;
+            }
+            mParameters.setPowerMode(powermode);
+
+            Size old_size = mParameters.getPictureSize();
+            configVideoSnapshotSize();
+            // Set the preview frame aspect ratio according to the picture size.
+            Size size = mParameters.getPictureSize();
+            Log.v(TAG, "New Video picture size : "+ size.width + " " + size.height);
+            if(!size.equals(old_size)){
+                if(powermode.equals("Normal_Power") && mPreviewing) {
+                    Log.v(TAG, "new Video size id different from old picture size , restart..");
+                    mVideoSnapSizeChanged = true;
+                }else if(mPreviewing){
+                    //Need to change
+                    mHandler.sendEmptyMessage(SHOW_LOWPOWER_MODE);
+                }
+            }
+        } */
+    }
+
     private void readVideoPreferences() {
         // The preference stores values from ListPreference and is thus string type for all values.
         // We need to convert it to int manually.
@@ -785,6 +856,7 @@ public class VideoModule implements CameraModule,
         if (mCaptureTimeLapse) quality += 1000;
         mProfile = CamcorderProfile.get(mCameraId, quality);
         getDesiredPreviewSize();
+        qcomReadVideoPreferences();
     }
 
     private void writeDefaultEffectToPrefs()  {
@@ -1921,6 +1993,64 @@ public class VideoModule implements CameraModule,
         return supported == null ? false : supported.indexOf(value) >= 0;
     }
 
+    private void qcomSetCameraParameters(){
+        //add QCOM Parameters here
+        //
+        // Set color effect parameter.
+        String colorEffect = mPreferences.getString(
+                CameraSettings.KEY_COLOR_EFFECT,
+                mActivity.getString(R.string.pref_camera_coloreffect_default));
+        Log.e(TAG, "Color effect value =" + colorEffect);
+        if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
+            mParameters.setColorEffect(colorEffect);
+        }
+
+        mUnsupportedHFRVideoSize = false;
+        mUnsupportedHFRVideoCodec = false;
+        // To set preview format as YV12 , run command
+        // "adb shell setprop "debug.camera.yv12" true"
+        String yv12formatset = SystemProperties.get("debug.camera.yv12");
+        if(yv12formatset.equals("true")) {
+            Log.v(TAG, "preview format set to YV12");
+            mParameters.setPreviewFormat (ImageFormat.YV12);
+        }
+
+        // Set High Frame Rate.
+        String HighFrameRate = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+               mActivity. getString(R.string.pref_camera_hfr_default));
+        if(!("off".equals(HighFrameRate))){
+            mUnsupportedHFRVideoSize = true;
+            String hfrsize = videoWidth+"x"+videoHeight;
+            Log.v(TAG, "current set resolution is : "+hfrsize);
+            try {
+                for(Size size :  mParameters.getSupportedHfrSizes()){
+                    if(size != null) {
+                        Log.v(TAG, "supported hfr size : "+ size.width+ " "+size.height);
+                        if(videoWidth == size.width && videoHeight == size.height) {
+                            mUnsupportedHFRVideoSize = false;
+                            Log.v(TAG,"Current hfr resolution is supported");
+                            break;
+                        }
+                    }
+                }
+            } catch (NullPointerException e){
+                Log.e(TAG, "supported hfr sizes is null");
+            }
+
+            if(mUnsupportedHFRVideoSize)
+                Log.e(TAG,"Unsupported hfr resolution");
+            if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
+                mUnsupportedHFRVideoCodec = true;
+            }
+        }
+        if (isSupported(HighFrameRate,
+                    mParameters.getSupportedVideoHighFrameRateModes()) && ! mUnsupportedHFRVideoSize) {
+            mParameters.setVideoHighFrameRate(HighFrameRate);
+        }
+        else
+          mParameters.setVideoHighFrameRate("off");
+    }
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
         mParameters.setPreviewSize(mDesiredPreviewWidth, mDesiredPreviewHeight);
@@ -1999,6 +2129,8 @@ public class VideoModule implements CameraModule,
                 CameraProfile.QUALITY_HIGH);
         mParameters.setJpegQuality(jpegQuality);
 
+        //Call Qcom related Camera Parameters
+        qcomSetCameraParameters();
         mActivity.mCameraDevice.setParameters(mParameters);
         // Keep preview size up to date.
         mParameters = mActivity.mCameraDevice.getParameters();
