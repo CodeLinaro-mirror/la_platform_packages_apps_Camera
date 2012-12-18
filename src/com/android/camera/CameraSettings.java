@@ -121,6 +121,8 @@ public class CameraSettings {
     private final Parameters mParameters;
     private final CameraInfo[] mCameraInfo;
     private final int mCameraId;
+    public static boolean mOverride;
+    public static boolean mOverrideSceneMode;
 
     public CameraSettings(Activity activity, Parameters parameters,
                           int cameraId, CameraInfo[] cameraInfo) {
@@ -128,6 +130,7 @@ public class CameraSettings {
         mParameters = parameters;
         mCameraId = cameraId;
         mCameraInfo = cameraInfo;
+        mOverrideSceneMode = false;
     }
 
     public PreferenceGroup getPreferenceGroup(int preferenceRes) {
@@ -210,11 +213,11 @@ public class CameraSettings {
         ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
         ListPreference pictureFormat = group.findPreference(KEY_PICTURE_FORMAT);
 
-        if (touchAfAec != null) {
+        if (touchAfAec != null && mOverride == false) {
             filterUnsupportedOptions(group,
                     touchAfAec, mParameters.getSupportedTouchAfAec());
         }
-		
+
         if (selectableZoneAf != null) {
             filterUnsupportedOptions(group,
                     selectableZoneAf, mParameters.getSupportedSelectableZoneAf());
@@ -265,7 +268,7 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                      antiBanding, mParameters.getSupportedAntibanding());
         }
-        if (autoExposure != null) {
+        if (autoExposure != null && mOverride == false) {
             filterUnsupportedOptions(group,
                      autoExposure, mParameters.getSupportedAutoexposure());
         }
@@ -321,7 +324,8 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                     flashMode, mParameters.getSupportedFlashModes());
         }
-        if (focusMode != null) {
+
+        if (focusMode != null && mOverride == false) {
             if (mParameters.getMaxNumFocusAreas() == 0) {
                 filterUnsupportedOptions(group,
                         focusMode, mParameters.getSupportedFocusModes());

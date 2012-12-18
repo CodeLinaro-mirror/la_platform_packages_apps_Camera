@@ -1499,16 +1499,42 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mIndicatorControlContainer.enableFilter(false);
         }
     }
+    private void updateOverrideUI() {
+        if (CameraSettings.mOverrideSceneMode  == true)
+        {
+            loadCameraPreferences();
+            otherSettingKeys.put(0, OTHER_SETTING_KEYS);
+            otherSettingKeys.put(1, QCOM_SETTING_KEYS);
+            otherSettingKeys.put(2, QCOM_SETTING_KEYS_1);
+            final String[] SETTING_KEYS = {
+                CameraSettings.KEY_FLASH_MODE,
+                CameraSettings.KEY_WHITE_BALANCE,
+                CameraSettings.KEY_EXPOSURE,
+                CameraSettings.KEY_SCENE_MODE};
+
+            mIndicatorControlContainer.initialize(this, mPreferenceGroup,
+                mParameters.isZoomSupported(),
+                SETTING_KEYS, otherSettingKeys);
+           CameraSettings.mOverrideSceneMode  = false;
+        }
+    }
 
     private void updateSceneModeUI() {
         // If scene mode is set, we cannot set flash mode, white balance, and
         // focus mode, instead, we read it from driver
         if (!Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
+            CameraSettings.mOverride = true;
+            updateOverrideUI();
+            CameraSettings.removePreferenceFromScreen(mPreferenceGroup, CameraSettings.KEY_FOCUS_MODE);
+            CameraSettings.removePreferenceFromScreen(mPreferenceGroup, CameraSettings.KEY_TOUCH_AF_AEC);
+            CameraSettings.removePreferenceFromScreen(mPreferenceGroup, CameraSettings.KEY_AUTOEXPOSURE);
             overrideCameraSettings(mParameters.getFlashMode(),
                     mParameters.getWhiteBalance(), mParameters.getFocusMode(),
                     Integer.toString(mParameters.getExposureCompensation()),
                     mParameters.getTouchAfAec(), mParameters.getAutoExposure());
         } else {
+            CameraSettings.mOverride = false;
+            updateOverrideUI();
             overrideCameraSettings(null, null, null, null, null, null);
         }
     }
@@ -2633,6 +2659,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if (isSupported(mSceneMode, mParameters.getSupportedSceneModes())) {
             if (!mParameters.getSceneMode().equals(mSceneMode)) {
                 mParameters.setSceneMode(mSceneMode);
+                if(0 != mParameters.getInt("Scenemode-supported"))
+                {
+                  CameraSettings.mOverrideSceneMode = true;
+                }
 
                 // Setting scene mode will change the settings of flash mode,
                 // white balance, and focus mode. Here we read back the
