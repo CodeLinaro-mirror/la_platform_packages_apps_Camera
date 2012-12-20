@@ -1486,7 +1486,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private void overrideCameraSettings(final String flashMode,
             final String whiteBalance, final String focusMode,
             final String exposureMode, final String touchMode,
-            final String autoExposure) {
+            final String autoExposure, final String colorEffect) {
         if (mIndicatorControlContainer != null) {
             mIndicatorControlContainer.enableFilter(true);
             mIndicatorControlContainer.overrideSettings(
@@ -1495,7 +1495,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                     CameraSettings.KEY_FOCUS_MODE, focusMode,
                     CameraSettings.KEY_EXPOSURE, exposureMode,
                     CameraSettings.KEY_TOUCH_AF_AEC, touchMode,
-                    CameraSettings.KEY_AUTOEXPOSURE, autoExposure);
+                    CameraSettings.KEY_AUTOEXPOSURE, autoExposure,
+                    CameraSettings.KEY_COLOR_EFFECT, colorEffect);
             mIndicatorControlContainer.enableFilter(false);
         }
     }
@@ -1531,11 +1532,12 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             overrideCameraSettings(mParameters.getFlashMode(),
                     mParameters.getWhiteBalance(), mParameters.getFocusMode(),
                     Integer.toString(mParameters.getExposureCompensation()),
-                    mParameters.getTouchAfAec(), mParameters.getAutoExposure());
+                    mParameters.getTouchAfAec(), mParameters.getAutoExposure(),
+                    Parameters.EFFECT_NONE);
         } else {
             CameraSettings.mOverride = false;
             updateOverrideUI();
-            overrideCameraSettings(null, null, null, null, null, null);
+            overrideCameraSettings(null, null, null, null, null, null, null);
         }
     }
 
