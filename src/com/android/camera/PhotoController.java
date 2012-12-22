@@ -99,6 +99,7 @@ public class PhotoController extends PieController
                 CameraSettings.KEY_SCENE_MODE,
                 CameraSettings.KEY_RECORD_LOCATION,
                 CameraSettings.KEY_PICTURE_SIZE,
+                CameraSettings.KEY_HISTOGRAM,
                 CameraSettings.KEY_FOCUS_MODE,
                 CameraSettings.KEY_PICTURE_FORMAT,
                 CameraSettings.KEY_JPEG_QUALITY,
@@ -113,7 +114,6 @@ public class PhotoController extends PieController
                 CameraSettings.KEY_AUTOEXPOSURE,
                 CameraSettings.KEY_ANTIBANDING,
                 CameraSettings.KEY_ISO,
-                //CameraSettings.KEY_HISTOGRAM,
                 CameraSettings.KEY_DENOISE,
                 CameraSettings.KEY_REDEYE_REDUCTION};
                 //CameraSettings.KEY_AE_BRACKET_HDR};
