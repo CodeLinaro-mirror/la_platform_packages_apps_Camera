@@ -666,7 +666,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mFaceDetectionStarted = false;
             mCameraDevice.setFaceDetectionListener(null);
             mCameraDevice.stopFaceDetection();
-            if (mFaceView != null) mFaceView.clear();
+            if (mFaceView != null)
+            {
+              mFaceView.clear();
+              mFaceView.setVisibility(View.INVISIBLE);
+            }
         }
     }
 
@@ -1397,7 +1401,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             // Start capture animation.
             mCameraScreenNail.animateCapture(getCameraRotation());
         }
-        mFaceDetectionStarted = false;
+        if(mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL)
+          mFaceDetectionStarted = false;
         setCameraState(SNAPSHOT_IN_PROGRESS);
         mBurstSnapNum = mParameters.getInt("num-snaps-per-shutter");
         mReceivedSnapNum = 0;
