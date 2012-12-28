@@ -1153,6 +1153,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                         r.thumbnailWidth, r.orientation);
                 synchronized (this) {
                     mQueue.remove(0);
+                    if(r != null) r = null;
                     notifyAll();  // the main thread may wait in addImage
                 }
             }
