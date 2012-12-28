@@ -2226,7 +2226,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if (mFaceView != null) {
             mFaceView.setDisplayOrientation(mDisplayOrientation);
         }
-        mFocusManager.setDisplayOrientation(mDisplayOrientation);
+        if(mFocusManager != null)
+            mFocusManager.setDisplayOrientation(mDisplayOrientation);
     }
 
     private void startPreview() {
@@ -2416,10 +2417,10 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         //Set AE Bracket
         String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
                                   getString(R.string.pref_camera_ae_bracket_hdr_default));
-    
+
         if(mParameters.isHdrSupported()){
-	  mParameters.setAEBracket(hdr);
- 
+           mParameters.setAEBracket(hdr);
+
           if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
               mParameters.set("num-snaps-per-shutter", "2");
           } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
