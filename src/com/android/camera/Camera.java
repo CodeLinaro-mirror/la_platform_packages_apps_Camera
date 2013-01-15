@@ -2419,11 +2419,20 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 mParameters.setLensShade(lensshade);
         }*/
 
+        // Set color effect parameter.
+        String colorEffect = mPreferences.getString(
+                CameraSettings.KEY_COLOR_EFFECT,
+                getString(R.string.pref_camera_coloreffect_default));
+        Log.v(TAG, "Color effect value =" + colorEffect);
+        if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
+            mParameters.setColorEffect(colorEffect);
+        }
+
         //Set AE Bracket
         String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
                                   getString(R.string.pref_camera_ae_bracket_hdr_default));
 
-        if(mParameters.isHdrSupported()){
+        if(mParameters.isHdrSupported() && colorEffect.equals("none")){
            mParameters.setAEBracket(hdr);
 
           if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
@@ -2470,15 +2479,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         if (isSupported(iso,
                 mParameters.getSupportedIsoValues())) {
                 mParameters.setISOValue(iso);
-        }
-
-        // Set color effect parameter.
-        String colorEffect = mPreferences.getString(
-                CameraSettings.KEY_COLOR_EFFECT,
-                getString(R.string.pref_camera_coloreffect_default));
-        Log.v(TAG, "Color effect value =" + colorEffect);
-        if (isSupported(colorEffect, mParameters.getSupportedColorEffects())) {
-            mParameters.setColorEffect(colorEffect);
         }
 
         //Set Saturation
