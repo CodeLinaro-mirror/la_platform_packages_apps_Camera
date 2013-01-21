@@ -109,14 +109,13 @@ public class VideoCamera extends ActivityBase
     private static final long SHUTTER_BUTTON_TIMEOUT = 500L; // 500ms
 
     final String[] OTHER_SETTING_KEYS = {
+                    CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
+                    CameraSettings.KEY_COLOR_EFFECT,
                     CameraSettings.KEY_RECORD_LOCATION};
     final String[] QCOM_SETTING_KEYS = {
-                    CameraSettings.KEY_RECORD_LOCATION,
-                    CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
                     CameraSettings.KEY_VIDEO_ENCODER,
                     CameraSettings.KEY_AUDIO_ENCODER,
                     CameraSettings.KEY_VIDEO_DURATION,
-                    CameraSettings.KEY_COLOR_EFFECT,
                     CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
                     CameraSettings.KEY_POWER_MODE};
     public HashMap otherSettingKeys = new HashMap(2);
