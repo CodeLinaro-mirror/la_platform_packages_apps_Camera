@@ -825,7 +825,6 @@ public class VideoModule implements CameraModule,
             int index = videoSnapSize.indexOf('x');
             int width = Integer.parseInt(videoSnapSize.substring(0, index));
             int height = Integer.parseInt(videoSnapSize.substring(index + 1));
-
             if ( width < mProfile.videoFrameWidth ||
                  height < mProfile.videoFrameHeight) {
                 // Let the user know that snapshot resolutions lesser than
@@ -2290,14 +2289,22 @@ public class VideoModule implements CameraModule,
         // There we determine the preview size based on the picture size, but
         // here we determine the picture size based on the preview size.
         List<Size> supported = mParameters.getSupportedPictureSizes();
-        Size optimalSize = Util.getOptimalVideoSnapshotPictureSize(supported,
-                (double) mDesiredPreviewWidth / mDesiredPreviewHeight);
-        Size original = mParameters.getPictureSize();
-        if (!original.equals(optimalSize)) {
-            mParameters.setPictureSize(optimalSize.width, optimalSize.height);
+        //if the video size is part of the supported list, set picture size to
+        //video size
+        Size videoSize = mParameters.getPictureSize();
+        videoSize.width = videoWidth;
+        videoSize.height = videoHeight;
+        if(supported.contains(videoSize)) {
+            mParameters.setPictureSize(videoWidth, videoHeight);
+        } else {
+            Size optimalSize = Util.getOptimalVideoSnapshotPictureSize(supported,
+                    (double) mDesiredPreviewWidth / mDesiredPreviewHeight);
+            Size original = mParameters.getPictureSize();
+            if (!original.equals(optimalSize)) {
+                mParameters.setPictureSize(optimalSize.width, optimalSize.height);
+            }
         }
-        Log.v(TAG, "Video snapshot size is " + optimalSize.width + "x" +
-                optimalSize.height);
+
 
         // Set JPEG quality.
         int jpegQuality = CameraProfile.getJpegEncodingQualityParameter(mCameraId,

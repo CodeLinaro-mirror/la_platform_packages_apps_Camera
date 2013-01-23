@@ -1,4 +1,11 @@
 /*
+ * Copyright (c) 2012 - 2013, Linux Foundation. All rights reserved.
+ *
+ * Not a Contribution. Apache license notifications and license are
+ * retained for attribution purposes only
+ */
+
+/*
  * Copyright (C) 2012 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -1136,6 +1143,7 @@ public class PhotoModule
 
         public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
             int value = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
+            Parameters tParam = mCameraDevice.getParameters();
             if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
                 RightValue.setText(String.valueOf(value));
                 LeftValue.setText("");
@@ -1146,9 +1154,10 @@ public class PhotoModule
                 LeftValue.setText("");
                 RightValue.setText("");
             }
-            if(value != mskinToneValue && mCameraDevice != null) {
+            if(value != mskinToneValue && mCameraDevice != null
+              && tParam != null) {
                 mskinToneValue = value;
-                mParameters = mCameraDevice.getParameters();
+                mParameters = tParam;
                 mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
                 mCameraDevice.setParameters(mParameters);
             }
@@ -1882,14 +1891,6 @@ public class PhotoModule
             mCameraStartUpThread.start();
         }
 
-        //Check if the skinTone SeekBar could not be enabled during updateCameraParametersPreference()
-       //due to the finite latency of loading the seekBar layout when switching modes
-       // for same Camera Device instance
-        if (mSkinToneSeekBar != true)
-        {
-            Log.e(TAG, "Send tone bar: mSkinToneSeekBar = " + mSkinToneSeekBar);
-            mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
-        }
         // If first time initialization is not finished, put it in the
         // message queue.
         if (!mFirstTimeInitialized) {
