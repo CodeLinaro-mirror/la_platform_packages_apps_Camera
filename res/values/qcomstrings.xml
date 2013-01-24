@@ -1,9 +1,4 @@
 <!--
-    * Copyright (c) 2012 The Linux Foundation. All rights reserved.
-    *
-    * Not a Contribution, Apache license notifications and license are retained
-    * for attribution purposes only.
-
     Copyright (c) 2012-2013, The Linux Foundation. All rights reserved.
 
     Licensed under the Apache License, Version 2.0 (the "License");
@@ -525,7 +520,7 @@
      <string name="pref_camera_histogram_value_enable">enable</string>
      <string name="pref_camera_histogram_value_disable">disable</string>
 
-    <string name="pref_camera_picturesize_entry_4128x3096">12M Pixels</string>
+    <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>
     <string name="pref_camera_picturesize_entry_3200x2400">8M Pixels</string>
     <string name="pref_camera_picturesize_entry_1920x1080">HD1080</string>
     <string name="pref_camera_picturesize_entry_1280x768">WXGA</string>
