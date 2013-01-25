@@ -661,6 +661,7 @@ public class PhotoModule
         setPreviewFrameLayoutAspectRatio();
         mFocusManager.setPreviewSize(mPreviewFrameLayout.getWidth(),
                 mPreviewFrameLayout.getHeight());
+        updateCameraScreenNailSize(mPreviewFrameLayout.getWidth(), mPreviewFrameLayout.getHeight());
         loadCameraPreferences();
         initializeZoom();
         updateOnScreenIndicators();
@@ -2123,6 +2124,7 @@ public class PhotoModule
             mFaceView.resume();
             mFocusManager.setFaceView(mFaceView);
         }
+        setPreviewFrameLayoutAspectRatio();
         initializeRenderOverlay();
         onFullScreenChanged(mActivity.isInCameraApp());
         if (mJpegImageData != null) {  // Jpeg data found, picture has been taken.
@@ -2755,6 +2757,7 @@ public class PhotoModule
             // sizes, so set and read the parameters to get latest values
             mCameraDevice.setParameters(mParameters);
             mParameters = mCameraDevice.getParameters();
+            updateCameraScreenNailSize(optimalSize.width, optimalSize.height);
             Log.v(TAG, "Preview Size changed. Restart Preview");
             mRestartPreview = true;
         }
@@ -2849,6 +2852,30 @@ public class PhotoModule
         }
         //QCom related parameters updated here.
         qcomUpdateCameraParametersPreference();
+    }
+
+    private void updateCameraScreenNailSize(int width, int height) {
+        if (!ApiHelper.HAS_SURFACE_TEXTURE) return;
+
+        if (mCameraDisplayOrientation % 180 != 0) {
+            int tmp = width;
+            width = height;
+            height = tmp;
+        }
+
+        CameraScreenNail screenNail = (CameraScreenNail) mActivity.mCameraScreenNail;
+        int oldWidth = screenNail.getWidth();
+        int oldHeight = screenNail.getHeight();
+
+        if (oldWidth != width || oldHeight != height) {
+            screenNail.setSize(width, height);
+            screenNail.enableAspectRatioClamping();
+            mActivity.notifyScreenNailChanged();
+        }
+
+        if (screenNail.getSurfaceTexture() == null) {
+            screenNail.acquireSurfaceTexture();
+        }
     }
 
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
@@ -3037,6 +3064,7 @@ public class PhotoModule
         mFocusManager.setParameters(mInitialParams);
         setupPreview();
         loadCameraPreferences();
+        setPreviewFrameLayoutAspectRatio();
         initializePhotoControl();
 
         // from initializeFirstTime
@@ -3131,10 +3159,26 @@ public class PhotoModule
     // PreviewFrameLayout size has changed.
     @Override
     public void onSizeChanged(int width, int height) {
-        if (mFocusManager != null) mFocusManager.setPreviewSize(width, height);
+        if (mFocusManager != null) {
+            mFocusManager.setPreviewSize(width, height);
+            updateCameraScreenNailSize(width, height);
+       }
+    }
+
+    void setPreviewFrameLayoutCameraOrientation(){
+       CameraInfo info = CameraHolder.instance().getCameraInfo()[mCameraId];
+
+       //if camera mount angle is 0 or 180, we want to resize preview
+       if(info.orientation % 180 == 0){
+           mPreviewFrameLayout.cameraOrientationPreviewResize(true);
+       } else{
+           mPreviewFrameLayout.cameraOrientationPreviewResize(false);
+       }
     }
 
     void setPreviewFrameLayoutAspectRatio() {
+        setPreviewFrameLayoutCameraOrientation();
+
         // Set the preview frame aspect ratio according to the picture size.
         Size size = mParameters.getPictureSize();
         mPreviewFrameLayout.setAspectRatio((double) size.width / size.height);
