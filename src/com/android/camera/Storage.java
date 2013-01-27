@@ -1,5 +1,9 @@
 /*
  * Copyright (C) 2010 The Android Open Source Project
+ * Copyright (c) 2013, Linux Foundation. All rights reserved.
+ *
+ * Not a Contribution. Apache license notifications and license are
+ * retained for attribution purposes only
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -141,12 +145,9 @@ public class Storage {
             pictureFormat.equalsIgnoreCase("jpeg")) {
             ext = ".jpg";
             directory = DIRECTORY;
-        } else if (pictureFormat.equalsIgnoreCase("raw")) {
+        } else {
             ext = ".raw";
             directory = RAW_DIRECTORY;
-        } else {
-            Log.e(TAG, "Invalid pictureFormat " + pictureFormat);
-            return null;
         }
 
         String path = directory + '/' + title + ext;
@@ -188,12 +189,9 @@ public class Storage {
             pictureFormat.equalsIgnoreCase("jpeg")) {
             ext = ".jpg";
             directory = DIRECTORY;
-        } else if (pictureFormat.equalsIgnoreCase("raw")) {
+        } else {
             ext = ".raw";
             directory = RAW_DIRECTORY;
-        } else {
-            Log.e(TAG, "Invalid pictureFormat " + pictureFormat);
-            return false;
         }
 
         String path = directory + '/' + title + ext;
