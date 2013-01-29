@@ -1,4 +1,11 @@
 /*
+ * Copyright (c) 2012 - 2013, Linux Foundation. All rights reserved.
+ *
+ * Not a Contribution. Apache license notifications and license are
+ * retained for attribution purposes only
+ */
+
+/*
  * Copyright (C) 2012 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -120,9 +127,10 @@ public class PhotoModule
     public boolean mFaceDetectionEnabled = false;
 
     /*Histogram variables*/
+    private GraphView mGraphView;
     private static final int STATS_DATA = 257;
     public static int statsdata[] = new int[STATS_DATA];
-    public static boolean mHiston = false;
+    public boolean mHiston = false;
 
     //End Of Qcom data Members
 
@@ -305,7 +313,7 @@ public class PhotoModule
             : null;
 
     private final CameraErrorCallback mErrorCallback = new CameraErrorCallback();
-    //private final StatsCallback mStatsCallback = new StatsCallback();
+    private final StatsCallback mStatsCallback = new StatsCallback();
     private long mFocusStartTime;
     private long mShutterCallbackTime;
     private long mPostViewPictureCallbackTime;
@@ -710,6 +718,13 @@ public class PhotoModule
         mImageSaver = new ImageSaver();
         mImageNamer = new ImageNamer();
 
+        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
+        if(mGraphView == null){
+            Log.e(TAG, "mGraphView is null");
+        } else{
+            mGraphView.setPhotoModuleObject(this);
+        }
+
         mFirstTimeInitialized = true;
         addIdleHandler();
 
@@ -751,6 +766,8 @@ public class PhotoModule
         keepMediaProviderInstance();
         hidePostCaptureAlert();
 
+        if(mGraphView != null)
+          mGraphView.setPhotoModuleObject(this);
         if (mPhotoControl != null) {
             mPhotoControl.reloadPreferences();
         }
@@ -956,7 +973,7 @@ public class PhotoModule
         }
     }
 
-    /* private final class StatsCallback
+    private final class StatsCallback
            implements android.hardware.Camera.CameraDataCallback {
 	    @Override
         public void onCameraData(int [] data, android.hardware.Camera camera) {
@@ -964,7 +981,7 @@ public class PhotoModule
             if(!mHiston || !mFirstTimeInitialized){
                 return;
             }
-            //The first element in the array stores max hist value . Stats data begin from second value
+            /*The first element in the array stores max hist value . Stats data begin from second value*/
             synchronized(statsdata) {
                 System.arraycopy(data,0,statsdata,0,STATS_DATA);
             }
@@ -975,7 +992,7 @@ public class PhotoModule
                 }
            });
         }
-    } */
+    }
 
     private final class PostViewPictureCallback implements PictureCallback {
         @Override
@@ -1126,6 +1143,7 @@ public class PhotoModule
 
         public void onProgressChanged(SeekBar bar, int progress, boolean fromtouch) {
             int value = (progress + MIN_SCE_FACTOR) * SCE_FACTOR_STEP;
+            Parameters tParam = mCameraDevice.getParameters();
             if(progress > (MAX_SCE_FACTOR - MIN_SCE_FACTOR)/2){
                 RightValue.setText(String.valueOf(value));
                 LeftValue.setText("");
@@ -1136,9 +1154,10 @@ public class PhotoModule
                 LeftValue.setText("");
                 RightValue.setText("");
             }
-            if(value != mskinToneValue && mCameraDevice != null) {
+            if(value != mskinToneValue && mCameraDevice != null
+              && tParam != null) {
                 mskinToneValue = value;
-                mParameters = mCameraDevice.getParameters();
+                mParameters = tParam;
                 mParameters.set("skinToneEnhancement", String.valueOf(mskinToneValue));
                 mCameraDevice.setParameters(mParameters);
             }
@@ -1468,6 +1487,17 @@ public class PhotoModule
         mCameraDevice.takePicture2(mShutterCallback, mRawPictureCallback,
                 mPostViewPictureCallback, new JpegPictureCallback(loc),
                 mCameraState, mFocusManager.getFocusState());
+
+        if(mHiston) {
+            mHiston = false;
+            mCameraDevice.setHistogramMode(null);
+            mActivity.runOnUiThread(new Runnable() {
+                public void run() {
+                    if(mGraphView != null)
+                    mGraphView.setVisibility(View.INVISIBLE);
+                }
+            });
+        }
 
         if (!animateBefore) {
             animateFlash();
@@ -1861,14 +1891,6 @@ public class PhotoModule
             mCameraStartUpThread.start();
         }
 
-        //Check if the skinTone SeekBar could not be enabled during updateCameraParametersPreference()
-       //due to the finite latency of loading the seekBar layout when switching modes
-       // for same Camera Device instance
-        if (mSkinToneSeekBar != true)
-        {
-            Log.e(TAG, "Send tone bar: mSkinToneSeekBar = " + mSkinToneSeekBar);
-            mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
-        }
         // If first time initialization is not finished, put it in the
         // message queue.
         if (!mFirstTimeInitialized) {
@@ -1904,6 +1926,8 @@ public class PhotoModule
     public void onPauseAfterSuper() {
         // Wait the camera start up thread to finish.
         waitCameraStartUpThread();
+        if(mGraphView != null)
+            mGraphView.setPhotoModuleObject(null);
 
         // When camera is started from secure lock screen for the first time
         // after screen on, the activity gets onCreate->onResume->onPause->onResume.
@@ -2117,6 +2141,10 @@ public class PhotoModule
 
     private boolean canTakePicture() {
         return isCameraIdle() && (mActivity.getStorageSpace() > Storage.LOW_STORAGE_THRESHOLD);
+    }
+
+    protected CameraManager.CameraProxy getCamera() {
+        return mCameraDevice;
     }
 
     @Override
@@ -2545,7 +2573,7 @@ public class PhotoModule
          if (Util.isSupported(antiBanding, mParameters.getSupportedAntibanding())) {
              mParameters.setAntibanding(antiBanding);
          }
-         
+
          String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
                                   mActivity.getString(R.string.pref_camera_zsl_default));
         String hdr = mPreferences.getString(CameraSettings.KEY_CAMERA_HDR,
@@ -2615,7 +2643,7 @@ public class PhotoModule
          }
 
          //Set Histogram
-        /* String histogram = mPreferences.getString(
+        String histogram = mPreferences.getString(
                 CameraSettings.KEY_HISTOGRAM,
                 mActivity.getString(R.string.pref_camera_histogram_default));
         if (Util.isSupported(histogram,
@@ -2640,7 +2668,7 @@ public class PhotoModule
                     });
                     mCameraDevice.setHistogramMode(null);
                 }
-        } */
+        }
     }
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
     private void setAutoExposureLockIfSupported() {
@@ -3250,7 +3278,7 @@ class JpegEncodingQualityMappings {
 
 //-------------
  //Graph View Class
-/*
+
 class GraphView extends View {
     private Bitmap  mBitmap;
     private Paint   mPaint = new Paint();
@@ -3258,7 +3286,7 @@ class GraphView extends View {
     private float   mScale = (float)3;
     private float   mWidth;
     private float   mHeight;
-    private Camera mCamera;
+    private PhotoModule mPhotoModule;
     private CameraManager.CameraProxy mGraphCameraDevice;
     private float scaled;
     private static final int STATS_SIZE = 256;
@@ -3281,7 +3309,7 @@ class GraphView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         Log.v(TAG, "in Camera.java ondraw");
-        if(!Camera.mHiston ) {
+        if(mPhotoModule == null || !mPhotoModule.mHiston ) {
             Log.e(TAG, "returning as histogram is off ");
             return;
         }
@@ -3307,9 +3335,9 @@ class GraphView extends View {
             cavas.drawLine(x, border, x, graphheight + border, paint);
         }
         paint.setColor(0xFFFFFFFF);
-        synchronized(Camera.statsdata) {
+        synchronized(PhotoModule.statsdata) {
             for(int i=1 ; i<=STATS_SIZE ; i++)  {
-                scaled = Camera.statsdata[i]/mScale;
+                scaled = PhotoModule.statsdata[i]/mScale;
                 if(scaled >= (float)STATS_SIZE)
                     scaled = (float)STATS_SIZE;
                 left = (bargap * (i+1)) + (barwidth * i) + border;
@@ -3322,8 +3350,8 @@ class GraphView extends View {
         canvas.drawBitmap(mBitmap, 0, 0, null);
 
     }
-        if(Camera.mHiston && mCamera!= null) {
-            mGraphCameraDevice = mCamera.getCamera();
+        if(mPhotoModule!= null && mPhotoModule.mHiston) {
+            mGraphCameraDevice = mPhotoModule.getCamera();
             if(mGraphCameraDevice != null){
                 mGraphCameraDevice.sendHistogramData();
             }
@@ -3332,7 +3360,7 @@ class GraphView extends View {
     public void PreviewChanged() {
         invalidate();
     }
-    public void setCameraObject(Camera camera) {
-        mCamera = camera;
+    public void setPhotoModuleObject(PhotoModule photoModule) {
+        mPhotoModule = photoModule;
     }
-}*/
+}
