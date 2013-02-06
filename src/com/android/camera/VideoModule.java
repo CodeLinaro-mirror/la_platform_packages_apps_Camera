@@ -822,7 +822,6 @@ public class VideoModule implements CameraModule,
                              CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE, null);
             List<Size> supported = mParameters.getSupportedPictureSizes();
             if (videoSnapSize == null) {
-                CameraSettings.initialCameraPictureSize(mActivity, mParameters);
                 Size temp = mParameters.getPictureSize();
                 videoSnapSize = String.format("%dx%d", temp.width, temp.height);
             }
