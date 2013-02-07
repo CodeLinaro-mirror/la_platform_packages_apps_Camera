@@ -37,6 +37,7 @@ public class PhotoController extends PieController
     private static String TAG = "CAM_photocontrol";
     private static float FLOAT_PI_DIVIDED_BY_TWO = (float) Math.PI / 2;
     private final String mSettingOff;
+    private int popupNum;
 
     private PhotoModule mModule;
     private String[] mOtherKeys1;
@@ -63,6 +64,7 @@ public class PhotoController extends PieController
         mPopup3 = null;
         currPopup = null;
         mSecondPopup = null;
+        popupNum = 0;
 
         float sweep = FLOAT_PI_DIVIDED_BY_TWO / 2;
         addItem(CameraSettings.KEY_FLASH_MODE, FLOAT_PI_DIVIDED_BY_TWO - sweep, sweep);
@@ -147,6 +149,7 @@ public class PhotoController extends PieController
                 }
                 mModule.showPopup(mPopup1);
                 currPopup = mPopup1;
+                popupNum = 1;
             }
         });
         mRenderer.addItem(item1);
@@ -161,6 +164,7 @@ public class PhotoController extends PieController
                 }
                 mModule.showPopup(mPopup2);
                 currPopup = mPopup2;
+                popupNum = 2;
             }
         });
         mRenderer.addItem(item2);
@@ -175,6 +179,7 @@ public class PhotoController extends PieController
                 }
                 mModule.showPopup(mPopup3);
                 currPopup = mPopup3;
+                popupNum = 3;
             }
         });
         mRenderer.addItem(item3);
@@ -250,7 +255,17 @@ public class PhotoController extends PieController
         // if the 2nd level popup gets dismissed
         if (mSecondPopup != null) {
             mSecondPopup = null;
-            if (topPopupOnly) mModule.showPopup(currPopup);
+
+            initializePopup();
+
+            if (topPopupOnly) {
+                if(popupNum == 1) mModule.showPopup(mPopup1);
+                else if(popupNum == 2) mModule.showPopup(mPopup2);
+                else if(popupNum == 3) mModule.showPopup(mPopup3);
+            }
+        }
+        else{
+            initializePopup();
         }
     }
 
