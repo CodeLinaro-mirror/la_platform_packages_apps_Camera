@@ -172,6 +172,9 @@ public class VideoController extends PieController
             mPopupStatus = POPUP_FIRST_LEVEL;
             if (topPopupOnly) mModule.showPopup(mPopup);
         }
+        else{
+            initializePopup();
+        }
     }
 
     @Override
