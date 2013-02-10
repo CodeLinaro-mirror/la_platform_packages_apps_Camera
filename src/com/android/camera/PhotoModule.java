@@ -2618,7 +2618,7 @@ public class PhotoModule
                     });
             }
 
-            if(!hdr.equals(mActivity.getString(R.string.setting_on_value))) {
+            if(hdr.equals(mActivity.getString(R.string.setting_on_value))) {
 			 mActivity.runOnUiThread(new Runnable() {
                      public void run() {
                 Toast.makeText(mActivity, R.string.error_app_unsupported_hdr_zsl,
@@ -2631,6 +2631,10 @@ public class PhotoModule
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
             mParameters.setCameraMode(0);
             mFocusManager.setZslEnable(false);
+            if (hdr.equals(mActivity.getString(R.string.setting_on_value)))
+                mParameters.set("num-snaps-per-shutter", "2");
+            else
+                mParameters.set("num-snaps-per-shutter", "1");
         }
          // Set face detetction parameter.
          String faceDetection = mPreferences.getString(
