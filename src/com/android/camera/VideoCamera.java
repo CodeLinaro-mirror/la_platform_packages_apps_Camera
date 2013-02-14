@@ -2122,6 +2122,13 @@ public class VideoCamera extends ActivityBase
             Log.v(TAG, "preview format set to YV12");
             mParameters.setPreviewFormat (ImageFormat.YV12);
         }
+        if(videoWidth == 1280 &&  videoHeight == 720) {
+            mParameters.set("preview-format","yuv420sp-adreno");
+            mParameters.set("video-frame-format","yuv420sp-adreno");
+        } else {
+            mParameters.set("preview-format","yuv420sp");
+            mParameters.set("video-frame-format","yuv420sp");
+        }
 
         // Set High Frame Rate.
         String HighFrameRate = mPreferences.getString(
