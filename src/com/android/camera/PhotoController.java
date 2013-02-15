@@ -136,8 +136,8 @@ public class PhotoController extends PieController
                 CameraSettings.KEY_ANTIBANDING,
                 CameraSettings.KEY_ISO,
                 CameraSettings.KEY_DENOISE,
-                CameraSettings.KEY_REDEYE_REDUCTION};
-                //CameraSettings.KEY_AE_BRACKET_HDR};
+                CameraSettings.KEY_REDEYE_REDUCTION,
+                CameraSettings.KEY_AE_BRACKET_HDR};
 
         PieItem item1 = makeItem(R.drawable.ic_settings_holo_light);
         item1.setFixedSlice(FLOAT_PI_DIVIDED_BY_TWO * 3, sweep);

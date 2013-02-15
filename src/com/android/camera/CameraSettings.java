@@ -96,6 +96,8 @@ public class CameraSettings {
     public static final String KEY_SKIN_TONE_ENHANCEMENT_FACTOR = "pref_camera_skinToneEnhancement_factor_key";
 
     private static final String KEY_QC_PICTURE_FORMAT = "picture-format-values";
+    private static final String KEY_QC_SUPPORTED_AE_BRACKETING_MODES = "ae-bracket-hdr-values";
+    public static final String KEY_QC_AE_BRACKETING = "ae-bracket-hdr";
 
     private static final String VIDEO_QUALITY_HIGH = "high";
     private static final String VIDEO_QUALITY_MMS = "mms";
@@ -198,9 +200,17 @@ public class CameraSettings {
         return duration;
     }
 
+    public static List<String> getSupportedAEBracketingModes(Parameters params) {
+        String str = params.get(KEY_QC_SUPPORTED_AE_BRACKETING_MODES);
+        if (str == null) {
+            return null;
+        }
+        return split(str);
+    }
+
     // Splits a comma delimited string to an ArrayList of String.
     // Return null if the passing string is null or the size is 0.
-    private ArrayList<String> split(String str) {
+    private static ArrayList<String> split(String str) {
         if (str == null) return null;
 
         // Use StringTokenizer because it is faster than split.
@@ -238,7 +248,7 @@ public class CameraSettings {
         ListPreference histogram = group.findPreference(KEY_HISTOGRAM);
         ListPreference denoise = group.findPreference(KEY_DENOISE);
         ListPreference redeyeReduction = group.findPreference(KEY_REDEYE_REDUCTION);
-        ListPreference hdr = group.findPreference(KEY_AE_BRACKET_HDR);
+        ListPreference aeBracketing = group.findPreference(KEY_AE_BRACKET_HDR);
         ListPreference jpegQuality = group.findPreference(KEY_JPEG_QUALITY);
         ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
         ListPreference pictureFormat = group.findPreference(KEY_PICTURE_FORMAT);
@@ -272,6 +282,10 @@ public class CameraSettings {
                     colorEffect, mParameters.getSupportedColorEffects());
         }
 
+        if (aeBracketing != null) {
+            filterUnsupportedOptions(group,
+                     aeBracketing, getSupportedAEBracketingModes(mParameters));
+        }
         if (antiBanding != null) {
             filterUnsupportedOptions(group,
                      antiBanding, mParameters.getSupportedAntibanding());
