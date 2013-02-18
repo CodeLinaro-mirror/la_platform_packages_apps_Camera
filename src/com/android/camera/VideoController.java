@@ -94,6 +94,7 @@ public class VideoController extends PieController
         });
         mRenderer.addItem(item);
         mOtherKeys = new String[] {
+                CameraSettings.KEY_DIS,
                 CameraSettings.KEY_VIDEO_EFFECT,
                 CameraSettings.KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL,
                 CameraSettings.KEY_VIDEO_QUALITY,
