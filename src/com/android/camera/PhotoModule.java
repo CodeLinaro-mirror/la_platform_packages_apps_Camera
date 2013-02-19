@@ -2686,6 +2686,7 @@ public class PhotoModule
                      public void run() {
                          if(mGraphView != null)
                              mGraphView.setVisibility(View.VISIBLE);
+                             mGraphView.PreviewChanged();
                          }
                     });
                     mCameraDevice.setHistogramMode(mStatsCallback);
@@ -2890,6 +2891,11 @@ public class PhotoModule
 
         if (screenNail.getSurfaceTexture() == null) {
             screenNail.acquireSurfaceTexture();
+        }
+
+        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
+        if(mGraphView != null){
+            mGraphView.setPhotoModuleObject(this);
         }
     }
 
@@ -3383,6 +3389,14 @@ class GraphView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         Log.v(TAG, "in Camera.java ondraw");
+
+        //don't display histogram if user swipes to gallery during preview
+        boolean inCamPreview = ActivityBase.getCameraAppViewStatus();
+        if(mPhotoModule != null && !inCamPreview){
+            PreviewChanged();
+            return;
+        }
+
         if(mPhotoModule == null || !mPhotoModule.mHiston ) {
             Log.e(TAG, "returning as histogram is off ");
             return;
