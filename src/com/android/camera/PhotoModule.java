@@ -658,7 +658,6 @@ public class PhotoModule
         setPreviewFrameLayoutAspectRatio();
         mFocusManager.setPreviewSize(mPreviewFrameLayout.getWidth(),
                 mPreviewFrameLayout.getHeight());
-        updateCameraScreenNailSize(mPreviewFrameLayout.getWidth(), mPreviewFrameLayout.getHeight());
         loadCameraPreferences();
         initializeZoom();
         updateOnScreenIndicators();
@@ -3179,7 +3178,6 @@ public class PhotoModule
     public void onSizeChanged(int width, int height) {
         if (mFocusManager != null) {
             mFocusManager.setPreviewSize(width, height);
-            updateCameraScreenNailSize(width, height);
        }
     }
 
