@@ -3419,8 +3419,21 @@ class GraphView extends View {
         }
         paint.setColor(0xFFFFFFFF);
         synchronized(PhotoModule.statsdata) {
+            //Assumption: The first element contains
+            //            the maximum value.
+            int maxValue = Integer.MIN_VALUE;
+            if ( 0 == PhotoModule.statsdata[0] ) {
+                for ( int i = 1 ; i <= STATS_SIZE ; i++ ) {
+                     if ( maxValue < PhotoModule.statsdata[i] ) {
+                         maxValue = PhotoModule.statsdata[i];
+                     }
+                }
+            } else {
+                maxValue = PhotoModule.statsdata[0];
+            }
+            mScale = ( float ) maxValue;
             for(int i=1 ; i<=STATS_SIZE ; i++)  {
-                scaled = PhotoModule.statsdata[i]/mScale;
+                scaled = (PhotoModule.statsdata[i]/mScale)*STATS_SIZE;
                 if(scaled >= (float)STATS_SIZE)
                     scaled = (float)STATS_SIZE;
                 left = (bargap * (i+1)) + (barwidth * i) + border;
