@@ -2655,8 +2655,8 @@ public class PhotoModule
                startFaceDetection();
              }
              if(faceDetection.equals("off") && mFaceDetectionEnabled == true) {
-             mFaceDetectionEnabled = false;
              stopFaceDetection();
+             mFaceDetectionEnabled = false;
              }
         }
 		 // skin tone ie enabled only for auto,party and portrait BSM
