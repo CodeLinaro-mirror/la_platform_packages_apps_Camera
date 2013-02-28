@@ -2352,13 +2352,20 @@ public class PhotoModule
 
         if (ApiHelper.HAS_SURFACE_TEXTURE) {
             CameraScreenNail screenNail = (CameraScreenNail) mActivity.mCameraScreenNail;
-            if (mSurfaceTexture == null) {
-                Size size = mParameters.getPreviewSize();
-                if (mCameraDisplayOrientation % 180 == 0) {
-                    screenNail.setSize(size.width, size.height);
-                } else {
-                    screenNail.setSize(size.height, size.width);
-                }
+            int oldWidth = screenNail.getTextureWidth();
+            int oldHeight = screenNail.getTextureHeight();
+            Size size = mParameters.getPreviewSize();
+            int previewWidth = size.width;
+            int previewHeight = size.height;
+            if (mCameraDisplayOrientation % 180 != 0) {
+               previewWidth = size.height;
+               previewHeight = size.width;
+            }
+
+            if ( ( mSurfaceTexture == null ) ||
+                  (previewWidth != oldWidth) ||
+                  (previewHeight != oldHeight) ) {
+                screenNail.setSize(previewWidth, previewHeight);
                 screenNail.enableAspectRatioClamping();
                 mActivity.notifyScreenNailChanged();
                 screenNail.acquireSurfaceTexture();
@@ -2768,7 +2775,6 @@ public class PhotoModule
             // sizes, so set and read the parameters to get latest values
             mCameraDevice.setParameters(mParameters);
             mParameters = mCameraDevice.getParameters();
-            updateCameraScreenNailSize(optimalSize.width, optimalSize.height);
             Log.v(TAG, "Preview Size changed. Restart Preview");
             mRestartPreview = true;
         }
@@ -2863,35 +2869,6 @@ public class PhotoModule
         }
         //QCom related parameters updated here.
         qcomUpdateCameraParametersPreference();
-    }
-
-    private void updateCameraScreenNailSize(int width, int height) {
-        if (!ApiHelper.HAS_SURFACE_TEXTURE) return;
-
-        if (mCameraDisplayOrientation % 180 != 0) {
-            int tmp = width;
-            width = height;
-            height = tmp;
-        }
-
-        CameraScreenNail screenNail = (CameraScreenNail) mActivity.mCameraScreenNail;
-        int oldWidth = screenNail.getWidth();
-        int oldHeight = screenNail.getHeight();
-
-        if (oldWidth != width || oldHeight != height) {
-            screenNail.setSize(width, height);
-            screenNail.enableAspectRatioClamping();
-            mActivity.notifyScreenNailChanged();
-        }
-
-        if (screenNail.getSurfaceTexture() == null) {
-            screenNail.acquireSurfaceTexture();
-        }
-
-        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
-        if(mGraphView != null){
-            mGraphView.setPhotoModuleObject(this);
-        }
     }
 
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
