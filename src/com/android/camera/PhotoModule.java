@@ -2704,6 +2704,23 @@ public class PhotoModule
                     mCameraDevice.setHistogramMode(null);
                 }
         }
+        // Read Flip mode from adb command
+        //value: 0(default) - FLIP_MODE_OFF
+        //value: 1 - FLIP_MODE_H
+        //value: 2 - FLIP_MODE_V
+        //value: 3 - FLIP_MODE_VH
+        String preview_flip = Util.getFilpModeString(SystemProperties.getInt("debug.camera.preview.flip", 0));
+        String video_flip = Util.getFilpModeString(SystemProperties.getInt("debug.camera.video.flip", 0));
+        String picture_flip = Util.getFilpModeString(SystemProperties.getInt("debug.camera.picture.flip", 0));
+        if(Util.isSupported(preview_flip, CameraSettings.getSupportedFlipMode(mParameters))){
+            mParameters.set(CameraSettings.KEY_QC_PREVIEW_FLIP, preview_flip);
+        }
+        if(Util.isSupported(video_flip, CameraSettings.getSupportedFlipMode(mParameters))){
+            mParameters.set(CameraSettings.KEY_QC_VIDEO_FLIP, video_flip);
+        }
+        if(Util.isSupported(picture_flip, CameraSettings.getSupportedFlipMode(mParameters))){
+            mParameters.set(CameraSettings.KEY_QC_SNAPSHOT_PICTURE_FLIP, picture_flip);
+        }
     }
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
     private void setAutoExposureLockIfSupported() {
