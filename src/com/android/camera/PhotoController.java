@@ -236,6 +236,10 @@ public class PhotoController extends PieController
                 R.layout.more_setting_popup, null, false);
         popup2.setSettingChangedListener(this);
         popup2.initialize(mPreferenceGroup, mOtherKeys2);
+        if (mActivity.isSecureCamera()) {
+            // Prevent location preference from getting changed in secure camera mode
+            popup1.setPreferenceEnabled(CameraSettings.KEY_RECORD_LOCATION, false);
+        }
         mPopup2 = popup2;
 
         MoreSettingPopup popup3 = (MoreSettingPopup) inflater.inflate(
