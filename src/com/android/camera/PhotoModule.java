@@ -2578,6 +2578,8 @@ public class PhotoModule
                                   mActivity.getString(R.string.pref_camera_zsl_default));
         String hdr = mPreferences.getString(CameraSettings.KEY_CAMERA_HDR,
                 mActivity.getString(R.string.pref_camera_hdr_default));
+        if(pic_size.width > 640)
+             zsl = new String("off");
         if(zsl.equals("on")) {
             //Switch on ZSL Camera mode
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
