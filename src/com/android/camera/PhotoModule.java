@@ -1519,7 +1519,7 @@ public class PhotoModule
         Size size = mParameters.getPictureSize();
         mImageNamer.prepareUri(mContentResolver, mCaptureStartTime,
                 size.width, size.height, mJpegRotation);
-
+        if(mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL)
         mFaceDetectionStarted = false;
         setCameraState(SNAPSHOT_IN_PROGRESS);
         mBurstSnapNum = mParameters.getInt("num-snaps-per-shutter");
