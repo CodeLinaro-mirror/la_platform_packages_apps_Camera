@@ -173,6 +173,7 @@
                 late for the translation. Since we show the same label as the
                 second item, we just use the second one instead.
         -->
+        <item>@string/pref_camera_picturesize_entry_4224x3208</item> 
         <item>@string/pref_camera_picturesize_entry_4000x3000</item>
         <item>@string/pref_camera_picturesize_entry_3200x2400</item>
         <item>@string/pref_camera_picturesize_entry_2592x1936</item>
@@ -197,6 +198,7 @@
          size to the first one in the list that is also supported by the
          driver -->
     <string-array name="pref_camera_picturesize_entryvalues" translatable="false">
+        <item>4224x3208</item>    	
         <item>4000x3000</item>
         <item>3200x2400</item>
         <item>2592x1944</item>
