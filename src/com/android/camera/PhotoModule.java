@@ -1519,7 +1519,7 @@ public class PhotoModule
         Size size = mParameters.getPictureSize();
         mImageNamer.prepareUri(mContentResolver, mCaptureStartTime,
                 size.width, size.height, mJpegRotation);
-
+        if(mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL)
         mFaceDetectionStarted = false;
         setCameraState(SNAPSHOT_IN_PROGRESS);
         mBurstSnapNum = mParameters.getInt("num-snaps-per-shutter");
@@ -1688,6 +1688,13 @@ public class PhotoModule
         if (mHandler.hasMessages(SHOW_TAP_TO_FOCUS_TOAST)) {
             mHandler.removeMessages(SHOW_TAP_TO_FOCUS_TOAST);
             showTapToFocusToast();
+        }
+
+        // need to re-initialize mGraphView to show histogram on rotate
+        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
+        if(mGraphView != null){
+            mGraphView.setPhotoModuleObject(this);
+            mGraphView.PreviewChanged();
         }
     }
 
