@@ -1117,7 +1117,7 @@ public class PanoramaModule implements CameraModule,
         // Set the display orientation to 0, so that the underlying mosaic library
         // can always get undistorted mPreviewWidth x mPreviewHeight image data
         // from SurfaceTexture.
-        mCameraDevice.setDisplayOrientation(0);
+        mCameraDevice.setDisplayOrientation(mCameraOrientation);
 
         if (mCameraTexture != null) mCameraTexture.setOnFrameAvailableListener(this);
         mCameraDevice.setPreviewTextureAsync(mCameraTexture);
