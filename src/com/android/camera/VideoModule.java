@@ -2227,6 +2227,16 @@ public class VideoModule implements CameraModule,
         if(Util.isSupported(picture_flip, CameraSettings.getSupportedFlipMode(mParameters))){
             mParameters.set(CameraSettings.KEY_QC_SNAPSHOT_PICTURE_FLIP, picture_flip);
         }
+
+        // Set Video HDR
+        String videoHDR = mPreferences.getString(
+                CameraSettings.KEY_VIDEO_HDR,
+                mActivity.getString(R.string.pref_camera_videohdr_default));
+        Log.v(TAG, "Video HDR value = " + videoHDR);
+        if (Util.isSupported(videoHDR,
+                CameraSettings.getSupportedFaceRecognitionModes(mParameters))) {
+            mParameters.set(CameraSettings.KEY_QC_VIDEO_HDR, videoHDR);
+        }
     }
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
