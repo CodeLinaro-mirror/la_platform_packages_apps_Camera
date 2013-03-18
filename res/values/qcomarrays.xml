@@ -219,6 +219,8 @@
         <item>@string/pref_camera_coloreffect_entry_redtint</item>
         <item>@string/pref_camera_coloreffect_entry_bluetint</item>
         <item>@string/pref_camera_coloreffect_entry_greentint</item>
+        <item>@string/pref_camera_coloreffect_entry_whiteboard</item>
+        <item>@string/pref_camera_coloreffect_entry_blackboard</item>
     </string-array>
 
     <string-array name="pref_camera_coloreffect_entryvalues" translatable="false">
@@ -237,6 +239,8 @@
         <item>red-tint</item>
         <item>blue-tint</item>
         <item>green-tint</item>
+        <item>whiteboard</item>
+        <item>blackboard</item>
     </string-array>
 
     <!-- Camera Preferences AE Bracketing dialog box entries -->
