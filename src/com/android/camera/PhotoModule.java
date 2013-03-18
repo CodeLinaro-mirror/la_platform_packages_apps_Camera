@@ -1501,7 +1501,7 @@ public class PhotoModule
                 mPostViewPictureCallback, new JpegPictureCallback(loc),
                 mCameraState, mFocusManager.getFocusState());
 
-        if(mHiston) {
+        if(mHiston && (mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL)) {
             mHiston = false;
             mCameraDevice.setHistogramMode(null);
             mActivity.runOnUiThread(new Runnable() {
@@ -1688,6 +1688,13 @@ public class PhotoModule
         if (mHandler.hasMessages(SHOW_TAP_TO_FOCUS_TOAST)) {
             mHandler.removeMessages(SHOW_TAP_TO_FOCUS_TOAST);
             showTapToFocusToast();
+        }
+
+        // need to re-initialize mGraphView to show histogram on rotate
+        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
+        if (mGraphView != null) {
+            mGraphView.setPhotoModuleObject(this);
+            mGraphView.PreviewChanged();
         }
     }
 
