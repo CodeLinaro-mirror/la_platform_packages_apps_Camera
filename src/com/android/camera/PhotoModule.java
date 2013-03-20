@@ -1623,6 +1623,9 @@ public class PhotoModule
                     mParameters.getWhiteBalance(), mParameters.getFocusMode(),
                     Integer.toString(mParameters.getExposureCompensation()),
                     mParameters.getTouchAfAec(), mParameters.getAutoExposure());
+        } if (mFocusManager.isZslEnabled() ) {
+            overrideCameraSettings(null, null, mParameters.getFocusMode(),
+                                   null, null, null);
         } else {
             overrideCameraSettings(null, null, null, null, null, null);
         }
@@ -2630,6 +2633,16 @@ public class PhotoModule
             editor.putString(CameraSettings.KEY_PICTURE_FORMAT, mActivity.getString(R.string.pref_camera_picture_format_value_jpeg));
             editor.apply();
 
+            //Try to set CAF for ZSL
+            if(Util.isSupported(Parameters.FOCUS_MODE_CONTINUOUS_PICTURE,
+                    mParameters.getSupportedFocusModes())) {
+                mFocusManager.overrideFocusMode(Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
+                mParameters.setFocusMode(Parameters.FOCUS_MODE_CONTINUOUS_PICTURE);
+            } else {
+                // If not supported use the current mode
+                mFocusManager.overrideFocusMode(mFocusManager.getFocusMode());
+            }
+
             if(!pictureFormat.equals(PIXEL_FORMAT_JPEG)) {
 			 mActivity.runOnUiThread(new Runnable() {
                      public void run() {
@@ -2652,6 +2665,8 @@ public class PhotoModule
             mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
             mParameters.setCameraMode(0);
             mFocusManager.setZslEnable(false);
+            mFocusManager.overrideFocusMode(null);
+            mParameters.setFocusMode(mFocusManager.getFocusMode());
             if (hdr.equals(mActivity.getString(R.string.setting_on_value)))
                 mParameters.set("num-snaps-per-shutter", "2");
             else
