@@ -477,9 +477,7 @@ public class CameraManager {
             mSig.close();
             mCameraHandler.sendEmptyMessage(GET_PARAMETERS);
             mSig.block();
-            Parameters parameters = mParameters;
-            mParameters = null;
-            return parameters;
+            return mParameters;
         }
 
         public void enableShutterSound(boolean enable) {
