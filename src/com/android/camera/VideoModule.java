@@ -2339,6 +2339,10 @@ public class VideoModule implements CameraModule,
         if (oldWidth != width || oldHeight != height) {
             screenNail.setSize(width, height);
             screenNail.enableAspectRatioClamping();
+            if (screenNail.getSurfaceTexture() != null) {
+                screenNail.releaseSurfaceTexture();
+            }
+            screenNail.acquireSurfaceTexture();
             mActivity.notifyScreenNailChanged();
         }
 

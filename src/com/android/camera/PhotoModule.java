@@ -2374,8 +2374,11 @@ public class PhotoModule
                   (previewHeight != oldHeight) ) {
                 screenNail.setSize(previewWidth, previewHeight);
                 screenNail.enableAspectRatioClamping();
-                mActivity.notifyScreenNailChanged();
+                if (screenNail.getSurfaceTexture() != null) {
+                    screenNail.releaseSurfaceTexture();
+                }
                 screenNail.acquireSurfaceTexture();
+                mActivity.notifyScreenNailChanged();
                 mSurfaceTexture = screenNail.getSurfaceTexture();
             }
             mCameraDevice.setDisplayOrientation(mCameraDisplayOrientation);
