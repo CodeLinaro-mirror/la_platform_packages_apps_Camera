@@ -3170,6 +3170,7 @@ public class PhotoModule
 
        //if camera mount angle is 0 or 180, we want to resize preview
        if(info.orientation % 180 == 0){
+           mPreviewFrameLayout.setRenderer(mPieRenderer);
            mPreviewFrameLayout.cameraOrientationPreviewResize(true);
        } else{
            mPreviewFrameLayout.cameraOrientationPreviewResize(false);
