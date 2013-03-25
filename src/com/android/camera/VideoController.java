@@ -104,6 +104,7 @@ public class VideoController extends PieController
                 CameraSettings.KEY_VIDEO_DURATION,
                 CameraSettings.KEY_COLOR_EFFECT,
                 CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                CameraSettings.KEY_VIDEO_HDR,
                 CameraSettings.KEY_POWER_MODE};
 
         item = makeItem(R.drawable.ic_settings_holo_light);
