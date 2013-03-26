@@ -540,6 +540,8 @@ public class PhotoModule
         CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
         // we need to reset exposure for the preview
         resetExposureCompensation();
+
+	qcomFilterPreference();
         // Starting the preview needs preferences, camera screen nail, and
         // focus area indicator.
         mStartPreviewPrerequisiteReady.open();
@@ -851,7 +853,11 @@ public class PhotoModule
             mFaceDetectionStarted = false;
             mCameraDevice.setFaceDetectionListener(null);
             mCameraDevice.stopFaceDetection();
-            if (mFaceView != null) mFaceView.clear();
+            if (mFaceView != null)
+            {
+              mFaceView.clear();
+              mFaceView.setVisibility(View.INVISIBLE);
+            }
         }
     }
 
@@ -2399,7 +2405,7 @@ public class PhotoModule
         if (mCameraDevice != null && mCameraState != PREVIEW_STOPPED) {
             Log.v(TAG, "stopPreview");
             mCameraDevice.stopPreview();
-            mFaceDetectionStarted = false;
+            //mFaceDetectionStarted = false;
         }
         setCameraState(PREVIEW_STOPPED);
         if (mFocusManager != null) mFocusManager.onPreviewStopped();
@@ -2453,6 +2459,29 @@ public class PhotoModule
         return mRestartPreview;
     }
 
+    private void qcomFilterPreference(){
+	String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
+                                  mActivity.getString(R.string.pref_camera_zsl_default));
+	if(zsl.equals("on")) {
+	    // Currently HDR is not supported under ZSL mode
+            Editor editor = mPreferences.edit();
+            editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, mActivity.getString(R.string.setting_off_value));
+
+            //Raw picture format is not supported under ZSL mode
+            editor.putString(CameraSettings.KEY_PICTURE_FORMAT, mActivity.getString(R.string.pref_camera_picture_format_value_jpeg));
+            editor.apply();
+	}
+
+	String hdr = mPreferences.getString(CameraSettings.KEY_CAMERA_HDR,
+                mActivity.getString(R.string.pref_camera_hdr_default));
+	if(hdr.equals("on")) {
+	    Editor editor = mPreferences.edit();
+
+            //Raw picture format is not supported under ZSL mode
+            editor.putString(CameraSettings.KEY_PICTURE_FORMAT, mActivity.getString(R.string.pref_camera_picture_format_value_jpeg));
+            editor.apply();
+	}
+    }
     private void qcomUpdateCameraParametersPreference(){
         //qcom Related Parameter update
         //Set Brightness.
@@ -2984,7 +3013,7 @@ public class PhotoModule
         boolean recordLocation = RecordLocationPreference.get(
                 mPreferences, mContentResolver);
         mLocationManager.recordLocation(recordLocation);
-
+	qcomFilterPreference();
         if(needRestart()){
             Log.e(TAG, "Restarting Preview... Camera Mode Changhed");
             stopPreview();
