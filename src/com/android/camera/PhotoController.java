@@ -120,7 +120,8 @@ public class PhotoController extends PieController
                 CameraSettings.KEY_FOCUS_MODE,
                 CameraSettings.KEY_PICTURE_FORMAT,
                 CameraSettings.KEY_JPEG_QUALITY,
-                CameraSettings.KEY_ZSL};
+                CameraSettings.KEY_ZSL,
+		  CameraSettings.KEY_CAMERA_SAVE_PATH};
 
         mOtherKeys2 = new String[] {
                 CameraSettings.KEY_COLOR_EFFECT,

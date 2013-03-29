@@ -177,4 +177,7 @@
     <string name="remember_location_prompt" msgid="724592331305808098">"为您的照片和视频标明拍摄地点。"\n\n"其他应用在查看您保存的图片时将可以访问这些信息。"</string>
     <string name="remember_location_no" msgid="7541394381714894896">"不用了"</string>
     <string name="remember_location_yes" msgid="862884269285964180">"是"</string>
+    <string name="pref_camera_savepath_title">选择存储路径</string>
+    <string name="pref_camera_savepath_entry_0">话机</string>
+    <string name="pref_camera_savepath_entry_1">存储卡</string>
 </resources>

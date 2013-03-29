@@ -181,6 +181,33 @@ public class CameraActivity extends ActivityBase
         getCameraScreenNail().setOnFrameDrawnOneShot(mOnFrameDrawn);
     }
 
+    public void resetCameraMode(int i) {
+        if (!mPaused)
+        {
+            mPaused = true;
+            boolean canReuse = false; //canReuseScreenNail();
+            CameraHolder.instance().keep();
+            closeModule(mCurrentModule);
+            mCurrentModuleIndex = i;
+            switch (i) {
+                case VIDEO_MODULE_INDEX:
+                    mCurrentModule = new VideoModule();
+                    break;
+                case PHOTO_MODULE_INDEX:
+                    mCurrentModule = new PhotoModule();
+                    break;
+                case PANORAMA_MODULE_INDEX:
+                    mCurrentModule = new PanoramaModule();
+                    break;
+                case LIGHTCYCLE_MODULE_INDEX:
+                    mCurrentModule = LightCycleHelper.createPanoramaModule();
+                    break;
+            }
+            openModule(mCurrentModule, canReuse);
+            mCurrentModule.onOrientationChanged(mLastRawOrientation);
+        }
+    }
+
     private Runnable mOnFrameDrawn = new Runnable() {
 
         @Override

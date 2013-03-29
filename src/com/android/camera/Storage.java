@@ -37,18 +37,20 @@ import com.android.gallery3d.common.ApiHelper;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import android.os.FileUtils;
 
 public class Storage {
     private static final String TAG = "CameraStorage";
 
     public static final String DCIM =
             Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM).toString();
-
+    public static final String PHONEDCIM = Environment.getInternalStorageDirectory().getPath();
     public static final String DIRECTORY = DCIM + "/Camera";
+    public static final String PHONEDIRECTORY = PHONEDCIM + "/DCIM/Camera";
 
     public static final String RAW_DIRECTORY =
             DCIM + "/Camera/raw";
-
+    public static final String RAW_PHONEDIRECTORY = PHONEDCIM + "/DCIM/Camera/raw";
     // Match the code in MediaProvider.computeBucketValues().
     public static final String BUCKET_ID =
             String.valueOf(DIRECTORY.toLowerCase().hashCode());
@@ -59,6 +61,8 @@ public class Storage {
     public static final long PREPARING = -2L;
     public static final long UNKNOWN_SIZE = -3L;
     public static final long LOW_STORAGE_THRESHOLD= 50000000;
+
+    private static boolean savePathTF = true;
 
     @TargetApi(Build.VERSION_CODES.JELLY_BEAN)
     private static void setImageSize(ContentValues values, int width, int height) {
@@ -144,13 +148,20 @@ public class Storage {
         if (pictureFormat == null ||
             pictureFormat.equalsIgnoreCase("jpeg")) {
             ext = ".jpg";
-            directory = DIRECTORY;
+	     if(savePathTF)
+	         directory = DIRECTORY;
+	     else
+	         directory = PHONEDIRECTORY;
         } else {
             ext = ".raw";
-            directory = RAW_DIRECTORY;
+	     if(savePathTF)
+	         directory = DIRECTORY;
+	     else
+	         directory = PHONEDIRECTORY;
         }
 
         String path = directory + '/' + title + ext;
+         Log.v(TAG, "zhoucm directory =  " + directory);
 
         // Insert into MediaStore.
         ContentValues values = new ContentValues(4);
@@ -188,10 +199,18 @@ public class Storage {
         if (pictureFormat == null ||
             pictureFormat.equalsIgnoreCase("jpeg")) {
             ext = ".jpg";
-            directory = DIRECTORY;
+   	     if(savePathTF)
+	         directory = DIRECTORY;
+	     else
+	         directory = PHONEDIRECTORY;
+
         } else {
             ext = ".raw";
-            directory = RAW_DIRECTORY;
+   	     if(savePathTF)
+	         directory = RAW_DIRECTORY;
+	     else
+	         directory = RAW_PHONEDIRECTORY;
+
         }
 
         String path = directory + '/' + title + ext;
@@ -252,12 +271,32 @@ public class Storage {
     }
 
     public static String generateFilepath(String title) {
-        return DIRECTORY + '/' + title + ".jpg";
+	Log.v(TAG,"zhoucm savePathTF="+savePathTF);
+	if(savePathTF){
+	    return DIRECTORY + '/' + title + ".jpg";
+	}
+	else{
+	    return PHONEDIRECTORY + '/' + title + ".jpg";
+	}
+        //return DIRECTORY + '/' + title + ".jpg";
     }
 
     public static long getAvailableSpace() {
-        String state = Environment.getExternalStorageState();
-        Log.d(TAG, "External storage state=" + state);
+	String state = null;
+	File dir;
+	StatFs stat;
+
+	if(savePathTF){
+	    state = Environment.getExternalStorageState();
+	    Log.d(TAG, "External storage state1111=" + state);
+	}else{
+	    state = Environment.getInternalStorageState();
+	    Log.d(TAG, "internal storage state=" + state);
+	}
+	    Log.d(TAG, "zhoucm getAvailableSpace savePathTF =" + savePathTF);
+
+        //String state = Environment.getExternalStorageState();
+        Log.d(TAG, "External storage state=2222" + state);
         if (Environment.MEDIA_CHECKING.equals(state)) {
             return PREPARING;
         }
@@ -265,14 +304,25 @@ public class Storage {
             return UNAVAILABLE;
         }
 
-        File dir = new File(DIRECTORY);
+        //File dir = new File(DIRECTORY);
+        if(savePathTF){
+             dir = new File(DIRECTORY);
+        }else{
+             dir = new File(PHONEDIRECTORY);
+        }
+
         dir.mkdirs();
         if (!dir.isDirectory() || !dir.canWrite()) {
             return UNAVAILABLE;
         }
 
         try {
-            StatFs stat = new StatFs(DIRECTORY);
+            //StatFs stat = new StatFs(DIRECTORY);
+            if(savePathTF){
+                stat = new StatFs(DIRECTORY);
+            }else{
+                stat = new StatFs(PHONEDIRECTORY);
+            }
             return stat.getAvailableBlocks() * (long) stat.getBlockSize();
         } catch (Exception e) {
             Log.i(TAG, "Fail to access external storage", e);
@@ -289,5 +339,12 @@ public class Storage {
         if (!(nnnAAAAA.exists() || nnnAAAAA.mkdirs())) {
             Log.e(TAG, "Failed to create " + nnnAAAAA.getPath());
         }
+    }
+    public static void setSavePath(boolean pos) {
+        savePathTF = pos;
+    }
+
+    public static boolean getSavePath() {
+        return savePathTF;
     }
 }
