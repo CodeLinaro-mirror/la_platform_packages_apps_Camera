@@ -308,7 +308,7 @@ public class PhotoModule
             ? new AutoFocusMoveCallback()
             : null;
 
-    private final CameraErrorCallback mErrorCallback = new CameraErrorCallback();
+    private final ErrorCallback mErrorCallback = new ErrorCallback();
     private final StatsCallback mStatsCallback = new StatsCallback();
     private long mFocusStartTime;
     private long mShutterCallbackTime;
@@ -990,6 +990,43 @@ public class PhotoModule
                 }
            });
         }
+    }
+
+    private final class ErrorCallback
+           implements android.hardware.Camera.ErrorCallback {
+           @Override
+           public void onError(int error, android.hardware.Camera camera) {
+               Log.e(TAG, "Got camera error callback. error=" + error);
+               if (error == android.hardware.Camera.CAMERA_ERROR_SERVER_DIED) {
+                   // We are not sure about the current state of the app (in preview or
+                   // snapshot or recording). Closing the app is better than creating a
+                   // new Camera object.
+                   throw new RuntimeException("Media server died.");
+               } else {
+                   if (mCameraState == SNAPSHOT_IN_PROGRESS) {
+                       Toast.makeText(mActivity, "Got camera error callback duing pic_taking",
+                                      Toast.LENGTH_LONG).show();
+                       // Only animate when in full screen capture mode
+                       // i.e. If monkey/a user swipes to the gallery during picture taking,
+                       // don't show animation
+                       if (ApiHelper.HAS_SURFACE_TEXTURE && !mIsImageCaptureIntent
+                               && mActivity.mShowCameraAppView) {
+                           // Finish capture animation
+                           ((CameraScreenNail) mActivity.mCameraScreenNail).animateSlide();
+                       }
+                       mFocusManager.updateFocusUI(); // Ensure focus indicator is hidden.
+
+                       if (ApiHelper.CAN_START_PREVIEW_IN_JPEG_CALLBACK) {
+                           setupPreview();
+                       } else {
+                           // Camera HAL of some devices have a bug. Starting preview
+                           // immediately after taking a picture will fail. Wait some
+                           // time before starting the preview.
+                           mHandler.sendEmptyMessageDelayed(SETUP_PREVIEW, 300);
+                        }
+                   }
+               }
+          }
     }
 
     private final class PostViewPictureCallback implements PictureCallback {
