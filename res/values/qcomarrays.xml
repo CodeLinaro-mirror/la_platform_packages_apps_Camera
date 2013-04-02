@@ -35,6 +35,7 @@
     <string-array name="pref_camera_picture_format_entries">
         <item>@string/pref_camera_picture_format_entry_jpeg</item>
         <item>@string/pref_camera_picture_format_entry_raw</item>
+        <item>@string/pref_camera_picture_format_entry_raw_yuv_422_sp</item>
         <item>@string/pref_camera_picture_format_entry_raw_yuv_8bit_yuyv</item>
         <item>@string/pref_camera_picture_format_entry_raw_yuv_8bit_yvyu</item>
         <item>@string/pref_camera_picture_format_entry_raw_yuv_8bit_uyvy</item>
@@ -107,6 +108,7 @@
     <string-array name="pref_camera_picture_format_entryvalues">
         <item>@string/pref_camera_picture_format_value_jpeg</item>
         <item>@string/pref_camera_picture_format_value_raw</item>
+        <item>@string/pref_camera_picture_format_value_raw_yuv_422_sp</item>
         <item>@string/pref_camera_picture_format_value_raw_yuv_8bit_yuyv</item>
         <item>@string/pref_camera_picture_format_value_raw_yuv_8bit_yvyu</item>
         <item>@string/pref_camera_picture_format_value_raw_yuv_8bit_uyvy</item>
