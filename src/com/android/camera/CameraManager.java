@@ -44,6 +44,7 @@ import java.io.IOException;
 
 public class CameraManager {
     private static final String TAG = "CameraManager";
+    public int mAquireLock = 0;
     private static CameraManager sCameraManager = new CameraManager();
 
     // Thread progress signals
@@ -231,6 +232,7 @@ public class CameraManager {
 
                     case GET_PARAMETERS:
                         mParameters = mCamera.getParameters();
+                        mAquireLock--;
                         break;
 
                     case SET_PARAMETERS_ASYNC:
@@ -473,10 +475,15 @@ public class CameraManager {
             mCameraHandler.obtainMessage(SET_PARAMETERS_ASYNC, params).sendToTarget();
         }
 
-        public Parameters getParameters() {
+        public synchronized Parameters getParameters() {
             mSig.close();
+            mAquireLock++;
             mCameraHandler.sendEmptyMessage(GET_PARAMETERS);
             mSig.block();
+            while(mAquireLock > 0) {
+              mSig.close();
+              mSig.block();
+            }
             Parameters parameters = mParameters;
             mParameters = null;
             return parameters;
