@@ -396,7 +396,6 @@ public class CameraSettings {
                 group.findPreference(KEY_VIDEOCAMERA_FLASH_MODE);
         ListPreference videoEffect = group.findPreference(KEY_VIDEO_EFFECT);
         ListPreference cameraHdr = group.findPreference(KEY_CAMERA_HDR);
-        ListPreference disMode = group.findPreference(KEY_DIS);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -420,10 +419,6 @@ public class CameraSettings {
         if (flashMode != null) {
             filterUnsupportedOptions(group,
                     flashMode, mParameters.getSupportedFlashModes());
-        }
-        if (disMode != null) {
-            filterUnsupportedOptions(group,
-                    disMode, getSupportedDISModes(mParameters));
         }
         if (focusMode != null) {
             if (!Util.isFocusAreaSupported(mParameters)) {
