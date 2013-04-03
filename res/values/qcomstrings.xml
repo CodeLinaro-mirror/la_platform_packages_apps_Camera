@@ -546,10 +546,13 @@
      <string name="pref_camera_histogram_value_enable">enable</string>
      <string name="pref_camera_histogram_value_disable">disable</string>
 
-    <string name="pref_camera_picturesize_entry_4224x3208">13M Pixels</string>
+    <string name="pref_camera_picturesize_entry_4208x3120">4208x3120</string>
     <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>
+    <string name="pref_camera_picturesize_entry_3264x2448">3264x2448</string>
     <string name="pref_camera_picturesize_entry_3200x2400">8M Pixels</string>
+    <string name="pref_camera_picturesize_entry_2104x1560">2104x1560</string>
     <string name="pref_camera_picturesize_entry_1920x1080">HD1080</string>
+    <string name="pref_camera_picturesize_entry_1632x1224">1632x1224</string>
     <string name="pref_camera_picturesize_entry_1280x768">WXGA</string>
     <string name="pref_camera_picturesize_entry_1280x720">HD720</string>
     <string name="pref_camera_picturesize_entry_800x600">SVGA</string>
