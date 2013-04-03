@@ -30,6 +30,7 @@ import android.widget.RelativeLayout;
 import com.android.camera.ui.LayoutChangeHelper;
 import com.android.camera.ui.LayoutChangeNotifier;
 import com.android.gallery3d.common.ApiHelper;
+import com.android.camera.ui.PieRenderer;
 
 /**
  * A layout which handles the preview aspect ratio.
@@ -49,6 +50,7 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
     private LayoutChangeHelper mLayoutChangeHelper;
     private boolean mOrientationResize;
     private boolean mPrevOrientationResize;
+    private PieRenderer mPieRenderer;
 
     public PreviewFrameLayout(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -102,6 +104,10 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
         Util.fadeOut(mBorder);
     }
 
+    public void setRenderer(PieRenderer renderer) {
+        mPieRenderer = renderer;
+    }
+
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         int previewWidth = MeasureSpec.getSize(widthSpec);
@@ -123,6 +129,16 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
             if (previewHeight > originalHeight) {
                 previewWidth = (int)(((double)originalHeight / (double)previewHeight) * previewWidth);
                 previewHeight = originalHeight;
+            }
+         /* If the preview size of frame is small e.g. less than options menu size,
+            then the later appears cropped. This is because the child views use the parent
+            dimensions for layout sizes. Hence for now as a workaround the preview sizes are
+            updated to atleast match the options menu dimensions. This will result in a slight
+            stretch of preview images */
+            if(mPieRenderer != null) {
+                int settingsDiameter = mPieRenderer.getDiameter();
+                if(previewWidth < settingsDiameter) previewWidth = settingsDiameter;
+                else if(previewHeight < settingsDiameter) previewHeight = settingsDiameter;
             }
         }
 
