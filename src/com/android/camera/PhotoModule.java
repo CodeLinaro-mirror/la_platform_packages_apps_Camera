@@ -2644,6 +2644,7 @@ public class PhotoModule
                      public void run() {
                          if(mGraphView != null)
                              mGraphView.setVisibility(View.VISIBLE);
+                             mGraphView.PreviewChanged();
                          }
                     });
                     mCameraDevice.setHistogramMode(mStatsCallback);
@@ -2824,6 +2825,35 @@ public class PhotoModule
         }
         //QCom related parameters updated here.
         qcomUpdateCameraParametersPreference();
+    }
+
+    private void updateCameraScreenNailSize(int width, int height) {
+        if (!ApiHelper.HAS_SURFACE_TEXTURE) return;
+
+        if (mCameraDisplayOrientation % 180 != 0) {
+            int tmp = width;
+            width = height;
+            height = tmp;
+        }
+
+        CameraScreenNail screenNail = (CameraScreenNail) mActivity.mCameraScreenNail;
+        int oldWidth = screenNail.getWidth();
+        int oldHeight = screenNail.getHeight();
+
+        if (oldWidth != width || oldHeight != height) {
+            screenNail.setSize(width, height);
+            screenNail.enableAspectRatioClamping();
+            mActivity.notifyScreenNailChanged();
+        }
+
+        if (screenNail.getSurfaceTexture() == null) {
+            screenNail.acquireSurfaceTexture();
+        }
+
+        mGraphView = (GraphView)mRootView.findViewById(R.id.graph_view);
+        if(mGraphView != null){
+            mGraphView.setPhotoModuleObject(this);
+        }
     }
 
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
@@ -3298,6 +3328,14 @@ class GraphView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         Log.v(TAG, "in Camera.java ondraw");
+
+        //don't display histogram if user swipes to gallery during preview
+        boolean inCamPreview = ActivityBase.getCameraAppViewStatus();
+        if(mPhotoModule != null && !inCamPreview){
+            PreviewChanged();
+            return;
+        }
+
         if(mPhotoModule == null || !mPhotoModule.mHiston ) {
             Log.e(TAG, "returning as histogram is off ");
             return;
