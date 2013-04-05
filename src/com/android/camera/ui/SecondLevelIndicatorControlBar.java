@@ -68,6 +68,7 @@ public class SecondLevelIndicatorControlBar extends IndicatorControl implements
         // between front and back cameras.
         int count = getChildCount() - mNonIndicatorButtonCount;
         if (count > 0) removeControls(mNonIndicatorButtonCount, count);
+        if(count > 0) PopupManager.getInstance(context).clearOtherPopupShowedListener();
 
         addControls(keys, otherSettingKeys);
         if (mOrientation != 0) setOrientation(mOrientation, false);
