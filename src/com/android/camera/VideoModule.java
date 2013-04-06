@@ -1719,9 +1719,9 @@ public class VideoModule implements CameraModule,
     @Override
     public void onError(MediaRecorder mr, int what, int extra) {
         Log.e(TAG, "MediaRecorder error. what=" + what + ". extra=" + extra);
+        stopVideoRecording();
         if (what == MediaRecorder.MEDIA_RECORDER_ERROR_UNKNOWN) {
             // We may have run out of space on the sdcard.
-            stopVideoRecording();
             mActivity.updateStorageSpaceAndHint();
         }
     }
@@ -2155,10 +2155,17 @@ public class VideoModule implements CameraModule,
             mParameters.setColorEffect(colorEffect);
         }
 
-        String disMode = mPreferences.getString(
-                CameraSettings.KEY_DIS,
-                mActivity.getString(R.string.pref_camera_dis_default));
-        Log.e(TAG, "DIS value =" + disMode);
+        // To enable DIS mode, run command
+        // "adb shell setprop "persist.camera.dis" enable"
+        String disMode = SystemProperties.get("persist.camera.dis");
+        if(disMode.equals("enable")) {
+            Log.e(TAG, "DIS value =" + disMode);
+            mParameters.set(CameraSettings.KEY_QC_DIS_MODE, disMode);
+        } else {
+            Log.e(TAG, "DIS disabled");
+            mParameters.set(CameraSettings.KEY_QC_DIS_MODE, "disable");
+        }
+
         if (isSupported(disMode,
                         CameraSettings.getSupportedDISModes(mParameters))) {
             mParameters.set(CameraSettings.KEY_QC_DIS_MODE, disMode);
