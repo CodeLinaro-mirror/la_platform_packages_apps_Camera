@@ -2621,7 +2621,7 @@ public class VideoModule implements CameraModule,
 	         if (savePathTF != Storage.getSavePath()) {
 	             Storage.setSavePath(savePathTF);
 	             mActivity.resetCameraMode(1);
-	          }
+                 }
 	          mActivity.updateStorageSpaceAndHint();
 	      }
             // We need to restart the preview if preview size is changed.
