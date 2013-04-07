@@ -431,6 +431,7 @@ public class Util {
         } else {
             size.set(d.getWidth(), d.getHeight());
         }
+
         return size;
     }
 
