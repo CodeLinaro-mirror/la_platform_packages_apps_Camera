@@ -622,6 +622,12 @@ public class PieRenderer extends OverlayRenderer
         return 2 * mCircleSize;
     }
 
+    public int getDiameter() {
+        /*Returns the diameter of pie options menu. See "outer" in layoutPie()
+          The value is also same as 2 * getOuterRadius() in PieItem.java*/
+        return 2 * (mRadius + mRadiusInc - 2);
+    }
+
     private int getRandomRange() {
         return (int)(-60 + 120 * Math.random());
     }
