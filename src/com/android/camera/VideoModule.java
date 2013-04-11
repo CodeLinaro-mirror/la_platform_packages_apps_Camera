@@ -2343,7 +2343,7 @@ public class VideoModule implements CameraModule,
         int oldWidth = screenNail.getWidth();
         int oldHeight = screenNail.getHeight();
 
-        if (oldWidth != width || oldHeight != height) {
+        /*if (oldWidth != width || oldHeight != height)*/ {
             screenNail.setSize(width, height);
             screenNail.enableAspectRatioClamping();
             mActivity.notifyScreenNailChanged();
@@ -2626,6 +2626,7 @@ public class VideoModule implements CameraModule,
 	      }
             // We need to restart the preview if preview size is changed.
             Size size = mParameters.getPreviewSize();
+
             if (size.width != mDesiredPreviewWidth
                     || size.height != mDesiredPreviewHeight || mRestartPreview) {
                 if (!effectsActive()) {
