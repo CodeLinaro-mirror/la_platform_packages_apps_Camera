@@ -308,7 +308,7 @@ public class PhotoModule
             ? new AutoFocusMoveCallback()
             : null;
 
-    private final CameraErrorCallback mErrorCallback = new CameraErrorCallback();
+    private final ErrorCallback mErrorCallback = new ErrorCallback();
     private final StatsCallback mStatsCallback = new StatsCallback();
     private long mFocusStartTime;
     private long mShutterCallbackTime;
@@ -997,6 +997,38 @@ public class PhotoModule
            });
         }
     }
+
+    private final class ErrorCallback
+           implements android.hardware.Camera.ErrorCallback {
+        @Override
+         public void onError(int error, android.hardware.Camera camera) {
+        Log.e(TAG, "Got camera error callback. error=" + error);
+
+        if (error == android.hardware.Camera.CAMERA_ERROR_SERVER_DIED)
+        {
+            // We are not sure about the current state of the app (in preview or
+            // snapshot or recording). Closing the app is better than creating a
+            // new Camera object.
+            Log.e(TAG, "Closing camera");
+            if (mCameraDevice != null) {
+               mCameraDevice.setZoomChangeListener(null);
+            if(ApiHelper.HAS_FACE_DETECTION) {
+                mCameraDevice.setFaceDetectionListener(null);
+            }
+            mCameraDevice.setErrorCallback(null);
+            CameraHolder.instance().release();
+            mFaceDetectionStarted = false;
+            mCameraDevice = null;
+            setCameraState(PREVIEW_STOPPED);
+            mFocusManager.onCameraReleased();
+
+            throw new RuntimeException("Media server died.");
+         }
+       }
+
+     }
+    }
+
 
     private final class PostViewPictureCallback implements PictureCallback {
         @Override
@@ -2305,6 +2337,7 @@ public class PhotoModule
 
     @TargetApi(ApiHelper.VERSION_CODES.ICE_CREAM_SANDWICH)
     private void closeCamera() {
+        Log.e(TAG, "In closeCamera()");
         if (mCameraDevice != null) {
             mCameraDevice.setZoomChangeListener(null);
             if(ApiHelper.HAS_FACE_DETECTION) {
