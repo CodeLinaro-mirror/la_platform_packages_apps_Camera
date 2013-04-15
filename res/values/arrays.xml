@@ -46,7 +46,8 @@
         <item>9</item>
         <item>10</item>
         <item>11</item>
-        <item>@string/pref_video_quality_default</item>
+        <!--<item>@string/pref_video_quality_default</item>-->
+        <item>3</item>
         <item>7</item>
         <item>2</item>
     </string-array>
