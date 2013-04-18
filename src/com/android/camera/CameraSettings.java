@@ -425,6 +425,14 @@ public class CameraSettings {
                     || !Util.isCameraHdrSupported(mParameters))) {
             removePreference(group, cameraHdr.getKey());
         }
+
+	ListPreference camPref = group.findPreference(CameraSettings.KEY_CAMERA_ID);
+	if (camPref != null) {
+	    int index = camPref.findIndexOfValue(camPref.getValue());
+	    if(index ==  1){
+               removePreference(group, cameraHdr.getKey());
+	    }
+	}
         qcomInitPreferences(group);
     }
 
