@@ -180,4 +180,88 @@
     <string name="pref_camera_savepath_title">选择存储路径</string>
     <string name="pref_camera_savepath_entry_0">话机</string>
     <string name="pref_camera_savepath_entry_1">存储卡</string>
+    <string name="pref_camera_scenemode_entry_steadyphoto">正常</string>
+    <!-- Settings menu, Face Detection choices -->
+    <string name="pref_camera_facedetection_title"> 人脸检测</string>
+    <string name="pref_camera_facedetection_entry_off">关闭</string>
+    <string name="pref_camera_facedetection_entry_on">打开</string>
+    <!-- Settings screen, Select Touch AF/AEC title -->
+    <string name="pref_camera_touchafaec_title">触屏对焦</string>
+    <string name="pref_camera_touchafaec_entry_off">关闭</string>
+    <string name="pref_camera_touchafaec_entry_on">打开</string>
+    <string name="pref_camera_contrast_title">对比度</string>
+    <string name="pref_camera_saturation_title">饱和度</string>
+    <string name="pref_camera_sharpness_title">锐度</string>
+    <string name="pref_camera_antibanding_title">避免闪烁</string>
+    <string name="pref_camera_iso_title">选择 ISO</string>
+     <!-- Settings screen, ISO dialog radio button choices -->
+     <string name="pref_camera_iso_entry_auto">自动</string>
+     <string name="pref_camera_iso_entry_isodeblur">ISO(HJR)</string>
+     <string name="pref_camera_iso_entry_iso100">ISO100</string>
+     <string name="pref_camera_iso_entry_iso200">ISO200</string>
+     <string name="pref_camera_iso_entry_iso400">ISO400</string>
+     <string name="pref_camera_iso_entry_iso800">ISO800</string>
+     <string name="pref_camera_iso_entry_iso1600">ISO1600</string>
+    <!-- Settings screen, Anti Banding entries -->
+    <string name="pref_camera_antibanding_entry_0">关闭</string>
+    <string name="pref_camera_antibanding_entry_1">50赫兹</string>
+    <string name="pref_camera_antibanding_entry_2">60赫兹</string>
+    <string name="pref_camera_antibanding_entry_3">自动</string>
+    <!-- Settings screen, Multiple levels entries -->
+    <string name="pref_camera_saturation_entry_level0">等级 0</string>
+    <string name="pref_camera_saturation_entry_level1">等级 1</string>
+    <string name="pref_camera_saturation_entry_level2">等级 2</string>
+    <string name="pref_camera_saturation_entry_level3">等级 3</string>
+    <string name="pref_camera_saturation_entry_level4">等级 4</string>
+    <string name="pref_camera_saturation_entry_level5">等级 5(默认)</string>
+    <string name="pref_camera_saturation_entry_level6">等级 6</string>
+    <string name="pref_camera_saturation_entry_level7">等级 7</string>
+    <string name="pref_camera_saturation_entry_level8">等级 8</string>
+    <string name="pref_camera_saturation_entry_level9">等级 9</string>
+    <string name="pref_camera_saturation_entry_level10">等级 10</string>
+    <!-- Settings screen, Multiple levels entries -->
+    <string name="pref_camera_sharpness_entry_level0">等级 0</string>
+    <string name="pref_camera_sharpness_entry_level1">等级 1</string>
+    <string name="pref_camera_sharpness_entry_level2">等级 2(默认)</string>
+    <string name="pref_camera_sharpness_entry_level3">等级 3</string>
+    <string name="pref_camera_sharpness_entry_level4">等级 4</string>
+    <string name="pref_camera_sharpness_entry_level5">等级 5</string>
+    <string name="pref_camera_sharpness_entry_level6">等级 6</string>
+
+    <!-- Settings screen, Multiple levels entries -->
+    <string name="pref_camera_contrast_entry_level0">等级 0</string>
+    <string name="pref_camera_contrast_entry_level1">等级 1</string>
+    <string name="pref_camera_contrast_entry_level2">等级 2</string>
+    <string name="pref_camera_contrast_entry_level3">等级 3</string>
+    <string name="pref_camera_contrast_entry_level4">等级 4</string>
+    <string name="pref_camera_contrast_entry_level5">等级 5(默认)</string>
+    <string name="pref_camera_contrast_entry_level6">等级 6</string>
+    <string name="pref_camera_contrast_entry_level7">等级 7</string>
+    <string name="pref_camera_contrast_entry_level8">等级 8</string>
+    <string name="pref_camera_contrast_entry_level9">等级 9</string>
+    <string name="pref_camera_contrast_entry_level10">等级 10</string>
+    <!-- Settings screen, Picture quality title -->
+    <string name="pref_camera_jpegquality_title">图片质量</string>
+    <!-- Settings screen, Picture quality dialog radio button choices -->
+    <string name="pref_camera_jpegquality_entry_superfine">超精细</string>
+    <string name="pref_camera_jpegquality_entry_fine">好</string>
+    <string name="pref_camera_jpegquality_entry_normal">一般</string>
+    <!-- Settings screen, Video duration title -->
+    <string name="pref_camera_video_duration_title">录像时长</string>
+    <!-- Settings screen, Video duration dialog radio button choices -->
+    <string name="pref_camera_video_duration_entry_mms">30秒</string>
+    <string name="pref_camera_video_duration_entry_10">10分钟</string>
+    <string name="pref_camera_video_duration_entry_30">30分钟</string>
+    <string name="pref_camera_video_duration_entry_60">60分钟</string>
+    <string name="pref_camera_audioencoder_title">音频编码格式</string>
+    <string name="pref_camera_videoencoder_title">视频编码格式</string>
+    <string name="pref_camera_focusmode_entry_normal">正常</string>
+    <string name="pref_camera_focusmode_entry_continuous">连续对焦</string>
+    <!-- Settings screen, setting title text for ZSL-->
+    <string name="pref_camera_zsl_title">零延时拍照</string>
+    <string name="pref_camera_zsl_entry_off">关闭</string>
+    <string name="pref_camera_zsl_entry_on">打开</string>
+    <string name="pref_camera_scenemode_entry_portrait">肖像</string>
+    <string name="pref_camera_scenemode_entry_landscape">风景</string>
+    <string name="pref_camera_scenemode_entry_sports">运动</string>
 </resources>

@@ -116,30 +116,32 @@ public class PhotoController extends PieController
                 CameraSettings.KEY_SCENE_MODE,
                 CameraSettings.KEY_RECORD_LOCATION,
                 CameraSettings.KEY_PICTURE_SIZE,
-                CameraSettings.KEY_HISTOGRAM,
+                //CameraSettings.KEY_HISTOGRAM,
                 CameraSettings.KEY_FOCUS_MODE,
-                CameraSettings.KEY_PICTURE_FORMAT,
+                //CameraSettings.KEY_PICTURE_FORMAT,
                 CameraSettings.KEY_JPEG_QUALITY,
                 CameraSettings.KEY_ZSL,
 		  CameraSettings.KEY_CAMERA_SAVE_PATH};
 
         mOtherKeys2 = new String[] {
-                CameraSettings.KEY_COLOR_EFFECT,
+                //CameraSettings.KEY_COLOR_EFFECT,
                 CameraSettings.KEY_FACE_DETECTION,
                 CameraSettings.KEY_FACE_RECOGNITION,
                 CameraSettings.KEY_TOUCH_AF_AEC,
-                CameraSettings.KEY_SELECTABLE_ZONE_AF,
+                //CameraSettings.KEY_SELECTABLE_ZONE_AF,
                 CameraSettings.KEY_SATURATION,
                 CameraSettings.KEY_CONTRAST,
-                CameraSettings.KEY_SHARPNESS,
-                CameraSettings.KEY_AUTOEXPOSURE};
+                CameraSettings.KEY_SHARPNESS
+                //CameraSettings.KEY_AUTOEXPOSURE
+                };
 
         mOtherKeys3 = new String[] {
                 CameraSettings.KEY_ANTIBANDING,
-                CameraSettings.KEY_ISO,
-                CameraSettings.KEY_DENOISE,
-                CameraSettings.KEY_REDEYE_REDUCTION,
-                CameraSettings.KEY_AE_BRACKET_HDR};
+                CameraSettings.KEY_ISO
+                //CameraSettings.KEY_DENOISE,
+                //CameraSettings.KEY_REDEYE_REDUCTION,
+                //CameraSettings.KEY_AE_BRACKET_HDR
+                };
 
         PieItem item1 = makeItem(R.drawable.ic_settings_holo_light);
         item1.setFixedSlice(FLOAT_PI_DIVIDED_BY_TWO * 3, sweep);
