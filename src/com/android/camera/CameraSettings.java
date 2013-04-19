@@ -430,6 +430,7 @@ public class CameraSettings {
 	if (camPref != null) {
 	    int index = camPref.findIndexOfValue(camPref.getValue());
 	    if(index ==  1){
+		if(cameraHdr!=null)
                removePreference(group, cameraHdr.getKey());
 	    }
 	}
