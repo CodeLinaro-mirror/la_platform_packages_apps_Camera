@@ -1447,7 +1447,11 @@ public class PhotoModule
             mTitle = Util.createJpegName(mDateTaken);
             mParams = mCameraDevice.getParameters();
             String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
-            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
+	     if(pictureFormat!=null){
+                mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
+	     }else{
+                mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, "jpeg");
+	     }
         }
 
         // Runs in namer thread
