@@ -60,6 +60,7 @@ public class Storage {
     public static final long UNAVAILABLE = -1L;
     public static final long PREPARING = -2L;
     public static final long UNKNOWN_SIZE = -3L;
+    public static final long STORAGE_SHARED = -4L;
     public static final long LOW_STORAGE_THRESHOLD= 50000000;
 
     private static boolean savePathTF = true;
@@ -288,21 +289,27 @@ public class Storage {
 
 	if(savePathTF){
 	    state = Environment.getExternalStorageState();
-	    Log.d(TAG, "External storage state1111=" + state);
+	    Log.d(TAG, "External storage state =" + state);
 	}else{
 	    state = Environment.getInternalStorageState();
 	    Log.d(TAG, "internal storage state=" + state);
 	}
-	    Log.d(TAG, "zhoucm getAvailableSpace savePathTF =" + savePathTF);
 
         //String state = Environment.getExternalStorageState();
-        Log.d(TAG, "External storage state=2222" + state);
+        Log.d(TAG, "External storage state2222 = " + state);
         if (Environment.MEDIA_CHECKING.equals(state)) {
             return PREPARING;
         }
+	 if (Environment.MEDIA_SHARED.equals(state)) {
+	     return STORAGE_SHARED;
+	 }
         if (!Environment.MEDIA_MOUNTED.equals(state)) {
             return UNAVAILABLE;
         }
+	 if (Environment.MEDIA_NO_SPACE.equals(state)) {
+	     return LOW_STORAGE_THRESHOLD;
+	 }
+
 
         //File dir = new File(DIRECTORY);
         if(savePathTF){

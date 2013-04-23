@@ -79,7 +79,7 @@
     <skip />
     <string name="dialog_ok" msgid="6263301364153382152">"确定"</string>
     <string name="spaceIsLow_content" product="nosdcard" msgid="4401325203349203177">"USB 存储设备空间不足，请更改照片品质设置，或删除某些照片或者其他文件。"</string>
-    <string name="spaceIsLow_content" product="default" msgid="1732882643101247179">"SD 卡空间不足，请更改照片品质设置，或删除某些照片或者其他文件。"</string>
+    <string name="spaceIsLow_content" product="default" msgid="1732882643101247179">"存储空间不足，请更改存储路径，或删除某些照片或者其他文件。"</string>
     <string name="video_reach_size_limit" msgid="6179877322015552390">"已达到大小上限。"</string>
     <string name="pano_too_fast_prompt" msgid="2823839093291374709">"过快"</string>
     <string name="pano_dialog_prepare_preview" msgid="4788441554128083543">"正在生成全景图"</string>
@@ -258,7 +258,7 @@
     <string name="pref_camera_focusmode_entry_normal">正常</string>
     <string name="pref_camera_focusmode_entry_continuous">连续对焦</string>
     <!-- Settings screen, setting title text for ZSL-->
-    <string name="pref_camera_zsl_title">零延时拍照</string>
+    <string name="pref_camera_zsl_title">零秒快拍</string>
     <string name="pref_camera_zsl_entry_off">关闭</string>
     <string name="pref_camera_zsl_entry_on">打开</string>
     <string name="pref_camera_scenemode_entry_portrait">肖像</string>
@@ -272,4 +272,5 @@
     <string name="pref_camera_picturesize_entry_1024x768">1百万像素</string>
     <string name="snapshot_lower_than_video">视频快照尺寸低于视频尺寸，请选择一个高于或等于当前视频尺寸的分辨率 </string>
     <string name="snapshot_qcif_and_d1">仅有视频快照尺寸支持该分辨率 </string>
+    <string name="tf_card_in_using">"存储卡使用中,请断开USB连接后继续。"</string>
 </resources>

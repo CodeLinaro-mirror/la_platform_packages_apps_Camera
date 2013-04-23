@@ -330,13 +330,16 @@ public abstract class ActivityBase extends AbstractGalleryActivity
 
     protected void updateStorageHint(long storageSpace) {
         String message = null;
+
         if (storageSpace == Storage.UNAVAILABLE) {
             message = getString(R.string.no_storage);
         } else if (storageSpace == Storage.PREPARING) {
             message = getString(R.string.preparing_sd);
         } else if (storageSpace == Storage.UNKNOWN_SIZE) {
             message = getString(R.string.access_sd_fail);
-        } else if (storageSpace <= Storage.LOW_STORAGE_THRESHOLD) {
+        } else if(storageSpace == Storage.STORAGE_SHARED){
+	     message = getString(R.string.tf_card_in_using);
+        }else if (storageSpace <= Storage.LOW_STORAGE_THRESHOLD) {
             message = getString(R.string.spaceIsLow_content);
         }
 
