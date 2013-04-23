@@ -270,4 +270,6 @@
     <string name="pref_camera_picturesize_entry_1600x1200">2百万像素</string>
     <string name="pref_camera_picturesize_entry_1280x960">130万像素</string>
     <string name="pref_camera_picturesize_entry_1024x768">1百万像素</string>
+    <string name="snapshot_lower_than_video">视频快照尺寸低于视频尺寸，请选择一个高于或等于当前视频尺寸的分辨率 </string>
+    <string name="snapshot_qcif_and_d1">仅有视频快照尺寸支持该分辨率 </string>
 </resources>
