@@ -61,6 +61,7 @@ public class Storage {
     public static final long PREPARING = -2L;
     public static final long UNKNOWN_SIZE = -3L;
     public static final long STORAGE_SHARED = -4L;
+    public static final long STORAGE_CAN_WRITE = -5L;
     public static final long LOW_STORAGE_THRESHOLD= 50000000;
 
     private static boolean savePathTF = true;
@@ -320,7 +321,7 @@ public class Storage {
 
         dir.mkdirs();
         if (!dir.isDirectory() || !dir.canWrite()) {
-            return UNAVAILABLE;
+            return STORAGE_CAN_WRITE;
         }
 
         try {

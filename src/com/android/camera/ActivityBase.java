@@ -339,6 +339,8 @@ public abstract class ActivityBase extends AbstractGalleryActivity
             message = getString(R.string.access_sd_fail);
         } else if(storageSpace == Storage.STORAGE_SHARED){
 	     message = getString(R.string.tf_card_in_using);
+        } else if(storageSpace == Storage.STORAGE_CAN_WRITE){
+	     message = getString(R.string.tf_card_can_write);
         }else if (storageSpace <= Storage.LOW_STORAGE_THRESHOLD) {
             message = getString(R.string.spaceIsLow_content);
         }

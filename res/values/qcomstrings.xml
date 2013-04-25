@@ -609,6 +609,7 @@
     <string name="time_lapse_error">Invalid video-size for time-lapse recording.</string>
 
     <string name="pref_camera_videosnapsize_default" translatable="false">1920x1080</string>
-    <string name="tf_card_in_using">Your USB storage is in using, please disconnect USB before using the camera.</string>    
+    <string name="tf_card_in_using">Your USB storage is in using, please disconnect USB before using the camera.</string>
+    <string name="tf_card_can_write">You storage can not be write,change the store path.</string>
 </resources>
 

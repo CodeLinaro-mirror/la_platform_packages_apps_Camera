@@ -258,7 +258,7 @@
     <string name="pref_camera_focusmode_entry_normal">正常</string>
     <string name="pref_camera_focusmode_entry_continuous">连续对焦</string>
     <!-- Settings screen, setting title text for ZSL-->
-    <string name="pref_camera_zsl_title">零秒快拍</string>
+    <string name="pref_camera_zsl_title">零延时拍照</string>
     <string name="pref_camera_zsl_entry_off">关闭</string>
     <string name="pref_camera_zsl_entry_on">打开</string>
     <string name="pref_camera_scenemode_entry_portrait">肖像</string>
@@ -273,4 +273,6 @@
     <string name="snapshot_lower_than_video">视频快照尺寸低于视频尺寸，请选择一个高于或等于当前视频尺寸的分辨率 </string>
     <string name="snapshot_qcif_and_d1">仅有视频快照尺寸支持该分辨率 </string>
     <string name="tf_card_in_using">"存储卡使用中,请断开USB连接后继续。"</string>
+    <string name="tf_card_can_write">存储器没有写权限，请更改存储路径</string>
+    <string name="error_app_unsupported_hdr_zsl">零延时拍照模式下不支持HDR拍照</string>
 </resources>
