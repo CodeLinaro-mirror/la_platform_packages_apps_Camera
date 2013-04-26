@@ -89,9 +89,6 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
             mAspectRatio = ratio;
             requestLayout();
         }
-        if(mOrientationResize != mPrevOrientationResize) {
-            requestLayout();
-        }
     }
 
     public void showBorder(boolean enabled) {
@@ -106,8 +103,6 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
     protected void onMeasure(int widthSpec, int heightSpec) {
         int previewWidth = MeasureSpec.getSize(widthSpec);
         int previewHeight = MeasureSpec.getSize(heightSpec);
-        int originalWidth = previewWidth;
-        int originalHeight = previewHeight;
 
         // Get the padding of the border background.
         int hPadding = getPaddingLeft() + getPaddingRight();
@@ -116,15 +111,6 @@ public class PreviewFrameLayout extends RelativeLayout implements LayoutChangeNo
         // Resize the preview frame with correct aspect ratio.
         previewWidth -= hPadding;
         previewHeight -= vPadding;
-
-        if (mOrientationResize) {
-            previewHeight = (int) (previewWidth * mAspectRatio);
-
-            if (previewHeight > originalHeight) {
-                previewWidth = (int)(((double)originalHeight / (double)previewHeight) * previewWidth);
-                previewHeight = originalHeight;
-            }
-        }
 
         // Add the padding of the border.
         previewWidth += hPadding;
