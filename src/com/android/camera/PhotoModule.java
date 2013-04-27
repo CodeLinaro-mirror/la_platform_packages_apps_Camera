@@ -2704,7 +2704,7 @@ public class PhotoModule
              (Parameters.EFFECT_NONE.equals(colorEffect))) {
              //Set Skin Tone Correction factor
              Log.e(TAG, "set tone bar: mSceneMode = " + mSceneMode);
-             mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
+             //mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
          }
 
          //Set Histogram
