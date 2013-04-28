@@ -23,6 +23,7 @@ package com.android.camera;
 import android.content.Context;
 import android.hardware.Camera.Parameters;
 import android.view.LayoutInflater;
+import android.util.Log;
 
 import com.android.camera.ui.AbstractSettingPopup;
 import com.android.camera.ui.ListPrefSettingPopup;

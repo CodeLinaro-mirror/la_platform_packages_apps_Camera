@@ -23,7 +23,7 @@
     <string name="video_camera_label" msgid="2899292505526427293">"摄像机"</string>
     <string name="wait" msgid="8600187532323801552">"请稍候..."</string>
     <string name="no_storage" product="nosdcard" msgid="7335975356349008814">"使用相机前请先装载 USB 存储设备。"</string>
-    <string name="no_storage" product="default" msgid="5137703033746873624">"使用相机前请先插入 SD 卡。"</string>
+    <string name="no_storage" product="default" msgid="5137703033746873624">"使用相机前请先插入 SD 卡，或更改存储路径。"</string>
     <string name="preparing_sd" product="nosdcard" msgid="6104019983528341353">"正在准备 USB 存储设备..."</string>
     <string name="preparing_sd" product="default" msgid="2914969119574812666">"正在准备 SD 卡..."</string>
     <string name="access_sd_fail" product="nosdcard" msgid="8147993984037859354">"无法访问 USB 存储设备。"</string>

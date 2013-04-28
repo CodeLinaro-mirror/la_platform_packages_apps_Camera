@@ -37,7 +37,7 @@
     <!-- alert to the user that USB storage must be available before using the camera [CHAR LIMIT=NONE] -->
     <string name="no_storage" product="nosdcard">Mount USB storage before using the camera.</string>
     <!-- alert to the user that an SD card must be installed before using the camera -->
-    <string name="no_storage" product="default">Insert an SD card before using the camera.</string>
+    <string name="no_storage" product="default">Insert an SD card before using the camera or chang the storage path</string>
     <!-- alert to the user that the USB storage is being disk-checked [CHAR LIMIT=30] -->
     <string name="preparing_sd" product="nosdcard">Preparing USB storage\u2026</string>
     <!-- alert to the user that the SD card is being disk-checked -->
@@ -207,7 +207,7 @@
     <!-- Low-memory dialog message [CHAR LIMT=NONE] -->
     <string name="spaceIsLow_content" product="nosdcard">Your USB storage is running out of space. Change the quality setting or delete some images or other files.</string>
     <!-- Low-memory dialog message [CHAR LIMIT=NONE] -->
-    <string name="spaceIsLow_content" product="default">Your storage is running out of space. Change the save path setting or delete some images or other files.</string>
+    <string name="spaceIsLow_content" product="default">Your storage is running out of space. Change the storage path setting or delete some images or other files.</string>
 
     <!-- Camera format string for new image files. Passed to java.text.SimpleDateFormat. -->
     <string name="image_file_name_format" translatable="false">"'IMG'_yyyyMMdd_HHmmss"</string>
