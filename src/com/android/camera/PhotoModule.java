@@ -549,7 +549,7 @@ public class PhotoModule
         initializeControlByIntent();
         mQuickCapture = mActivity.getIntent().getBooleanExtra(EXTRA_QUICK_CAPTURE, false);
         initializeMiscControls();
-		        brightnessProgressBar = (ProgressBar) mRootView.findViewById(R.id.progress);
+        brightnessProgressBar = (ProgressBar) mRootView.findViewById(R.id.progress);
         if (brightnessProgressBar instanceof SeekBar) {
             SeekBar seeker = (SeekBar) brightnessProgressBar;
             seeker.setOnSeekBarChangeListener(mSeekListener);
@@ -2109,6 +2109,33 @@ public class PhotoModule
         initializeMiscControls();
         loadCameraPreferences();
 
+        brightnessProgressBar = (ProgressBar) mRootView.findViewById(R.id.progress);
+        if (brightnessProgressBar instanceof SeekBar) {
+            SeekBar seeker = (SeekBar) brightnessProgressBar;
+            seeker.setOnSeekBarChangeListener(mSeekListener);
+        }
+        brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
+        brightnessProgressBar.setProgress(mbrightness);
+        skinToneSeekBar = (SeekBar) mRootView.findViewById(R.id.skintoneseek);
+        skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
+        skinToneSeekBar.setVisibility(View.INVISIBLE);
+        Title = (TextView)mRootView.findViewById(R.id.skintonetitle);
+        RightValue = (TextView)mRootView.findViewById(R.id.skintoneright);
+        LeftValue = (TextView)mRootView.findViewById(R.id.skintoneleft);
+
+        // skin tone ie enabled only for auto,party and portrait BSM
+        // when color effects are not enabled
+        String colorEffect = mPreferences.getString(
+                        CameraSettings.KEY_COLOR_EFFECT,
+                        mActivity.getString(R.string.pref_camera_coloreffect_default));
+        if((Parameters.SCENE_MODE_PARTY.equals(mSceneMode) ||
+            Parameters.SCENE_MODE_PORTRAIT.equals(mSceneMode))&&
+            (Parameters.EFFECT_NONE.equals(colorEffect))) {
+            //Set Skin Tone Correction factor
+            Log.e(TAG, "set tone bar: mSceneMode = " + mSceneMode);
+            mHandler.sendEmptyMessage(SET_SKIN_TONE_FACTOR);
+        }
+
         // from initializeFirstTime()
         mShutterButton = mActivity.getShutterButton();
         mShutterButton.setOnShutterButtonListener(this);
@@ -3263,23 +3290,19 @@ public class PhotoModule
          if(skinToneEnhancementPref.equals("enable")) {
              int skinToneValue =0;
              int progress;
-               //get the value for the first time!
-               if (mskinToneValue ==0){
-                  String factor = mPreferences.getString(CameraSettings.KEY_SKIN_TONE_ENHANCEMENT_FACTOR, "0");
-                  skinToneValue = Integer.parseInt(factor);
-               }
-
-               Log.e(TAG, "yyan Skin tone bar: enable = " + mskinToneValue);
-               enableSkinToneSeekBar();
-               //As a wrokaround set progress again to show the actually progress on screen.
-               if(skinToneValue != 0) {
-                   progress = (skinToneValue/SCE_FACTOR_STEP)-MIN_SCE_FACTOR;
-                   skinToneSeekBar.setProgress(progress);
-               }
-          } else {
+             String factor = mPreferences.getString(CameraSettings.KEY_SKIN_TONE_ENHANCEMENT_FACTOR, "0");
+             skinToneValue = Integer.parseInt(factor);
+             Log.e(TAG, "yyan Skin tone bar: enable = " + mskinToneValue);
+             enableSkinToneSeekBar();
+             //As a wrokaround set progress again to show the actually progress on screen.
+             if(skinToneValue != 0) {
+                 progress = (skinToneValue/SCE_FACTOR_STEP)-MIN_SCE_FACTOR;
+                 skinToneSeekBar.setProgress(progress);
+             }
+         } else {
               Log.e(TAG, "yyan Skin tone bar: disable");
-               disableSkinToneSeekBar();
-          }
+              disableSkinToneSeekBar();
+         }
        } else {
            Log.e(TAG, "yyan Skin tone bar: Not supported");
           skinToneSeekBar.setVisibility(View.INVISIBLE);
