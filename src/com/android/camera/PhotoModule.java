@@ -1141,6 +1141,17 @@ public class PhotoModule
             if (mReceivedSnapNum == mBurstSnapNum) {
                 mJpegPictureCallbackTime = 0;
             }
+
+            if (mHiston && (mSnapshotMode ==CameraInfo.CAMERA_SUPPORT_MODE_ZSL))
+            {
+                mActivity.runOnUiThread(new Runnable() {
+                    public void run() {
+                        if(mGraphView != null)
+                            mGraphView.setVisibility(View.VISIBLE);
+                        mGraphView.PreviewChanged();
+                    }
+                });
+            }
         }
     }
 
@@ -1508,8 +1519,10 @@ public class PhotoModule
                 mCameraState, mFocusManager.getFocusState());
 
         if(mHiston) {
-            mHiston = false;
-            mCameraDevice.setHistogramMode(null);
+            if (mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL) {
+                mHiston = false;
+                mCameraDevice.setHistogramMode(null);
+            }
             mActivity.runOnUiThread(new Runnable() {
                 public void run() {
                     if(mGraphView != null)
