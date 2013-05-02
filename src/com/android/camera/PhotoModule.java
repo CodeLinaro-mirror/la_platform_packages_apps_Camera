@@ -1445,13 +1445,15 @@ public class PhotoModule
         // Runs in namer thread
         private void generateUri() {
             mTitle = Util.createJpegName(mDateTaken);
+            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, "jpeg");
+	     /*
             mParams = mCameraDevice.getParameters();
             String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
 	     if(pictureFormat!=null){
                 mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
 	     }else{
                 mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, "jpeg");
-	     }
+	     }*/
         }
 
         // Runs in namer thread
