@@ -497,6 +497,21 @@ public class VideoModule implements CameraModule,
         }
     }
 
+    private int getIntPreference(String key, int defaultValue) {
+        String s = mPreferences.getString(key, "");
+        int result = defaultValue;
+        try {
+	     result = Integer.parseInt(s);
+	 }
+	 catch (NumberFormatException e) {
+	 // Ignore, result is already the default value.
+	 }
+	 return result;
+    }
+    private boolean getBooleanPreference(String key, boolean defaultValue) {
+        return getIntPreference(key, defaultValue ? 1 : 0) != 0;
+    }
+
     @Override
     public void init(CameraActivity activity, View root, boolean reuseScreenNail) {
         mActivity = activity;
@@ -526,10 +541,14 @@ public class VideoModule implements CameraModule,
         // Surface texture is from camera screen nail and startPreview needs it.
         // This must be done before startPreview.
         mIsVideoCaptureIntent = isVideoCaptureIntent();
-        if (reuseScreenNail) {
-            mActivity.reuseCameraScreenNail(!mIsVideoCaptureIntent);
-        } else {
-            mActivity.createCameraScreenNail(!mIsVideoCaptureIntent);
+        {
+            boolean savePathTF= getBooleanPreference(CameraSettings.KEY_CAMERA_SAVE_PATH, CameraSettings.DEFAULT_SAVE_PATH_VALUE);
+            Storage.setSavePath(savePathTF);
+            if (reuseScreenNail) {
+                mActivity.reuseCameraScreenNail(!mIsVideoCaptureIntent,savePathTF);
+            } else {
+                mActivity.createCameraScreenNail(!mIsVideoCaptureIntent,savePathTF);
+            }
         }
         initializeSurfaceView();
 
@@ -1611,7 +1630,12 @@ public class VideoModule implements CameraModule,
         // Used when emailing.
         String filename = title + convertOutputFormatToFileExt(outputFileFormat);
         String mime = convertOutputFormatToMimeType(outputFileFormat);
-        String path = Storage.DIRECTORY + '/' + filename;
+        String path;
+        if(Storage.getSavePath()){
+	    path = Storage.DIRECTORY + '/' + filename;
+        }else{
+	    path = Storage.PHONEDIRECTORY + '/' + filename;
+	}
         String tmpPath = path + ".tmp";
         mCurrentVideoValues = new ContentValues(7);
         mCurrentVideoValues.put(Video.Media.TITLE, title);
@@ -2330,7 +2354,7 @@ public class VideoModule implements CameraModule,
         int oldWidth = screenNail.getWidth();
         int oldHeight = screenNail.getHeight();
 
-        if (oldWidth != width || oldHeight != height) {
+        /*if (oldWidth != width || oldHeight != height)*/ {
             screenNail.setSize(width, height);
             screenNail.enableAspectRatioClamping();
             mActivity.notifyScreenNailChanged();
@@ -2603,6 +2627,14 @@ public class VideoModule implements CameraModule,
 
             readVideoPreferences();
             showTimeLapseUI(mCaptureTimeLapse);
+	     {
+	         boolean savePathTF= getBooleanPreference(CameraSettings.KEY_CAMERA_SAVE_PATH, CameraSettings.DEFAULT_SAVE_PATH_VALUE);
+	         if (savePathTF != Storage.getSavePath()) {
+	             Storage.setSavePath(savePathTF);
+	             mActivity.resetCameraMode(1);
+                 }
+	          mActivity.updateStorageSpaceAndHint();
+	      }
             // We need to restart the preview if preview size is changed.
             Size size = mParameters.getPreviewSize();
             if (size.width != mDesiredPreviewWidth

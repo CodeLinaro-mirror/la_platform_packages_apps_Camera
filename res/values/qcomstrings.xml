@@ -42,7 +42,7 @@
     <string name="pref_camera_powermode_value_np">Normal_Power</string>
 
     <!-- Default Power mode.. -->
-    <string name="pref_camera_powermode_default" translatable="false">Normal_Power</string>
+    <string name="pref_camera_powermode_default" translatable="false">Low_Power</string>
 
     <!-- Default auto exposure setting. Do not translate. -->
     <string name="pref_camera_autoexposure_default">frame-average</string>
@@ -92,6 +92,7 @@
     <string name="pref_camera_video_duration_entry_mms">30 seconds(MMS)</string>
     <string name="pref_camera_video_duration_entry_10">10 minutes</string>
     <string name="pref_camera_video_duration_entry_30">30 minutes</string>
+    <string name="pref_camera_video_duration_entry_60">60 minutes</string>
 
     <!-- Default Skin Tone Enhancement setting. Do not translate. -->
     <string name="pref_camera_skinToneEnhancement_default">disable</string>
@@ -200,7 +201,7 @@
      <string name="err_app_unsupport_ae_bracket_code">no ae bracket support by Apps now</string>
 
         <!-- The messsage shown if user selects a snapshot resolution lower than the current video size. -->
-    <string name="snapshot_lower_than_video">Video snapshot size lower than video size. Capping to Video size. Please select a resolution higher or equal to the current video size. </string>
+    <string name="snapshot_lower_than_video">Video snapshot size lower than video size. Please select a resolution higher or equal to the current video size. </string>
 
     <!-- The messsage shown if user selects a snapshot resolution in low power mode. -->
     <string name="snapshotsize_low_powermode">We do not support picture
@@ -245,7 +246,7 @@
 
      <!-- Settings screen, ISO dialog radio button choices -->
      <string name="pref_camera_iso_entry_auto">Auto</string>
-     <string name="pref_camera_iso_entry_isodeblur">ISO Auto(HJR)</string>
+     <!--<string name="pref_camera_iso_entry_isodeblur">ISO Auto(HJR)</string>-->
      <string name="pref_camera_iso_entry_iso100">ISO100</string>
      <string name="pref_camera_iso_entry_iso200">ISO200</string>
      <string name="pref_camera_iso_entry_iso400">ISO400</string>
@@ -254,7 +255,7 @@
 
      <!-- ISO entry values. Do not translate. -->
      <string name="pref_camera_iso_value_auto">auto</string>
-     <string name="pref_camera_iso_value_isodeblur">ISO_HJR</string>
+     <!--<string name="pref_camera_iso_value_isodeblur">ISO_HJR</string>-->
      <string name="pref_camera_iso_value_iso100">ISO100</string>
      <string name="pref_camera_iso_value_iso200">ISO200</string>
      <string name="pref_camera_iso_value_iso400">ISO400</string>
@@ -265,7 +266,7 @@
      <string name="pref_camera_antibanding_title">Anti Banding</string>
 
      <!-- Default Anti Banding setting. -->
-     <string name="pref_camera_antibanding_default">off</string>
+     <string name="pref_camera_antibanding_default">50hz</string>
 
      <!-- Settings screen, Anti Banding entries -->
      <string name="pref_camera_antibanding_entry_0">Off</string>
@@ -559,9 +560,13 @@
      <string name="pref_camera_histogram_value_enable">enable</string>
      <string name="pref_camera_histogram_value_disable">disable</string>
 
+    <string name="pref_camera_picturesize_entry_4208x3120">4208x3120</string>
     <string name="pref_camera_picturesize_entry_4000x3000">12M Pixels</string>
+    <string name="pref_camera_picturesize_entry_3264x2448">3264x2448</string>
     <string name="pref_camera_picturesize_entry_3200x2400">8M Pixels</string>
+    <string name="pref_camera_picturesize_entry_2104x1560">2104x1560</string>
     <string name="pref_camera_picturesize_entry_1920x1080">HD1080</string>
+    <string name="pref_camera_picturesize_entry_1632x1224">1632x1224</string>
     <string name="pref_camera_picturesize_entry_1280x768">WXGA</string>
     <string name="pref_camera_picturesize_entry_1280x720">HD720</string>
     <string name="pref_camera_picturesize_entry_800x600">SVGA</string>
@@ -617,5 +622,7 @@
     <string name="time_lapse_error">Invalid video-size for time-lapse recording.</string>
 
     <string name="pref_camera_videosnapsize_default" translatable="false">1920x1080</string>
+    <string name="tf_card_in_using">Your USB storage is in using, please disconnect USB before using the camera.</string>
+    <string name="tf_card_can_write">You storage can not be write,change the store path.</string>
 </resources>
 

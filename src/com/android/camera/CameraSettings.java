@@ -51,6 +51,7 @@ public class CameraSettings {
     public static final String KEY_VERSION = "pref_version_key";
     public static final String KEY_LOCAL_VERSION = "pref_local_version_key";
     public static final String KEY_RECORD_LOCATION = RecordLocationPreference.KEY;
+    public static final String KEY_CAMERA_SAVE_PATH = "pref_camera_savepath_key";
     public static final String KEY_VIDEO_QUALITY = "pref_video_quality_key";
     public static final String KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL = "pref_video_time_lapse_frame_interval_key";
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
@@ -130,6 +131,7 @@ public class CameraSettings {
     private final CameraInfo[] mCameraInfo;
     private final int mCameraId;
     public static boolean mOverride;
+    public static final boolean DEFAULT_SAVE_PATH_VALUE = false;
 
     public CameraSettings(Activity activity, Parameters parameters,
                           int cameraId, CameraInfo[] cameraInfo) {
@@ -431,6 +433,15 @@ public class CameraSettings {
                     || !Util.isCameraHdrSupported(mParameters))) {
             removePreference(group, cameraHdr.getKey());
         }
+
+	ListPreference camPref = group.findPreference(CameraSettings.KEY_CAMERA_ID);
+	if (camPref != null) {
+	    int index = camPref.findIndexOfValue(camPref.getValue());
+	    if(index ==  1){
+		if(cameraHdr!=null)
+               removePreference(group, cameraHdr.getKey());
+	    }
+	}
         qcomInitPreferences(group);
     }
 

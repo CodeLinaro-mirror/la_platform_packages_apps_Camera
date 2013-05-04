@@ -527,17 +527,23 @@ public class PhotoModule
 
         mActivity.getLayoutInflater().inflate(R.layout.photo_module, (ViewGroup) mRootView);
 
-        // Surface texture is from camera screen nail and startPreview needs it.
-        // This must be done before startPreview.
-        mIsImageCaptureIntent = isImageCaptureIntent();
-        if (reuseNail) {
-            mActivity.reuseCameraScreenNail(!mIsImageCaptureIntent);
-        } else {
-            mActivity.createCameraScreenNail(!mIsImageCaptureIntent);
-        }
-
         mPreferences.setLocalId(mActivity, mCameraId);
         CameraSettings.upgradeLocalPreferences(mPreferences.getLocal());
+
+	// Surface texture is from camera screen nail and startPreview needs it.
+	// This must be done before startPreview.
+	mIsImageCaptureIntent = isImageCaptureIntent();
+	Log.e(TAG, "zhoucm camera init	reuseNail =  " + reuseNail);
+
+        {
+            boolean savePathTF= getBooleanPreference(CameraSettings.KEY_CAMERA_SAVE_PATH, CameraSettings.DEFAULT_SAVE_PATH_VALUE);
+            Storage.setSavePath(savePathTF);
+            if (reuseNail) {
+                mActivity.reuseCameraScreenNail(!mIsImageCaptureIntent,savePathTF);
+            } else {
+                mActivity.createCameraScreenNail(!mIsImageCaptureIntent,savePathTF);
+            }
+        }
         // we need to reset exposure for the preview
         resetExposureCompensation();
 
@@ -604,6 +610,20 @@ public class PhotoModule
             .show();
     }
 
+    private int getIntPreference(String key, int defaultValue) {
+        String s = mPreferences.getString(key, "");
+        int result = defaultValue;
+        try {
+	     result = Integer.parseInt(s);
+	 }
+	 catch (NumberFormatException e) {
+	 // Ignore, result is already the default value.
+	 }
+	 return result;
+    }
+    private boolean getBooleanPreference(String key, boolean defaultValue) {
+        return getIntPreference(key, defaultValue ? 1 : 0) != 0;
+    }
     private void setLocationPreference(String value) {
         mPreferences.edit()
             .putString(RecordLocationPreference.KEY, value)
@@ -1431,9 +1451,15 @@ public class PhotoModule
         // Runs in namer thread
         private void generateUri() {
             mTitle = Util.createJpegName(mDateTaken);
+            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, "jpeg");
+	     /*
             mParams = mCameraDevice.getParameters();
             String pictureFormat = mParams.get(KEY_PICTURE_FORMAT);
-            mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
+	     if(pictureFormat!=null){
+                mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, pictureFormat);
+	     }else{
+                mUri = Storage.newImage(mResolver, mTitle, mDateTaken, mWidth, mHeight, "jpeg");
+	     }*/
         }
 
         // Runs in namer thread
@@ -3024,6 +3050,27 @@ public class PhotoModule
         setCameraParametersWhenIdle(UPDATE_PARAM_PREFERENCE);
         setPreviewFrameLayoutAspectRatio();
         updateOnScreenIndicators();
+
+        {
+            boolean savePathTF= getBooleanPreference(CameraSettings.KEY_CAMERA_SAVE_PATH, CameraSettings.DEFAULT_SAVE_PATH_VALUE);
+	     if (savePathTF != Storage.getSavePath()) {
+	         Storage.setSavePath(savePathTF);
+	         mActivity.resetCameraMode(0);
+	     }
+            //Storage.setSavePath(savePathTF);
+
+            /*if(savePathTF){
+                 //TF
+	         installIntentFilter();
+            }else{
+                //Phone
+                if (mDidRegister) {
+                    unregisterReceiver(mReceiver);
+                    mDidRegister = false;
+                }
+            }*/
+            mActivity.updateStorageSpaceAndHint();	
+	 }
         if (mSeekBarInitialized == true){
             Log.e(TAG, "yyan onSharedPreferenceChanged Skin tone bar: change");
                     // skin tone ie enabled only for auto,party and portrait BSM

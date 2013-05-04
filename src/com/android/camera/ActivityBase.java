@@ -25,6 +25,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.hardware.Camera.Parameters;
 import android.net.Uri;
+import android.util.Log;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
@@ -335,7 +336,11 @@ public abstract class ActivityBase extends AbstractGalleryActivity
             message = getString(R.string.preparing_sd);
         } else if (storageSpace == Storage.UNKNOWN_SIZE) {
             message = getString(R.string.access_sd_fail);
-        } else if (storageSpace <= Storage.LOW_STORAGE_THRESHOLD) {
+        } else if(storageSpace == Storage.STORAGE_SHARED){
+	     message = getString(R.string.tf_card_in_using);
+        } else if(storageSpace == Storage.STORAGE_CAN_WRITE){
+	     message = getString(R.string.tf_card_can_write);
+        }else if (storageSpace <= Storage.LOW_STORAGE_THRESHOLD) {
             message = getString(R.string.spaceIsLow_content);
         }
 
@@ -358,7 +363,7 @@ public abstract class ActivityBase extends AbstractGalleryActivity
     }
 
     // Call this after setContentView.
-    public ScreenNail createCameraScreenNail(boolean getPictures) {
+    public ScreenNail createCameraScreenNail(boolean getPictures,boolean savepath) {
         mCameraAppView = findViewById(R.id.camera_app_root);
         Bundle data = new Bundle();
         String path;
@@ -366,11 +371,16 @@ public abstract class ActivityBase extends AbstractGalleryActivity
             if (mSecureCamera) {
                 path = "/secure/all/" + sSecureAlbumId;
             } else {
-                path = "/local/all/" + MediaSetUtils.CAMERA_BUCKET_ID;
+                if(savepath){
+                    path = "/local/all/" + MediaSetUtils.CAMERA_BUCKET_ID;
+                }else{
+                    path = "/local/all/" + MediaSetUtils.CAMERA_PHONE_BUCKET_ID;
+                }
             }
         } else {
             path = "/local/all/0"; // Use 0 so gallery does not show anything.
         }
+
         data.putString(PhotoPage.KEY_MEDIA_SET_PATH, path);
         data.putString(PhotoPage.KEY_MEDIA_ITEM_PATH, path);
         data.putBoolean(PhotoPage.KEY_SHOW_WHEN_LOCKED, mSecureCamera);
@@ -392,7 +402,7 @@ public abstract class ActivityBase extends AbstractGalleryActivity
     }
 
     // Call this after setContentView.
-    protected ScreenNail reuseCameraScreenNail(boolean getPictures) {
+    protected ScreenNail reuseCameraScreenNail(boolean getPictures,boolean savepath) {
         mCameraAppView = findViewById(R.id.camera_app_root);
         Bundle data = new Bundle();
         String path;
@@ -400,7 +410,11 @@ public abstract class ActivityBase extends AbstractGalleryActivity
             if (mSecureCamera) {
                 path = "/secure/all/" + sSecureAlbumId;
             } else {
-                path = "/local/all/" + MediaSetUtils.CAMERA_BUCKET_ID;
+	         if(savepath){
+		      path = "/local/all/" + MediaSetUtils.CAMERA_BUCKET_ID;
+		  }else{
+		      path = "/local/all/" + MediaSetUtils.CAMERA_PHONE_BUCKET_ID;
+		  }
             }
         } else {
             path = "/local/all/0"; // Use 0 so gallery does not show anything.
