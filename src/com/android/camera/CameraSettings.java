@@ -130,7 +130,7 @@ public class CameraSettings {
     private final CameraInfo[] mCameraInfo;
     private final int mCameraId;
     public static boolean mOverride;
-    public static final boolean DEFAULT_SAVE_PATH_VALUE = true;
+    public static final boolean DEFAULT_SAVE_PATH_VALUE = false;
 
     public CameraSettings(Activity activity, Parameters parameters,
                           int cameraId, CameraInfo[] cameraInfo) {
