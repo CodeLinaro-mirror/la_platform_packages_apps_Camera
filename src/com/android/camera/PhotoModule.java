@@ -227,6 +227,7 @@ public class PhotoModule
     private static final String KEY_PICTURE_FORMAT = "picture-format";
     private static final String PIXEL_FORMAT_JPEG = "jpeg";
     private static final String KEY_QC_RAW_PICUTRE_SIZE = "raw-size";
+    private static final String KEY_QC_SNAPSHOT_BURST_NUM = "snapshot-burst-num";
 
     // mCropValue and mSaveUri are used only if isImageCaptureIntent() is true.
     private String mCropValue;
@@ -2707,10 +2708,6 @@ public class PhotoModule
             mFocusManager.setZslEnable(false);
             mFocusManager.overrideFocusMode(null);
             mParameters.setFocusMode(mFocusManager.getFocusMode());
-            if (hdr.equals(mActivity.getString(R.string.setting_on_value)))
-                mParameters.set("num-snaps-per-shutter", "2");
-            else
-                mParameters.set("num-snaps-per-shutter", "1");
         }
          // Set face detetction parameter.
          String faceDetection = mPreferences.getString(
@@ -2783,6 +2780,13 @@ public class PhotoModule
         if(Util.isSupported(picture_flip, CameraSettings.getSupportedFlipMode(mParameters))){
             mParameters.set(CameraSettings.KEY_QC_SNAPSHOT_PICTURE_FLIP, picture_flip);
         }
+
+        // set burst number for snapshot
+        int nBursetNum = SystemProperties.getInt("persist.camera.snapshot.number", 0);
+        if (nBursetNum <= 0) {
+            nBursetNum = 1;
+        }
+        mParameters.set(KEY_QC_SNAPSHOT_BURST_NUM, nBursetNum);
     }
     @TargetApi(ApiHelper.VERSION_CODES.JELLY_BEAN)
     private void setAutoExposureLockIfSupported() {
