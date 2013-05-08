@@ -330,7 +330,6 @@ public abstract class ActivityBase extends AbstractGalleryActivity
 
     protected void updateStorageHint(long storageSpace) {
         String message = null;
-
         if (storageSpace == Storage.UNAVAILABLE) {
             message = getString(R.string.no_storage);
         } else if (storageSpace == Storage.PREPARING) {
@@ -420,7 +419,6 @@ public abstract class ActivityBase extends AbstractGalleryActivity
         } else {
             path = "/local/all/0"; // Use 0 so gallery does not show anything.
         }
-
         data.putString(PhotoPage.KEY_MEDIA_SET_PATH, path);
         data.putString(PhotoPage.KEY_MEDIA_ITEM_PATH, path);
         data.putBoolean(PhotoPage.KEY_SHOW_WHEN_LOCKED, mSecureCamera);

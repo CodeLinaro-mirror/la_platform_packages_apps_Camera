@@ -486,7 +486,7 @@ public class PhotoModule
                             R.string.camera_disabled);
                     break;
                 }
-				case SET_SKIN_TONE_FACTOR: {
+		  case SET_SKIN_TONE_FACTOR: {
                     Log.e(TAG, "yyan set tone bar: mSceneMode = " + mSceneMode);
                     setSkinToneFactor();
                     mSeekBarInitialized = true;
@@ -553,16 +553,21 @@ public class PhotoModule
         initializeControlByIntent();
         mQuickCapture = mActivity.getIntent().getBooleanExtra(EXTRA_QUICK_CAPTURE, false);
         initializeMiscControls();
-		        brightnessProgressBar = (ProgressBar) mRootView.findViewById(R.id.progress);
-        if (brightnessProgressBar instanceof SeekBar) {
-            SeekBar seeker = (SeekBar) brightnessProgressBar;
-            seeker.setOnSeekBarChangeListener(mSeekListener);
-        }
-        brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
-        brightnessProgressBar.setProgress(mbrightness);
-        skinToneSeekBar = (SeekBar) mRootView.findViewById(R.id.skintoneseek);
-        skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
-        skinToneSeekBar.setVisibility(View.INVISIBLE);
+	 brightnessProgressBar = (ProgressBar) mRootView.findViewById(R.id.progress);
+	 if(brightnessProgressBar != null){
+		if (brightnessProgressBar instanceof SeekBar) {
+		    SeekBar seeker = (SeekBar) brightnessProgressBar;
+		    seeker.setOnSeekBarChangeListener(mSeekListener);
+		}
+		brightnessProgressBar.setMax(MAXIMUM_BRIGHTNESS);
+		brightnessProgressBar.setProgress(mbrightness);
+	 }
+        //skinToneSeekBar = (SeekBar) mRootView.findViewById(R.id.skintoneseek);
+	 skinToneSeekBar = null;
+	 if(skinToneSeekBar !=null){
+	        skinToneSeekBar.setOnSeekBarChangeListener(mskinToneSeekListener);
+	        skinToneSeekBar.setVisibility(View.INVISIBLE);
+	 }
         Title = (TextView)mRootView.findViewById(R.id.skintonetitle);
         RightValue = (TextView)mRootView.findViewById(R.id.skintoneright);
         LeftValue = (TextView)mRootView.findViewById(R.id.skintoneleft);
