@@ -137,6 +137,7 @@ public class VideoModule implements CameraModule,
     private boolean mSnapshotInProgress = false;
 
     private static final String EFFECT_BG_FROM_GALLERY = "gallery";
+    private static final String KEY_QC_SNAPSHOT_BURST_NUM = "snapshot-burst-num";
 
     private final CameraErrorCallback mErrorCallback = new CameraErrorCallback();
 
@@ -2263,6 +2264,13 @@ public class VideoModule implements CameraModule,
                 CameraSettings.getSupportedFaceRecognitionModes(mParameters))) {
             mParameters.set(CameraSettings.KEY_QC_VIDEO_HDR, videoHDR);
         }
+
+        // set burst number for snapshot
+        int nBursetNum = SystemProperties.getInt("persist.camera.snapshot.number", 0);
+        if (nBursetNum <= 0) {
+            nBursetNum = 1;
+        }
+        mParameters.set(KEY_QC_SNAPSHOT_BURST_NUM, nBursetNum);
     }
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
