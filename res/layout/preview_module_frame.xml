@@ -44,6 +44,7 @@
             android:orientation="vertical"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
+            <!--
             <ProgressBar
                 style="?android:attr/progressBarStyleHorizontal"
                 android:id="@+id/progress"
@@ -54,6 +55,7 @@
                 android:layout_marginBottom="14dip"
                 android:layout_marginLeft="30dip"
                 android:layout_marginRight="30dip" />
+                -->
             <com.android.camera.GraphView
                      android:id="@+id/graph_view"
                      android:layout_width="200dip"
@@ -77,6 +79,7 @@
                   android:textSize="22.0sp"
                   android:textStyle="bold" />
             </TableRow>
+            <!--
             <TableRow> <SeekBar
               android:id="@+id/skintoneseek"
               android:layout_below="@+id/skintonetitle"
@@ -85,6 +88,7 @@
               android:layout_marginLeft="25px"
               android:layout_marginTop="2dip"/>
             </TableRow>
+            -->
             <TableRow>
                 <TextView
                   android:layout_width="fill_parent"

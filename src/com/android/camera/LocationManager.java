@@ -173,7 +173,6 @@ public class LocationManager {
                 }
             }
         }
-
         public Location current() {
             return mValid ? mLastLocation : null;
         }

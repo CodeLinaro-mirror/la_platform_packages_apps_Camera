@@ -888,7 +888,7 @@ public class VideoModule implements CameraModule,
                     mVideoSnapSizeChanged = true;
                 }else if(mPreviewing){
                     //Need to change
-                    mHandler.sendEmptyMessage(SHOW_LOWPOWER_MODE);
+                    //mHandler.sendEmptyMessage(SHOW_LOWPOWER_MODE);
                 }
             }
         }
