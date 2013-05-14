@@ -264,6 +264,8 @@
     <string name="pref_camera_scenemode_entry_portrait">肖像</string>
     <string name="pref_camera_scenemode_entry_landscape">风景</string>
     <string name="pref_camera_scenemode_entry_sports">运动</string>
+    <string name="pref_camera_picturesize_entry_4208x3120">1300万像素</string>
+    <string name="pref_camera_picturesize_entry_4000x3000">1200万像素</string>
     <string name="pref_camera_picturesize_entry_3200x2400">8百万像素</string>
     <string name="pref_camera_picturesize_entry_2592x1936">5百万像素</string>
     <string name="pref_camera_picturesize_entry_2048x1536">3百万像素</string>
