@@ -2271,10 +2271,10 @@ public class PhotoModule
                             mParameters.set("luma-adaptation", String.valueOf(mbrightness));
                             mCameraDevice.setParameters(mParameters);
                         }
-
-                        brightnessProgressBar.setProgress(mbrightness);
-                        brightnessProgressBar.setVisibility(View.VISIBLE);
-
+			  if(brightnessProgressBar != null){
+                            brightnessProgressBar.setProgress(mbrightness);
+                            brightnessProgressBar.setVisibility(View.VISIBLE);
+			  }
                     }
                     break;
                 case KeyEvent.KEYCODE_DPAD_RIGHT:
@@ -2290,9 +2290,10 @@ public class PhotoModule
                             mCameraDevice.setParameters(mParameters);
 
                         }
-                        brightnessProgressBar.setProgress(mbrightness);
-                        brightnessProgressBar.setVisibility(View.VISIBLE);
-
+                        if(brightnessProgressBar != null){
+                            brightnessProgressBar.setProgress(mbrightness);
+                            brightnessProgressBar.setVisibility(View.VISIBLE);
+                        }
                     }
                     break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
