@@ -2514,6 +2514,18 @@ public class PhotoModule
             Editor editor = mPreferences.edit();
             editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, mActivity.getString(R.string.setting_off_value));
 
+            String pictureFormat = mPreferences.getString(
+                CameraSettings.KEY_PICTURE_FORMAT,
+                mActivity.getString(R.string.pref_camera_picture_format_default));
+            Log.v(TAG,"picture Format is " + pictureFormat);
+            if(!pictureFormat.equals(PIXEL_FORMAT_JPEG)) {
+                         mActivity.runOnUiThread(new Runnable() {
+                     public void run() {
+                Toast.makeText(mActivity, R.string.error_app_unsupported_raw,
+                    Toast.LENGTH_SHORT).show();
+                         }
+                    });
+            }
             //Raw picture format is not supported under ZSL mode
             editor.putString(CameraSettings.KEY_PICTURE_FORMAT, mActivity.getString(R.string.pref_camera_picture_format_value_jpeg));
             editor.apply();
