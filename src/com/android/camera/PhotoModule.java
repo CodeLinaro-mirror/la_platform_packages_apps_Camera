@@ -88,6 +88,10 @@ import com.android.camera.ui.TwoStateImageView;
 import com.android.camera.ui.ZoomRenderer;
 import com.android.gallery3d.app.CropImage;
 import com.android.gallery3d.common.ApiHelper;
+//import com.android.internal.telephony.ITelephony;
+//import android.telephony.TelephonyManager;
+//import android.os.ServiceManager;
+//import android.os.RemoteException;
 
 import java.io.File;
 import java.io.FileNotFoundException;

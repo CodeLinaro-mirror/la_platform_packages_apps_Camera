@@ -139,7 +139,7 @@ public class PhotoController extends PieController
         mOtherKeys3 = new String[] {
                 CameraSettings.KEY_ANTIBANDING,
                 CameraSettings.KEY_ISO,
-                CameraSettings.KEY_DENOISE,
+                //CameraSettings.KEY_DENOISE,
                 //CameraSettings.KEY_REDEYE_REDUCTION,
                 //CameraSettings.KEY_AE_BRACKET_HDR
                 };
