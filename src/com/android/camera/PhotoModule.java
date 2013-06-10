@@ -1157,10 +1157,10 @@ public class PhotoModule
             // shutter press and saving the JPEG too.
             mActivity.updateStorageSpaceAndHint();
 
-            long now = System.currentTimeMillis();
-            mJpegCallbackFinishTime = now - mJpegPictureCallbackTime;
-            Log.v(TAG, "mJpegCallbackFinishTime = "
-                    + mJpegCallbackFinishTime + "ms");
+	     long now = System.currentTimeMillis();
+	     mJpegCallbackFinishTime = now - mJpegPictureCallbackTime;
+	     Log.v(TAG, "mJpegCallbackFinishTime = " + mJpegCallbackFinishTime + "ms");
+
             if (mReceivedSnapNum == mBurstSnapNum) {
                 mJpegPictureCallbackTime = 0;
             }
