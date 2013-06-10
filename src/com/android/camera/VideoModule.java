@@ -2654,6 +2654,7 @@ public class VideoModule implements CameraModule,
         updateUIforHFR( );
     }
     private void updateOnScreenIndicators() {
+        if (mParameters != null)
         updateFlashOnScreenIndicator(mParameters.getFlashMode());
     }
     private void updateFlashOnScreenIndicator(String value) {
