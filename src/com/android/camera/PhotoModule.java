@@ -986,10 +986,12 @@ public class PhotoModule
     }
 
     private void updateOnScreenIndicators() {
-        updateSceneOnScreenIndicator(mParameters.getSceneMode());
-        updateExposureOnScreenIndicator(CameraSettings.readExposure(mPreferences));
-        updateFlashOnScreenIndicator(mParameters.getFlashMode());
-        updateHdrOnScreenIndicator(mParameters.getSceneMode());
+        if (mParameters != null){
+	     updateSceneOnScreenIndicator(mParameters.getSceneMode());
+	     updateExposureOnScreenIndicator(CameraSettings.readExposure(mPreferences));
+	     updateFlashOnScreenIndicator(mParameters.getFlashMode());
+	     updateHdrOnScreenIndicator(mParameters.getSceneMode());
+        }
     }
 
     private final class ShutterCallback

@@ -229,10 +229,11 @@ public class PanoramaModule implements CameraModule,
         createContentView();
 
         mContentResolver = mActivity.getContentResolver();
-        if (reuseScreenNail) {
+        //if (reuseScreenNail)
+	if(Storage.getSavePath()){
             mActivity.reuseCameraScreenNail(true,true);
         } else {
-            mActivity.createCameraScreenNail(true,true);
+            mActivity.createCameraScreenNail(true,false);
         }
 
         // This runs in UI thread.

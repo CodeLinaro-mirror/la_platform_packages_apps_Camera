@@ -1423,6 +1423,7 @@ public class VideoModule implements CameraModule,
         } else {
             mProfile.audioCodec = -1; //not set
         }
+
         mMediaRecorder.setVideoSource(MediaRecorder.VideoSource.CAMERA);
 
         mProfile.videoCodec = mVideoEncoder;
@@ -2664,6 +2665,7 @@ public class VideoModule implements CameraModule,
         updateUIforHFR( );
     }
     private void updateOnScreenIndicators() {
+	 if(mParameters != null)
         updateFlashOnScreenIndicator(mParameters.getFlashMode());
     }
     private void updateFlashOnScreenIndicator(String value) {
