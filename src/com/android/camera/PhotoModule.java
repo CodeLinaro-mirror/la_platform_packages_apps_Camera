@@ -335,6 +335,7 @@ public class PhotoModule
     private ZoomRenderer mZoomRenderer;
 
     private String mSceneMode;
+    private String mCurrTouchAfAec = Parameters.TOUCH_AF_AEC_ON;
     private Toast mNotSelectableToast;
 
     private final Handler mHandler = new MainHandler();
@@ -1675,7 +1676,7 @@ public class PhotoModule
             overrideCameraSettings(mParameters.getFlashMode(),
                     mParameters.getWhiteBalance(), mParameters.getFocusMode(),
                     Integer.toString(mParameters.getExposureCompensation()),
-                    mParameters.getTouchAfAec(), mParameters.getAutoExposure());
+                    mCurrTouchAfAec, mParameters.getAutoExposure());
         } else {
             overrideCameraSettings(null, null, null, null, null, null);
         }
@@ -2580,6 +2581,7 @@ public class PhotoModule
                  CameraSettings.KEY_TOUCH_AF_AEC,
                  mActivity.getString(R.string.pref_camera_touchafaec_default));
             if (Util.isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
+                mCurrTouchAfAec = touchAfAec;
                 mParameters.setTouchAfAec(touchAfAec);
             }
         } else {
