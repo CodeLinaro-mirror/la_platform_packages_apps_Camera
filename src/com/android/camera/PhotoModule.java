@@ -1512,7 +1512,6 @@ public class PhotoModule
                 || mCameraState == SWITCHING_CAMERA) {
             return false;
         }
-        mCaptureStartTime = System.currentTimeMillis();
         mPostViewPictureCallbackTime = 0;
         mJpegImageData = null;
 
@@ -1535,6 +1534,7 @@ public class PhotoModule
         mCameraDevice.setParameters(mParameters);
         mParameters = mCameraDevice.getParameters();
 
+        mCaptureStartTime = System.currentTimeMillis();
         mCameraDevice.takePicture2(mShutterCallback, mRawPictureCallback,
                 mPostViewPictureCallback, new JpegPictureCallback(loc),
                 mCameraState, mFocusManager.getFocusState());
