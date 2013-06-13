@@ -2303,8 +2303,23 @@ public class VideoModule implements CameraModule,
     @SuppressWarnings("deprecation")
     private void setCameraParameters() {
         mParameters.setPreviewSize(mDesiredPreviewWidth, mDesiredPreviewHeight);
-        mParameters.setPreviewFrameRate(mProfile.videoFrameRate);
-
+        List<int[]> fpsRanges = mParameters.getSupportedPreviewFpsRange();
+        boolean fpsRangeSet = false;
+        // Use FPS ranges where available for
+        // the framerate configuration. Revert
+        // to the deprecated API if not supported.
+        for ( int[] range : fpsRanges ) {
+            if ( ( range[Parameters.PREVIEW_FPS_MIN_INDEX] == ( mProfile.videoFrameRate * 1000 ) ) &&
+                 ( range[Parameters.PREVIEW_FPS_MAX_INDEX] == ( mProfile.videoFrameRate * 1000) ) ) {
+                mParameters.setPreviewFpsRange(mProfile.videoFrameRate*1000,
+                                               mProfile.videoFrameRate*1000);
+                fpsRangeSet = true;
+                break;
+            }
+        }
+        if ( !fpsRangeSet ) {
+            mParameters.setPreviewFrameRate(mProfile.videoFrameRate);
+        }
 
         videoWidth = mProfile.videoFrameWidth;
         videoHeight = mProfile.videoFrameHeight;
