@@ -541,7 +541,6 @@ public class CameraSettings {
         // Set the value to the first entry if it is invalid.
         String value = pref.getValue();
         if (pref.findIndexOfValue(value) == NOT_FOUND) {
-            Log.e("zhoucm", "resetIfInvalid value =  " + value);
             pref.setValueIndex(0);
         }
     }

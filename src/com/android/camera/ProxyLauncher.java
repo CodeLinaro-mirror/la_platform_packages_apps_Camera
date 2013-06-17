@@ -16,6 +16,7 @@
 
 package com.android.camera;
 
+import android.content.ActivityNotFoundException;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
@@ -27,10 +28,14 @@ public class ProxyLauncher extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        if (savedInstanceState == null) {
+	 try{
+            if (savedInstanceState == null) {
                 Intent intent = getIntent().getParcelableExtra(Intent.EXTRA_INTENT);
                 startActivityForResult(intent, 0);
-        }
+            }
+	 }catch(ActivityNotFoundException e){
+
+	 }
     }
 
     @Override
