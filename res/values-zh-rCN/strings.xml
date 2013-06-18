@@ -277,4 +277,10 @@
     <string name="tf_card_in_using">"存储卡使用中,请断开USB连接后继续。"</string>
     <string name="tf_card_can_write">存储器没有写权限，请更改存储路径</string>
     <string name="error_app_unsupported_hdr_zsl">零延时拍照模式下不支持HDR拍照</string>
+    <!-- Denoise Settings screen, Record location dialog choices -->
+    <string name="pref_camera_denoise_title">降噪模式</string>
+    <string name="pref_camera_denoise_entry_off">关闭</string>
+    <string name="pref_camera_denoise_entry_on">打开</string>
+     <string name="pref_camera_hfr_title">录像高帧率模式</string>
+    <string name="pref_camera_hfr_entry_off">关闭</string>
 </resources>
