@@ -283,4 +283,5 @@
     <string name="pref_camera_denoise_entry_on">打开</string>
      <string name="pref_camera_hfr_title">录像高帧率模式</string>
     <string name="pref_camera_hfr_entry_off">关闭</string>
+    <string name="error_app_unsupported">H263编码格式下，不支持720p视频的录制。</string>    
 </resources>
