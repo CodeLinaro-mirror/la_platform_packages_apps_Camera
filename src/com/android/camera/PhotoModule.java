@@ -1512,7 +1512,6 @@ public class PhotoModule
                 || mCameraState == SWITCHING_CAMERA) {
             return false;
         }
-        mCaptureStartTime = System.currentTimeMillis();
         mPostViewPictureCallbackTime = 0;
         mJpegImageData = null;
 
@@ -1535,6 +1534,7 @@ public class PhotoModule
         mCameraDevice.setParameters(mParameters);
         mParameters = mCameraDevice.getParameters();
 
+        mCaptureStartTime = System.currentTimeMillis();
         mCameraDevice.takePicture2(mShutterCallback, mRawPictureCallback,
                 mPostViewPictureCallback, new JpegPictureCallback(loc),
                 mCameraState, mFocusManager.getFocusState());
@@ -2463,9 +2463,24 @@ public class PhotoModule
         // Reset preview frame rate to the maximum because it may be lowered by
         // video camera application.
         List<Integer> frameRates = mParameters.getSupportedPreviewFrameRates();
+        List<int[]> fpsRanges = mParameters.getSupportedPreviewFpsRange();
+        boolean fpsRangeSet = false;
         if (frameRates != null) {
             Integer max = Collections.max(frameRates);
-            mParameters.setPreviewFrameRate(max);
+            // Use FPS ranges where available for
+            // the framerate configuration. Revert
+            // to the deprecated API if not supported.
+            for ( int[] range : fpsRanges ) {
+                if ( ( range[Parameters.PREVIEW_FPS_MIN_INDEX] == ( max * 1000 ) ) &&
+                     ( range[Parameters.PREVIEW_FPS_MAX_INDEX] == ( max * 1000) ) ) {
+                     mParameters.setPreviewFpsRange(max*1000, max*1000);
+                     fpsRangeSet = true;
+                     break;
+                }
+            }
+            if ( !fpsRangeSet ) {
+                mParameters.setPreviewFrameRate(max);
+            }
         }
 
         mParameters.set(Util.RECORDING_HINT, Util.FALSE);

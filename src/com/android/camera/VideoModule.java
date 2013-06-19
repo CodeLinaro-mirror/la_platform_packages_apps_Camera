@@ -2289,7 +2289,7 @@ public class VideoModule implements CameraModule,
                 mActivity.getString(R.string.pref_camera_videohdr_default));
         Log.v(TAG, "Video HDR value = " + videoHDR);
         if (Util.isSupported(videoHDR,
-                CameraSettings.getSupportedFaceRecognitionModes(mParameters))) {
+                CameraSettings.getSupportedVideoHDRModes(mParameters))) {
             mParameters.set(CameraSettings.KEY_QC_VIDEO_HDR, videoHDR);
         }
 
