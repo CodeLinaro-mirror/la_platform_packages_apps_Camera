@@ -1661,7 +1661,7 @@ public class PhotoModule
                     mParameters.getWhiteBalance(), mParameters.getFocusMode(),
                     Integer.toString(mParameters.getExposureCompensation()),
                     mParameters.getTouchAfAec(), mParameters.getAutoExposure());
-        } if (mFocusManager.isZslEnabled() ) {
+        } else if (mFocusManager.isZslEnabled() ) {
             overrideCameraSettings(null, null, mParameters.getFocusMode(),
                                    null, null, null);
         } else {
