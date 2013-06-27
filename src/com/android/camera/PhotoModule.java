@@ -2280,8 +2280,8 @@ public class PhotoModule
                             mCameraDevice.setParameters(mParameters);
                         }
 
-                        brightnessProgressBar.setProgress(mbrightness);
-                        brightnessProgressBar.setVisibility(View.VISIBLE);
+                        if(brightnessProgressBar!=null) brightnessProgressBar.setProgress(mbrightness);
+                        if(brightnessProgressBar!=null) brightnessProgressBar.setVisibility(View.VISIBLE);
 
                     }
                     break;
@@ -2298,8 +2298,8 @@ public class PhotoModule
                             mCameraDevice.setParameters(mParameters);
 
                         }
-                        brightnessProgressBar.setProgress(mbrightness);
-                        brightnessProgressBar.setVisibility(View.VISIBLE);
+                        if(brightnessProgressBar!=null) brightnessProgressBar.setProgress(mbrightness);
+                        if(brightnessProgressBar!=null) brightnessProgressBar.setVisibility(View.VISIBLE);
 
                     }
                     break;
