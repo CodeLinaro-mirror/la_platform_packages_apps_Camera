@@ -88,6 +88,9 @@ public class CameraActivity extends ActivityBase
         mCurrentModule.init(this, mFrame, true);
         mSwitcher.setCurrentIndex(mCurrentModuleIndex);
         mOrientationListener = new MyOrientationEventListener(this);
+	 Intent intent = new Intent("qualcomm.android.LEDFlashlight.appWidgetUpdate");
+        intent.putExtra("camera_led", true);
+        sendBroadcast(intent);
     }
 
     public void init() {

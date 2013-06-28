@@ -221,6 +221,9 @@ public abstract class ActivityBase extends AbstractGalleryActivity
             updateStorageSpace();
             mHandler.sendEmptyMessageDelayed(UPDATE_STORAGE_HINT, 200);
         }
+	 Intent intent = new Intent("qualcomm.android.LEDFlashlight.appWidgetUpdate");
+        intent.putExtra("camera_led", true);
+        sendBroadcast(intent);
     }
 
     @Override
