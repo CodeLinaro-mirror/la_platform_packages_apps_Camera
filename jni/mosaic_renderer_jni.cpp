@@ -785,6 +785,9 @@ JNIEXPORT void JNICALL Java_com_android_camera_MosaicRenderer_step(
         gPreview.SetInputTextureName(gBuffer[gCurrentFBOIndex].GetTextureName());
 
         gWarper2.DrawTexture(g_dTranslationToFBOCenterGL);
+        //clear the render target before drawing,
+        //fix the undefined buffer mess up issue of preview layer
+        gPreview.Clear(0.0,0.0,0.0,1.0);
 
         switch (gCameraOrientation) {
             case 270:
