@@ -370,6 +370,7 @@ public class CameraSettings {
         ListPreference videoEffect = group.findPreference(KEY_VIDEO_EFFECT);
         ListPreference cameraHdr = group.findPreference(KEY_CAMERA_HDR);
         ListPreference disMode = group.findPreference(KEY_DIS);
+        ListPreference denoise = group.findPreference(KEY_DENOISE);
 
         // Since the screen could be loaded from different resources, we need
         // to check if the preference is available here
@@ -440,7 +441,9 @@ public class CameraSettings {
 	    if(index ==  1){
 		if(cameraHdr!=null)
                removePreference(group, cameraHdr.getKey());
-	    }
+	       //if(denoise!=null)
+		   //removePreference(group, denoise.getKey());
+	       }
 	}
         qcomInitPreferences(group);
     }

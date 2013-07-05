@@ -1973,6 +1973,8 @@ public class PhotoModule
     @Override
     public void onPauseAfterSuper() {
         // Wait the camera start up thread to finish.
+        stopFaceDetection();
+        mFaceDetectionEnabled = false;
         waitCameraStartUpThread();
         if(mGraphView != null)
             mGraphView.setPhotoModuleObject(null);
