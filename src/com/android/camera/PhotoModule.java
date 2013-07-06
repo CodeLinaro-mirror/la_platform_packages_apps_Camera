@@ -2291,18 +2291,19 @@ public class PhotoModule
                     if ( (mCameraState != PREVIEW_STOPPED) &&
                             (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING) &&
                             (mFocusManager.getCurrentFocusState() != mFocusManager.STATE_FOCUSING_SNAP_ON_FINISH) ) {
-                        if (mbrightness < MAXIMUM_BRIGHTNESS) {
-                            mbrightness+=mbrightness_step;
+                            if(brightnessProgressBar!=null) {
+	                        if (mbrightness < MAXIMUM_BRIGHTNESS) {
+	                            mbrightness+=mbrightness_step;
 
-                            /* Set the "luma-adaptation" parameter */
-                            mParameters = mCameraDevice.getParameters();
-                            mParameters.set("luma-adaptation", String.valueOf(mbrightness));
-                            mCameraDevice.setParameters(mParameters);
+	                            /* Set the "luma-adaptation" parameter */
+	                            mParameters = mCameraDevice.getParameters();
+	                            mParameters.set("luma-adaptation", String.valueOf(mbrightness));
+	                            mCameraDevice.setParameters(mParameters);
 
+	                        }
+	                        if(brightnessProgressBar!=null) brightnessProgressBar.setProgress(mbrightness);
+	                        if(brightnessProgressBar!=null) brightnessProgressBar.setVisibility(View.VISIBLE);
                         }
-                        if(brightnessProgressBar!=null) brightnessProgressBar.setProgress(mbrightness);
-                        if(brightnessProgressBar!=null) brightnessProgressBar.setVisibility(View.VISIBLE);
-
                     }
                     break;
             case KeyEvent.KEYCODE_DPAD_CENTER:
