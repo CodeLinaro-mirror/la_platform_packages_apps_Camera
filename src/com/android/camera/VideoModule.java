@@ -2309,9 +2309,9 @@ public class VideoModule implements CameraModule,
         // the framerate configuration. Revert
         // to the deprecated API if not supported.
         for ( int[] range : fpsRanges ) {
-            if ( ( range[Parameters.PREVIEW_FPS_MIN_INDEX] == ( mProfile.videoFrameRate * 1000 ) ) &&
-                 ( range[Parameters.PREVIEW_FPS_MAX_INDEX] == ( mProfile.videoFrameRate * 1000) ) ) {
-                mParameters.setPreviewFpsRange(mProfile.videoFrameRate*1000,
+            if ( ( range[Parameters.PREVIEW_FPS_MAX_INDEX] == ( mProfile.videoFrameRate * 1000)) &&
+                 ( range[Parameters.PREVIEW_FPS_MIN_INDEX] < ( mProfile.videoFrameRate * 1000)) ) {
+                mParameters.setPreviewFpsRange(range[Parameters.PREVIEW_FPS_MIN_INDEX]*1000,
                                                mProfile.videoFrameRate*1000);
                 fpsRangeSet = true;
                 break;

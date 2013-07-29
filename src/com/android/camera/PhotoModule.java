@@ -2494,13 +2494,14 @@ public class PhotoModule
         boolean fpsRangeSet = false;
         if (frameRates != null) {
             Integer max = Collections.max(frameRates);
+            Integer min = Collections.min(frameRates);
             // Use FPS ranges where available for
             // the framerate configuration. Revert
             // to the deprecated API if not supported.
             for ( int[] range : fpsRanges ) {
-                if ( ( range[Parameters.PREVIEW_FPS_MIN_INDEX] == ( max * 1000 ) ) &&
+                if ( ( range[Parameters.PREVIEW_FPS_MIN_INDEX] == ( min * 1000 ) ) &&
                      ( range[Parameters.PREVIEW_FPS_MAX_INDEX] == ( max * 1000) ) ) {
-                     mParameters.setPreviewFpsRange(max*1000, max*1000);
+                     mParameters.setPreviewFpsRange(min*1000, max*1000);
                      fpsRangeSet = true;
                      break;
                 }
