@@ -2937,13 +2937,16 @@ public class PhotoModule
         }
         Log.v(TAG, "Preview size is " + optimalSize.width + "x" + optimalSize.height);
 
+        String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
+                                  mActivity.getString(R.string.pref_camera_zsl_default));
         // Since changing scene mode may change supported values, set scene mode
         // first. HDR is a scene mode. To promote it in UI, it is stored in a
         // separate preference.
         String hdr = mPreferences.getString(CameraSettings.KEY_CAMERA_HDR,
                 mActivity.getString(R.string.pref_camera_hdr_default));
-        if (mActivity.getString(R.string.setting_on_value).equals(hdr)) {
-            mSceneMode = Util.SCENE_MODE_HDR;
+        if (zsl.equals(mActivity.getString(R.string.setting_off_value))
+            && mActivity.getString(R.string.setting_on_value).equals(hdr)) {
+                mSceneMode = Util.SCENE_MODE_HDR;
         } else {
             mSceneMode = mPreferences.getString(
                 CameraSettings.KEY_SCENE_MODE,
