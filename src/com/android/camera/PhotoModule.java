@@ -2455,6 +2455,10 @@ public class PhotoModule
             if ( ( mSurfaceTexture == null ) ||
                   (previewWidth != oldWidth) ||
                   (previewHeight != oldHeight) ) {
+                if (mSurfaceTexture != null) {
+                    screenNail.releaseSurfaceTexture();
+                    mSurfaceTexture = null;
+                }
                 screenNail.setSize(previewWidth, previewHeight);
                 screenNail.enableAspectRatioClamping();
                 mActivity.notifyScreenNailChanged();
