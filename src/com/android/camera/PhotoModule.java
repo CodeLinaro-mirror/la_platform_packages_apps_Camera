@@ -1114,6 +1114,7 @@ public class PhotoModule
                     mHandler.sendEmptyMessageDelayed(SETUP_PREVIEW, 300);
                 }
             } else if(mReceivedSnapNum == mBurstSnapNum){
+                mFocusManager.resetTouchFocus();
                 setCameraState(IDLE);
             }
 
