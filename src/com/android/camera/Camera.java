@@ -43,7 +43,7 @@ import android.hardware.Camera.FaceDetectionListener;
 import android.hardware.Camera.Parameters;
 import android.hardware.Camera.PictureCallback;
 import android.hardware.Camera.Size;
-import android.hardware.CameraSound;
+//import android.hardware.CameraSound;
 import android.location.Location;
 import android.media.CameraProfile;
 import android.net.Uri;
@@ -113,7 +113,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             CameraSettings.KEY_RECORD_LOCATION,
             CameraSettings.KEY_PICTURE_SIZE,
             CameraSettings.KEY_JPEG_QUALITY,
-            CameraSettings.KEY_PICTURE_FORMAT,
             CameraSettings.KEY_COLOR_EFFECT,
             CameraSettings.KEY_SATURATION,
             CameraSettings.KEY_CONTRAST
@@ -121,21 +120,15 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     private static final String[] OTHER_SETTING_KEYS_1 = {
             CameraSettings.KEY_AUTOEXPOSURE,
             CameraSettings.KEY_ANTIBANDING,
-            CameraSettings.KEY_TOUCH_AF_AEC,
             //CameraSettings.KEY_SKIN_TONE_ENHANCEMENT,
-            CameraSettings.KEY_SELECTABLE_ZONE_AF,
             CameraSettings.KEY_SHARPNESS
         };
     private static final String[] OTHER_SETTING_KEYS_2 = {
             CameraSettings.KEY_ISO,
-            CameraSettings.KEY_FOCUS_MODE,
             CameraSettings.KEY_LENSSHADING,
             CameraSettings.KEY_FACE_DETECTION,
-            CameraSettings.KEY_HISTOGRAM,
-            CameraSettings.KEY_DENOISE,
             CameraSettings.KEY_REDEYE_REDUCTION,
-            CameraSettings.KEY_ZSL,
-            CameraSettings.KEY_AE_BRACKET_HDR
+            CameraSettings.KEY_CAMERA_SAVEPATH
         };
     /*Histogram variables*/
     private GraphView mGraphView;
@@ -254,7 +247,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
     // generating thumbnails. This reduces the shot-to-shot time.
     private ImageSaver mImageSaver;
 
-    private CameraSound mCameraSound;
+//    private CameraSound mCameraSound;
 
     private Runnable mDoSnapRunnable = new Runnable() {
         public void run() {
@@ -308,7 +301,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         stopPreview();
         // Close the camera now because other activities may need to use it.
         closeCamera();
-        if (mCameraSound != null) mCameraSound.release();
+//        if (mCameraSound != null) mCameraSound.release();
         resetScreenOn();
 
         // Clear UI.
@@ -1364,7 +1357,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
     @Override
     public void playSound(int soundId) {
-        mCameraSound.playSound(soundId);
+//        mCameraSound.playSound(soundId);
     }
 
     private boolean saveDataToFile(String filePath, byte[] data) {
@@ -1480,6 +1473,8 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         RightValue = (TextView)findViewById(R.id.skintoneright);
         LeftValue = (TextView)findViewById(R.id.skintoneleft);
 
+        Storage.setSaveSDCard(mPreferences.getString(CameraSettings.KEY_CAMERA_SAVEPATH, "0").equals("1"));
+
         // Make sure camera device is opened.
         try {
             mCameraOpenThread.join();
@@ -1524,7 +1519,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
         // Do this after starting preview because it depends on camera
         // parameters.
         initializeIndicatorControl();
-        mCameraSound = new CameraSound();
+//        mCameraSound = new CameraSound();
 
         // Make sure preview is started.
         try {
@@ -1542,9 +1537,7 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mIndicatorControlContainer.overrideSettings(
                     CameraSettings.KEY_FLASH_MODE, flashMode,
                     CameraSettings.KEY_WHITE_BALANCE, whiteBalance,
-                    CameraSettings.KEY_FOCUS_MODE, focusMode,
-                    CameraSettings.KEY_EXPOSURE, exposureMode,
-                    CameraSettings.KEY_TOUCH_AF_AEC, touchMode);
+                    CameraSettings.KEY_EXPOSURE, exposureMode);
         }
     }
 
@@ -2333,7 +2326,17 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             if (pictureSize == null) {
                 CameraSettings.initialCameraPictureSize(this, mParameters);
             } else {
-                List<Size> supported = mParameters.getSupportedPictureSizes();
+                ArrayList<Size> supported = new ArrayList<Size>();
+                if (mParameters.getSupportedScaledPictureSizes() != null) {
+                    for (Size size: mParameters.getSupportedScaledPictureSizes()) {
+                        supported.add(size);
+                    }
+                }
+                if (mParameters.getSupportedPictureSizes() != null) {
+                    for (Size size: mParameters.getSupportedPictureSizes()) {
+                        supported.add(size);
+                    }
+                }
                 if (null != supported) {
                     CameraSettings.setCameraPictureSize(
                         pictureSize, supported, mParameters);
@@ -2428,48 +2431,11 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             }
         }
 
-        String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
-                                  getString(R.string.pref_camera_zsl_default));
-        if(zsl.equals("on")) {
-            //Switch on ZSL mode
-            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_ZSL;
-            mParameters.setCameraMode(1);
-            mFocusManager.setZslEnable(true);
+        mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
+        mParameters.setCameraMode(0);
+        mFocusManager.setZslEnable(false);
 
-            // Currently HDR is not supported under ZSL mode
-            Editor editor = mPreferences.edit();
-            editor.putString(CameraSettings.KEY_AE_BRACKET_HDR, getString(R.string.pref_camera_ae_bracket_hdr_value_off));
-            editor.apply();
-        }else{
-            mSnapshotMode = CameraInfo.CAMERA_SUPPORT_MODE_NONZSL;
-            mParameters.setCameraMode(0);
-            mFocusManager.setZslEnable(false);
-        }
-
-        String hdr = mPreferences.getString(CameraSettings.KEY_AE_BRACKET_HDR,
-                                  getString(R.string.pref_camera_ae_bracket_hdr_default));
-        mParameters.setAEBracket(hdr);
-
-        if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_hdr))) {
-            mParameters.set("num-snaps-per-shutter", "2");
-        } else if (hdr.equalsIgnoreCase(getString(R.string.pref_camera_ae_bracket_hdr_value_ae_bracket))) {
-            String burst_exp = SystemProperties.get("persist.capture.burst.exposures", "");
-            Log.i(TAG, "capture-burst-exposures = " + burst_exp);
-            if ( (burst_exp != null) && (burst_exp.length()>0) ) {
-                mParameters.set("capture-burst-exposures", burst_exp);
-            }
-            if (burst_exp != null) {
-                String[] split_values = burst_exp.split(",");
-                if (split_values != null) {
-                    String snapshot_number = "";
-                    snapshot_number += split_values.length;
-                    Log.i(TAG, "num-snaps-per-shutter = " + snapshot_number);
-                    mParameters.set("num-snaps-per-shutter", snapshot_number);
-                }
-            }
-        }else {
-            mParameters.set("num-snaps-per-shutter", "1");
-        }
+        mParameters.set("num-snaps-per-shutter", "1");
 
         // Set JPEG quality.
         String jpegQuality = mPreferences.getString(
@@ -2525,27 +2491,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             mParameters.setRedeyeReductionMode(redeyeReduction);
         }
 
-        //Set Histogram
-        String histogram = mPreferences.getString(
-                CameraSettings.KEY_HISTOGRAM,
-                getString(R.string.pref_camera_histogram_default));
-        if (isSupported(histogram,
-                mParameters.getSupportedHistogramModes()) && mCameraDevice != null) {
-                // Call for histogram
-                if(histogram.equals("enable")) {
-                    if(mGraphView != null) {
-                        mGraphView.setVisibility(View.VISIBLE);
-                    }
-                    mCameraDevice.setHistogramMode(mStatsCallback);
-                    mHiston = true;
-
-                } else {
-                    mHiston = false;
-                    if(mGraphView != null)
-                        mGraphView.setVisibility(View.INVISIBLE);
-                     mCameraDevice.setHistogramMode(null);
-                }
-        }
         //Set Brightness.
         mParameters.set("luma-adaptation", String.valueOf(mbrightness));
 
@@ -2556,15 +2501,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                  getString(R.string.pref_camera_autoexposure_default));
          if (isSupported(autoExposure, mParameters.getSupportedAutoexposure())) {
              mParameters.setAutoExposure(autoExposure);
-         }
-
-         // Set Selectable Zone Af parameter.
-         String selectableZoneAf = mPreferences.getString(
-             CameraSettings.KEY_SELECTABLE_ZONE_AF,
-             getString(R.string.pref_camera_selectablezoneaf_default));
-         List<String> str = mParameters.getSupportedSelectableZoneAf();
-         if (isSupported(selectableZoneAf, mParameters.getSupportedSelectableZoneAf())) {
-             mParameters.setSelectableZoneAf(selectableZoneAf);
          }
 
          // Set face detetction parameter.
@@ -2659,20 +2595,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
             Log.w(TAG, "invalid exposure range: " + value);
         }
 
-        // Set Picture Format
-        // Picture Formats specified in UI should be consistent with
-        // PIXEL_FORMAT_JPEG and PIXEL_FORMAT_RAW constants
-        String pictureFormat = mPreferences.getString(
-                CameraSettings.KEY_PICTURE_FORMAT,
-                getString(R.string.pref_camera_picture_format_default));
-        mParameters.set(KEY_PICTURE_FORMAT, pictureFormat);
-
-        /* Set wavelet denoise mode */
-        if (mParameters.getSupportedDenoiseModes() != null) {
-            String Denoise = mPreferences.getString( CameraSettings.KEY_DENOISE,
-                             getString(R.string.pref_camera_denoise_default));
-            mParameters.setDenoise(Denoise);
-        }
 
         if (Parameters.SCENE_MODE_AUTO.equals(mSceneMode)) {
             // Set flash mode.
@@ -2702,13 +2624,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                 if (whiteBalance == null) {
                     whiteBalance = Parameters.WHITE_BALANCE_AUTO;
                 }
-            }
-            // Set Touch AF/AEC parameter.
-            String touchAfAec = mPreferences.getString(
-                 CameraSettings.KEY_TOUCH_AF_AEC,
-                 getString(R.string.pref_camera_touchafaec_default));
-            if (isSupported(touchAfAec, mParameters.getSupportedTouchAfAec())) {
-                mParameters.setTouchAfAec(touchAfAec);
             }
 
             // Set focus mode.
@@ -2916,18 +2831,6 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
 
             finish();
         } else {
-            String zsl = mPreferences.getString(CameraSettings.KEY_ZSL,
-			    getString(R.string.pref_camera_zsl_default));
-            if((mSnapshotMode != CameraInfo.CAMERA_SUPPORT_MODE_ZSL &&
-                zsl.equals("on"))) {
-                Log.v(TAG, "Camera App Enabled ZSL. Restart Preview "+ zsl);
-                zslrestartPreview = true;
-            }
-            if((mSnapshotMode == CameraInfo.CAMERA_SUPPORT_MODE_ZSL &&
-                zsl.equals("off"))) {
-                Log.v(TAG, "Camera App Disabled ZSL. Restart Preview "+ zsl);
-                zslrestartPreview = true;
-            }
             setCameraParametersWhenIdle(UPDATE_PARAM_PREFERENCE);
         }
 
@@ -2951,6 +2854,9 @@ public class Camera extends ActivityBase implements FocusManager.Listener,
                         disableSkinToneSeekBar();
                     }
         }
+        Storage.setSaveSDCard(
+            mPreferences.getString(CameraSettings.KEY_CAMERA_SAVEPATH, "0").equals("1"));
+        checkStorage();
 
     }
 

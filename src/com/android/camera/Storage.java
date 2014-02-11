@@ -52,7 +52,17 @@ public class Storage {
     public static final long LOW_STORAGE_THRESHOLD= 50000000;
     public static final long PICTURE_SIZE = 1500000;
 
+    private static boolean sSaveSDCard = false;
+
     private static final int BUFSIZE = 4096;
+
+    public static boolean isSaveSDCard() {
+        return sSaveSDCard;
+    }
+
+    public static void setSaveSDCard(boolean saveSDCard) {
+        sSaveSDCard = saveSDCard;
+    }
 
     public static Uri addImage(ContentResolver resolver, String title,
                 String pictureFormat, long date, Location location,
@@ -121,32 +131,50 @@ public class Storage {
     }
 
     public static String generateFilepath(String title) {
-        return DIRECTORY + '/' + title + ".jpg";
+        if (isSaveSDCard() && SDCard.instance().isWriteable()) {
+            return SDCard.instance().getDirectory() + '/' + title + ".jpg";
+        } else {
+            return DIRECTORY + '/' + title + ".jpg";
+        }
     }
 
     public static long getAvailableSpace() {
-        String state = Environment.getExternalStorageState();
-        Log.d(TAG, "External storage state=" + state);
-        if (Environment.MEDIA_CHECKING.equals(state)) {
-            return PREPARING;
-        }
-        if (!Environment.MEDIA_MOUNTED.equals(state)) {
-            return UNAVAILABLE;
-        }
+         if (isSaveSDCard() && SDCard.instance().isWriteable()) {
+            File dir = new File(SDCard.instance().getDirectory());
+            dir.mkdirs();
+            try {
+                StatFs stat = new StatFs(SDCard.instance().getDirectory());
+                long ret = stat.getAvailableBlocks() * (long) stat.getBlockSize();
+                return ret;
+            } catch (Exception e) {
+            }
+            return UNKNOWN_SIZE;
+        } else if (isSaveSDCard() && !SDCard.instance().isWriteable()) {
+            return UNKNOWN_SIZE;
+        } else {
+            String state = Environment.getExternalStorageState();
+            Log.d(TAG, "External storage state=" + state);
+            if (Environment.MEDIA_CHECKING.equals(state)) {
+                return PREPARING;
+            }
+            if (!Environment.MEDIA_MOUNTED.equals(state)) {
+                return UNAVAILABLE;
+            }
 
-        File dir = new File(DIRECTORY);
-        dir.mkdirs();
-        if (!dir.isDirectory() || !dir.canWrite()) {
-            return UNAVAILABLE;
-        }
+            File dir = new File(DIRECTORY);
+            dir.mkdirs();
+            if (!dir.isDirectory() || !dir.canWrite()) {
+                return UNAVAILABLE;
+            }
 
         try {
-            StatFs stat = new StatFs(DIRECTORY);
-            return stat.getAvailableBlocks() * (long) stat.getBlockSize();
-        } catch (Exception e) {
-            Log.i(TAG, "Fail to access external storage", e);
+                StatFs stat = new StatFs(DIRECTORY);
+                return stat.getAvailableBlocks() * (long) stat.getBlockSize();
+            } catch (Exception e) {
+                Log.i(TAG, "Fail to access external storage", e);
+            }
+            return UNKNOWN_SIZE;
         }
-        return UNKNOWN_SIZE;
     }
 
     /**

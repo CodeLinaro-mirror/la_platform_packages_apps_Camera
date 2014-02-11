@@ -119,19 +119,11 @@ public class IndicatorButton extends AbstractIndicatorButton
         ViewGroup root = (ViewGroup) getRootView().findViewById(R.id.frame_layout);
 
         AbstractSettingPopup popup;
-        if (CameraSettings.KEY_VIDEO_EFFECT.equals(getKey())) {
-            EffectSettingPopup effect = (EffectSettingPopup) inflater.inflate(
-                    R.layout.effect_setting_popup, root, false);
-            effect.initialize(mPreference);
-            effect.setSettingChangedListener(this);
-            mPopup = effect;
-        } else {
-            BasicSettingPopup basic = (BasicSettingPopup) inflater.inflate(
-                    R.layout.basic_setting_popup, root, false);
-            basic.initialize(mPreference);
-            basic.setSettingChangedListener(this);
-            mPopup = basic;
-        }
+        BasicSettingPopup basic = (BasicSettingPopup) inflater.inflate(
+                R.layout.basic_setting_popup, root, false);
+        basic.initialize(mPreference);
+        basic.setSettingChangedListener(this);
+        mPopup = basic;
         root.addView(mPopup);
     }
 

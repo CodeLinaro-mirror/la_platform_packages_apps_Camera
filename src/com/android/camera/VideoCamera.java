@@ -98,6 +98,7 @@ import android.filterpacks.videosink.MediaRecorderStopException;
 
 import java.util.HashMap;
 import android.os.SystemProperties;
+import java.util.ArrayList;
 
 /**
  * The Camcorder activity.
@@ -119,13 +120,12 @@ public class VideoCamera extends ActivityBase
 
     private static final String[] OTHER_SETTING_KEYS = {
                     CameraSettings.KEY_RECORD_LOCATION,
-                    CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE,
                     CameraSettings.KEY_VIDEO_ENCODER,
                     CameraSettings.KEY_AUDIO_ENCODER,
                     CameraSettings.KEY_VIDEO_DURATION,
                     CameraSettings.KEY_COLOR_EFFECT,
-                    CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
-                    CameraSettings.KEY_POWER_MODE
+                    CameraSettings.KEY_POWER_MODE,
+                    CameraSettings.KEY_CAMERA_SAVEPATH
         };
     public HashMap otherSettingKeys = new HashMap(2);
 
@@ -233,6 +233,8 @@ public class VideoCamera extends ActivityBase
 
     private ComboPreferences mPreferences;
     private PreferenceGroup mPreferenceGroup;
+
+    private boolean mSaveToSDCard = false;
 
     private View mPreviewPanel;  // The container of PreviewFrameLayout.
     private PreviewFrameLayout mPreviewFrameLayout;
@@ -427,9 +429,9 @@ public class VideoCamera extends ActivityBase
         AUDIO_ENCODER_TABLE.put("evrc", MediaRecorder.AudioEncoder.EVRC);
         AUDIO_ENCODER_TABLE.put("amrwb", MediaRecorder.AudioEncoder.AMR_WB);
         AUDIO_ENCODER_TABLE.put("aac", MediaRecorder.AudioEncoder.AAC);
-        AUDIO_ENCODER_TABLE.put("aacplus", MediaRecorder.AudioEncoder.AAC_PLUS);
-        AUDIO_ENCODER_TABLE.put("eaacplus",
-                MediaRecorder.AudioEncoder.EAAC_PLUS);
+//        AUDIO_ENCODER_TABLE.put("aacplus", MediaRecorder.AudioEncoder.AAC_PLUS);
+//        AUDIO_ENCODER_TABLE.put("eaacplus",
+//                MediaRecorder.AudioEncoder.EAAC_PLUS);
         AUDIO_ENCODER_TABLE.putDefault(MediaRecorder.AudioEncoder.DEFAULT);
 
         HFR_SIZES.put("800x480", "WVGA");
@@ -710,7 +712,6 @@ public class VideoCamera extends ActivityBase
         final String[] SETTING_KEYS = {
                     CameraSettings.KEY_VIDEOCAMERA_FLASH_MODE,
                     CameraSettings.KEY_WHITE_BALANCE,
-                    CameraSettings.KEY_VIDEO_EFFECT,
                     CameraSettings.KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL,
                     CameraSettings.KEY_VIDEO_QUALITY};
 
@@ -908,9 +909,19 @@ public class VideoCamera extends ActivityBase
     private void configVideoSnapshotSize() {
       //Video Snapshot Picture size
         if(mParameters.isPowerModeSupported()) {
-            String videoSnapSize = mPreferences.getString(
-                             CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE, null);
-            List<Size> supported = mParameters.getSupportedPictureSizes();
+            String videoSnapSize = null;//mPreferences.getString(
+                             //CameraSettings.KEY_VIDEO_SNAPSHOT_SIZE, null);
+            ArrayList<Size> supported = new ArrayList<Size>();
+            if (mParameters.getSupportedScaledPictureSizes() != null) {
+                for (Size size: mParameters.getSupportedScaledPictureSizes()) {
+                    supported.add(size);
+                }
+            }
+            if (mParameters.getSupportedPictureSizes() != null) {
+                for (Size size: mParameters.getSupportedPictureSizes() ) {
+                    supported.add(size);
+                }
+            }
             if (videoSnapSize == null) {
                 CameraSettings.initialCameraPictureSize(this, mParameters);
                 Size temp = mParameters.getPictureSize();
@@ -1075,10 +1086,10 @@ public class VideoCamera extends ActivityBase
     }
 
     private void writeDefaultEffectToPrefs()  {
-        ComboPreferences.Editor editor = mPreferences.edit();
+        /*ComboPreferences.Editor editor = mPreferences.edit();
         editor.putString(CameraSettings.KEY_VIDEO_EFFECT,
                 getString(R.string.pref_video_effect_default));
-        editor.apply();
+        editor.apply();*/
     }
 
     private void getDesiredPreviewSize() {
@@ -1178,6 +1189,10 @@ public class VideoCamera extends ActivityBase
         initializeZoom();
 
         keepScreenOnAwhile();
+
+        Storage.setSaveSDCard(
+            mPreferences.getString(CameraSettings.KEY_CAMERA_SAVEPATH, "0").equals("1"));
+        mSaveToSDCard = Storage.isSaveSDCard();
 
         // install an intent filter to receive SD card related events.
         IntentFilter intentFilter =
@@ -1724,7 +1739,14 @@ public class VideoCamera extends ActivityBase
         // Used when emailing.
         String filename = title + convertOutputFormatToFileExt(outputFileFormat);
         String mime = convertOutputFormatToMimeType(outputFileFormat);
-        mVideoFilename = Storage.DIRECTORY + '/' + filename;
+
+        mVideoFilename = null;
+        if (Storage.isSaveSDCard() && SDCard.instance().isWriteable()) {
+            mVideoFilename = SDCard.instance().getDirectory() + '/' + filename;
+        } else {
+            mVideoFilename = Storage.DIRECTORY + '/' + filename;
+        }
+
         mCurrentVideoValues = new ContentValues(7);
         mCurrentVideoValues.put(Video.Media.TITLE, title);
         mCurrentVideoValues.put(Video.Media.DISPLAY_NAME, filename);
@@ -2287,41 +2309,6 @@ public class VideoCamera extends ActivityBase
         mParameters.setPreviewFormat (ImageFormat.YV12);
        }
 
-        // Set High Frame Rate.
-        String HighFrameRate = mPreferences.getString(
-                CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
-                getString(R.string.pref_camera_hfr_default));
-        if(!("off".equals(HighFrameRate))){
-           mUnsupportedHFRVideoSize = true;
-           String hfrsize = videoWidth+"x"+videoHeight;
-           Log.v(TAG, "current set resolution is : "+hfrsize);
-           try {
-               for(Size size :  mParameters.getSupportedHfrSizes()){
-                  if(size != null) {
-                      Log.v(TAG, "supported hfr size : "+ size.width+ " "+size.height);
-                      if(videoWidth == size.width && videoHeight == size.height) {
-                          mUnsupportedHFRVideoSize = false;
-                          Log.v(TAG,"Current hfr resolution is supported");
-                          break;
-                      }
-                  }
-              }
-           } catch (NullPointerException e){
-               Log.e(TAG, "supported hfr sizes is null");
-           }
-
-           if(mUnsupportedHFRVideoSize)
-               Log.e(TAG,"Unsupported hfr resolution");
-           if(mVideoEncoder != MediaRecorder.VideoEncoder.H264){
-               mUnsupportedHFRVideoCodec = true;
-           }
-       }
-       if (isSupported(HighFrameRate,
-                mParameters.getSupportedVideoHighFrameRateModes())) {
-            mParameters.setVideoHighFrameRate(HighFrameRate);
-
-       }
-
         // Set flash mode.
         String flashMode = mPreferences.getString(
                 CameraSettings.KEY_VIDEOCAMERA_FLASH_MODE,
@@ -2375,7 +2362,17 @@ public class VideoCamera extends ActivityBase
         // The logic here is different from the logic in still-mode camera.
         // There we determine the preview size based on the picture size, but
         // here we determine the picture size based on the preview size.
-        List<Size> supported = mParameters.getSupportedPictureSizes();
+        ArrayList<Size> supported = new ArrayList<Size>();
+        if(mParameters.getSupportedScaledPictureSizes() != null) {
+            for (Size size: mParameters.getSupportedScaledPictureSizes()) {
+                supported.add(size);
+            }
+        }
+        if(mParameters.getSupportedPictureSizes() != null) {
+            for (Size size: mParameters.getSupportedPictureSizes() ) {
+                supported.add(size);
+            }
+        }
         Size optimalSize = Util.getOptimalVideoSnapshotPictureSize(supported,
                 (double) mDesiredPreviewWidth / mDesiredPreviewHeight);
         Size original = mParameters.getPictureSize();
@@ -2440,9 +2437,9 @@ public class VideoCamera extends ActivityBase
         if (mPreferences != null &&
             mIndicatorControlContainer != null) {
 
-            String HighFrameRate = mPreferences.getString(
-                    CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
-                    getString(R.string.pref_camera_hfr_default));
+            String HighFrameRate = null;//mPreferences.getString(
+                    //CameraSettings.KEY_VIDEO_HIGH_FRAME_RATE,
+                    //getString(R.string.pref_camera_hfr_default));
             if (HighFrameRate == null || "off".equals(HighFrameRate )) {
                 mHfr = false;
             } else {
@@ -2690,6 +2687,9 @@ public class VideoCamera extends ActivityBase
 
 
             }
+            Storage.setSaveSDCard(
+                mPreferences.getString(CameraSettings.KEY_CAMERA_SAVEPATH, "0").equals("1"));
+            updateAndShowStorageHint();
             updateUIforHFR( );
         }
     }
@@ -2704,8 +2704,6 @@ public class VideoCamera extends ActivityBase
             if (mEffectType == EffectsRecorder.EFFECT_NONE) return false;
             if (mEffectParameter.equals(previousEffectParameter)) return false;
         }
-        Log.v(TAG, "New effect selection: " + mPreferences.getString(
-                CameraSettings.KEY_VIDEO_EFFECT, "none"));
 
         if (mEffectType == EffectsRecorder.EFFECT_NONE) {
             // Stop effects and return to normal preview
@@ -2978,8 +2976,8 @@ public class VideoCamera extends ActivityBase
 
     private boolean resetEffect() {
         if (mResetEffect) {
-            String value = mPreferences.getString(CameraSettings.KEY_VIDEO_EFFECT,
-                    mPrefVideoEffectDefault);
+            String value = null;//mPreferences.getString(CameraSettings.KEY_VIDEO_EFFECT,
+                    //mPrefVideoEffectDefault);
             if (!mPrefVideoEffectDefault.equals(value)) {
                 writeDefaultEffectToPrefs();
                 return true;

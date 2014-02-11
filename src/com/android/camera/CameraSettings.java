@@ -41,41 +41,31 @@ public class CameraSettings {
     public static final String KEY_VIDEO_QUALITY = "pref_video_quality_key";
     public static final String KEY_VIDEO_TIME_LAPSE_FRAME_INTERVAL = "pref_video_time_lapse_frame_interval_key";
     public static final String KEY_PICTURE_SIZE = "pref_camera_picturesize_key";
-    public static final String KEY_VIDEO_SNAPSHOT_SIZE = "pref_camera_videosnapsize_key";
     public static final String KEY_JPEG_QUALITY = "pref_camera_jpegquality_key";
-    public static final String KEY_FOCUS_MODE = "pref_camera_focusmode_key";
     public static final String KEY_FLASH_MODE = "pref_camera_flashmode_key";
     public static final String KEY_VIDEOCAMERA_FLASH_MODE = "pref_camera_video_flashmode_key";
     public static final String KEY_COLOR_EFFECT = "pref_camera_coloreffect_key";
-    public static final String KEY_TOUCH_AF_AEC = "pref_camera_touchafaec_key";
     public static final String KEY_WHITE_BALANCE = "pref_camera_whitebalance_key";
     public static final String KEY_SCENE_MODE = "pref_camera_scenemode_key";
     public static final String KEY_SCENE_DETECT = "pref_camera_scenedetect_key";
     public static final String KEY_EXPOSURE = "pref_camera_exposure_key";
-    public static final String KEY_VIDEO_EFFECT = "pref_video_effect_key";
     public static final String KEY_CAMERA_ID = "pref_camera_id_key";
     public static final String KEY_CAMERA_MODE = "pref_camera_mode_key";
     public static final String KEY_SNAPSHOT_MODE = "pref_snapshot_mode_key";
     public static final String KEY_ISO = "pref_camera_iso_key";
     public static final String KEY_LENSSHADING = "pref_camera_lensshading_key";
     public static final String KEY_MEMORY_COLOR_ENHANCEMENT = "pref_camera_mce_key";
-    public static final String KEY_HISTOGRAM = "pref_camera_histogram_key";
     public static final String KEY_SKIN_TONE_ENHANCEMENT = "pref_camera_skinToneEnhancement_key";
     public static final String KEY_SKIN_TONE_ENHANCEMENT_FACTOR = "pref_camera_skinToneEnhancement_factor_key";
     public static final String KEY_AUTOEXPOSURE = "pref_camera_autoexposure_key";
     public static final String KEY_ANTIBANDING = "pref_camera_antibanding_key";
-    public static final String KEY_PICTURE_FORMAT = "pref_camera_pictureformat_key";
     public static final String KEY_SHARPNESS = "pref_camera_sharpness_key";
     public static final String KEY_CONTRAST = "pref_camera_contrast_key";
     public static final String KEY_SATURATION = "pref_camera_saturation_key";
-    public static final String KEY_SELECTABLE_ZONE_AF = "pref_camera_selectablezoneaf_key";
     public static final String KEY_FACE_DETECTION = "pref_camera_facedetection_key";
     public static final String KEY_REDEYE_REDUCTION = "pref_camera_redeyereduction_key";
 
     public static final String KEY_CONTINUOUS_AF = "pref_camera_continuousaf_key";
-    public static final String KEY_VIDEO_HIGH_FRAME_RATE = "pref_camera_hfr_key";
-    public static final String KEY_DENOISE = "pref_camera_denoise_key";
-    public static final String KEY_AE_BRACKET_HDR = "pref_camera_ae_bracket_hdr_key";
 
     private static final String VIDEO_QUALITY_HIGH = "high";
     private static final String VIDEO_QUALITY_MMS = "mms";
@@ -99,8 +89,8 @@ public class CameraSettings {
     public static final String KEY_VIDEO_ENCODER = "pref_camera_videoencoder_key";
     public static final String KEY_AUDIO_ENCODER = "pref_camera_audioencoder_key";
     public static final String KEY_VIDEO_DURATION = "pref_camera_video_duration_key";
-    public static final String KEY_ZSL = "pref_camera_zsl_key";
     public static final String KEY_POWER_MODE = "pref_camera_powermode_key";
+    public static final String KEY_CAMERA_SAVEPATH = "pref_camera_savepath_key";
     private static final String TAG = "CameraSettings";
 
     private final Context mContext;
@@ -138,7 +128,17 @@ public class CameraSettings {
         // When launching the camera app first time, we will set the picture
         // size to the first one in the list defined in "arrays.xml" and is also
         // supported by the driver.
-        List<Size> supported = parameters.getSupportedPictureSizes();
+        ArrayList<Size> supported = new ArrayList<Size>();
+        if (parameters.getSupportedScaledPictureSizes() != null) {
+            for (Size size: parameters.getSupportedScaledPictureSizes()) {
+                supported.add(size);
+            }
+        }
+        if (parameters.getSupportedPictureSizes() != null) {
+            for (Size size: parameters.getSupportedPictureSizes() ) {
+                supported.add(size);
+            }
+        }
         if (supported == null) return;
         for (String candidate : context.getResources().getStringArray(
                 R.array.pref_camera_picturesize_entryvalues)) {
@@ -179,10 +179,8 @@ public class CameraSettings {
         ListPreference pictureSize = group.findPreference(KEY_PICTURE_SIZE);
         ListPreference whiteBalance =  group.findPreference(KEY_WHITE_BALANCE);
         ListPreference colorEffect = group.findPreference(KEY_COLOR_EFFECT);
-        ListPreference touchAfAec = group.findPreference(KEY_TOUCH_AF_AEC);
         ListPreference sceneMode = group.findPreference(KEY_SCENE_MODE);
         ListPreference flashMode = group.findPreference(KEY_FLASH_MODE);
-        ListPreference focusMode = group.findPreference(KEY_FOCUS_MODE);
         ListPreference exposure = group.findPreference(KEY_EXPOSURE);
         IconListPreference cameraIdPref =
                 (IconListPreference) group.findPreference(KEY_CAMERA_ID);
@@ -191,21 +189,13 @@ public class CameraSettings {
         ListPreference mIso = group.findPreference(KEY_ISO);
         ListPreference lensShade = group.findPreference(KEY_LENSSHADING);
         ListPreference mce = group.findPreference(KEY_MEMORY_COLOR_ENHANCEMENT);
-        ListPreference histogram = group.findPreference(KEY_HISTOGRAM);
         ListPreference skinToneEnhancement = group.findPreference(KEY_SKIN_TONE_ENHANCEMENT);
         ListPreference antiBanding = group.findPreference(KEY_ANTIBANDING);
         ListPreference autoExposure = group.findPreference(KEY_AUTOEXPOSURE);
         ListPreference continuousAf = group.findPreference(KEY_CONTINUOUS_AF);
-        ListPreference selectableZoneAf = group.findPreference(KEY_SELECTABLE_ZONE_AF);
         ListPreference faceDetection = group.findPreference(KEY_FACE_DETECTION);
-        ListPreference hfr = group.findPreference(KEY_VIDEO_HIGH_FRAME_RATE);
         ListPreference redeyeReduction = group.findPreference(KEY_REDEYE_REDUCTION);
-        ListPreference denoise = group.findPreference(KEY_DENOISE);
 
-        ListPreference hdr = group.findPreference(KEY_AE_BRACKET_HDR);
-        ListPreference videoEffect = group.findPreference(KEY_VIDEO_EFFECT);
-        ListPreference zsl = group.findPreference(KEY_ZSL);
-        ListPreference videoSnapSize = group.findPreference(KEY_VIDEO_SNAPSHOT_SIZE);
         ListPreference powerMode = group.findPreference(KEY_POWER_MODE);
 
         // Since the screen could be loaded from different resources, we need
@@ -214,10 +204,21 @@ public class CameraSettings {
             filterUnsupportedOptions(group, videoQuality, getSupportedVideoQuality());
         }
 
+        ArrayList<Size> supportedPictureSizesList = new ArrayList<Size>();
+        if (mParameters.getSupportedScaledPictureSizes() != null) {
+            for (Size size: mParameters.getSupportedScaledPictureSizes()) {
+                supportedPictureSizesList.add(size);
+            }
+        }
+        if (mParameters.getSupportedPictureSizes() != null) {
+            for (Size size: mParameters.getSupportedPictureSizes()) {
+                supportedPictureSizesList.add(size);
+            }
+        }
 
         if (pictureSize != null) {
             filterUnsupportedOptions(group, pictureSize, sizeListToStringList(
-                    mParameters.getSupportedPictureSizes()));
+                    supportedPictureSizesList));
         }
         if (whiteBalance != null) {
             filterUnsupportedOptions(group,
@@ -238,15 +239,6 @@ public class CameraSettings {
         if (flashMode != null) {
             filterUnsupportedOptions(group,
                     flashMode, mParameters.getSupportedFlashModes());
-        }
-        if (focusMode != null) {
-            if (mParameters.getMaxNumFocusAreas() == 0) {
-                filterUnsupportedOptions(group,
-                        focusMode, mParameters.getSupportedFocusModes());
-            } else {
-                // Remove the focus mode if we can use tap-to-focus.
-                //removePreference(group, focusMode.getKey()); //punits
-            }
         }
         if (videoFlashMode != null) {
             filterUnsupportedOptions(group,
@@ -270,10 +262,6 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                     hdr, mParameters.getSupportedHighDynamicRangeImagingModes());
         }*/
-        if (histogram!= null) {
-            filterUnsupportedOptions(group,
-                    histogram, mParameters.getSupportedHistogramModes());
-        }
         if (skinToneEnhancement!= null) {
             filterUnsupportedOptions(group,
                     skinToneEnhancement, mParameters.getSupportedSkinToneEnhancementModes());
@@ -297,10 +285,6 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                     touchAfAec, mParameters.getSupportedTouchAfAec());
         }*/
-        if (selectableZoneAf != null) {
-            filterUnsupportedOptions(group,
-                    selectableZoneAf, mParameters.getSupportedSelectableZoneAf());
-        }
         /*if (faceDetection != null) {
             filterUnsupportedOptions(group,
                     faceDetection, mParameters.getSupportedFaceDetectionModes());
@@ -313,29 +297,9 @@ public class CameraSettings {
             filterUnsupportedOptions(group,
                     redeyeReduction, mParameters.getSupportedRedeyeReductionModes());
         }
-        if (denoise != null) {
-            filterUnsupportedOptions(group,
-            denoise, mParameters.getSupportedDenoiseModes());
-        }
 
         if (timeLapseInterval != null) resetIfInvalid(timeLapseInterval);
-        if (videoEffect != null) {
-            initVideoEffect(group, videoEffect);
-            resetIfInvalid(videoEffect);
-        }
-        if (hfr != null) {
-            filterUnsupportedOptions(group,
-                    hfr, mParameters.getSupportedVideoHighFrameRateModes());
-        }
 
-        if (!mParameters.isPowerModeSupported())
-        {
-             filterUnsupportedOptions(group,
-                    videoSnapSize, null);
-        }else{
-            filterUnsupportedOptions(group, videoSnapSize, sizeListToStringList(
-                    mParameters.getSupportedPictureSizes()));
-        }
     }
 
     private void buildExposureCompensation(
@@ -545,7 +509,7 @@ public class CameraSettings {
     }
 
     public static int readEffectType(SharedPreferences pref) {
-        String effectSelection = pref.getString(KEY_VIDEO_EFFECT, "none");
+        String effectSelection = "none";//pref.getString(KEY_VIDEO_EFFECT, "none");
         if (effectSelection.equals("none")) {
             return EffectsRecorder.EFFECT_NONE;
         } else if (effectSelection.startsWith("goofy_face")) {
@@ -558,7 +522,7 @@ public class CameraSettings {
     }
 
     public static Object readEffectParameter(SharedPreferences pref) {
-        String effectSelection = pref.getString(KEY_VIDEO_EFFECT, "none");
+        String effectSelection = "none";//pref.getString(KEY_VIDEO_EFFECT, "none");
         if (effectSelection.equals("none")) {
             return null;
         }
