@@ -82,7 +82,7 @@ public class Storage {
             return null;
         }
 
-        String path = directory + '/' + title + ext;
+        String path = generateFilepath(title);
         FileOutputStream out = null;
         try {
             File dir = new File(directory);
