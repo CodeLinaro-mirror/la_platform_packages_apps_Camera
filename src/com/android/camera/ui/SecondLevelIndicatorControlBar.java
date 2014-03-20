@@ -180,6 +180,11 @@ public class SecondLevelIndicatorControlBar extends IndicatorControl implements
         int iconWidth = mCloseIcon.getMeasuredWidth();
         int padding = getPaddingLeft();
 
+        if (mCurrentMode == MODE_CAMERA)
+            ICON_SPACING = Util.dpToPixel(6);
+        else
+            ICON_SPACING = Util.dpToPixel(16);
+
         // Layout from the last icon up.
         int offsetX = padding;
         int increment = iconWidth + ICON_SPACING;
